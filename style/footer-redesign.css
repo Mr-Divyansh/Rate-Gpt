@@ -431,3 +431,17 @@ html[data-theme] .site-footer .footer-help {
 @media (prefers-reduced-motion: reduce) {
   .site-footer :where(a, .footer-link-arrow) { transition: none; }
 }
+
+
+/* Keep the homepage footer visibly synchronized with the active color theme. */
+html[data-theme="light"] .page-home .site-footer {
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(94, 153, 111, .2), transparent 34rem),
+    linear-gradient(135deg, #103f2e, #0b3326 72%, #102f25) !important;
+}
+
+html[data-theme="dark"] .page-home .site-footer {
+  background:
+    radial-gradient(ellipse at 82% 8%, rgba(87, 172, 111, .12), transparent 34rem),
+    linear-gradient(128deg, #17231c 0%, #101a14 54%, #0b120e 100%) !important;
+}
