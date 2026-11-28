@@ -141,6 +141,8 @@
   position: relative;
   z-index: 2;
   width: clamp(205px, 21vw, 264px);
+  height: auto;
+  max-width: 100%;
   border: 10px solid rgba(255, 255, 255, .72);
   border-radius: 50%;
   box-shadow: 0 20px 44px rgba(23, 77, 56, .14);
@@ -275,6 +277,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .step-card {
   position: relative;
@@ -534,7 +539,7 @@
   .about-hero h1 { max-width: 15ch; font-size: clamp(2.65rem, 12vw, 4rem); }
   .about-visual { min-height: 230px; border-radius: 21px; box-shadow: 0 12px 28px rgba(31,91,60,.08); }
   .about-visual::before { width: 220px; height: 220px; }
-  .about-visual img { width: 170px; }
+  .about-visual img { width: clamp(128px, 42vw, 170px); }
   .visual-tags { top: 18px; left: 18px; }
   .visual-caption { right: 14px; bottom: 13px; max-width: 190px; }
   .about-story,
@@ -561,7 +566,7 @@
   .about-hero-actions { gap: 12px; }
   .about-hero-actions .btn { min-height: 46px; padding-inline: 15px; }
   .about-visual { min-height: 210px; }
-  .about-visual img { width: 150px; border-width: 7px; }
+  .about-visual img { width: clamp(120px, 42vw, 150px); border-width: 7px; }
   .visual-tags span:nth-child(3) { display: none; }
   .visual-caption { max-width: 170px; font-size: .69rem; }
   .team-card { grid-template-columns: 82px minmax(0, 1fr); gap: 13px; padding: 15px; }
