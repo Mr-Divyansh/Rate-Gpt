@@ -5,12 +5,17 @@ import { defineConfig } from "vite";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const imageLibraryPlugin = {
-  name: "copy-image-library",
+  name: "copy-static-assets",
   apply: "build" as const,
   async closeBundle() {
     await cp(
       path.resolve(rootDir, "Images"),
       path.resolve(rootDir, "dist", "Images"),
+      { recursive: true },
+    );
+    await cp(
+      path.resolve(rootDir, "script"),
+      path.resolve(rootDir, "dist", "script"),
       { recursive: true },
     );
   },
