@@ -208,21 +208,24 @@ if (isMainModule && !process.env.VERCEL) {
     const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
     res.redirect(301, "/mandi-prices.html" + qs);
   });
-  app.get("/app/*", (req, res) => {
+  app.get("/app/*splat", (req, res) => {
     res.redirect(301, "/mandi-prices.html");
   });
   app.get("/market-price", (req, res) => {
     const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
     res.redirect(301, "/mandi-prices.html" + qs);
   });
-  app.get("/market-price/*", (req, res) => {
+  app.get("/market-price/*splat", (req, res) => {
     res.redirect(301, "/mandi-prices.html");
   });
   app.use((req, res, next) => {
+    const extension = path.extname(req.path).toLowerCase();
     if (
       (req.method !== "GET" && req.method !== "HEAD") ||
       req.path === "/api" ||
-      req.path.startsWith("/api/")
+      req.path.startsWith("/api/") ||
+      (extension && extension !== ".html") ||
+      !req.accepts("html")
     ) {
       next();
       return;
