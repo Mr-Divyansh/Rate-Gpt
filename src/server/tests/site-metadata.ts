@@ -68,7 +68,20 @@ async function main() {
     }
   }
 
-  const vercelConfig = JSON.parse(await readFile("vercel.json", "utf8")) as { headers?: Array<{ headers?: Array<{ key?: string; value?: string }> }> };
+  const notFound = await readFile("404.html", "utf8");
+  check(notFound.includes('<meta name="robots" content="noindex,follow">') &&
+    notFound.includes('data-i18n="notFound.title"') &&
+    notFound.includes('href="/mandi-prices.html"') &&
+    notFound.includes('href="/">'),
+    "custom 404 page is noindexed, translated and offers working recovery links");
+
+  const vercelConfig = JSON.parse(await readFile("vercel.json", "utf8")) as {
+    buildCommand?: string;
+    outputDirectory?: string;
+    headers?: Array<{ headers?: Array<{ key?: string; value?: string }> }>;
+  };
+  check(vercelConfig.buildCommand === "npm run build" && vercelConfig.outputDirectory === "dist",
+    "Vercel publishes the Vite build containing the custom 404 page");
   const siteCsp = vercelConfig.headers?.flatMap((entry) => entry.headers ?? [])
     .find((header) => header.key?.toLowerCase() === "content-security-policy")?.value ?? "";
   check(siteCsp.includes("frame-src https://www.youtube-nocookie.com https://www.youtube.com") &&

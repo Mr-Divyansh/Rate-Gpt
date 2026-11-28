@@ -50,14 +50,22 @@ async function main() {
     readFile("style/about-contributions.css", "utf8"),
     readFile("script/about-contributions.js", "utf8"),
   ]);
+  const [notFound, notFoundCss] = await Promise.all([
+    readFile("404.html", "utf8"),
+    readFile("style/not-found.css", "utf8"),
+  ]);
   const { calculateSpotlightGeometry } = await import("../../../script/mandi-nav-guide.js" as string);
 
-  for (const [file, html] of [["index.html", home], ["mandi-prices.html", prices]] as const) {
+  for (const [file, html] of [["index.html", home], ["mandi-prices.html", prices], ["404.html", notFound]] as const) {
     check(/<meta\s+name="viewport"\s+content="width=device-width,\s*initial-scale=1(?:\.0)?"/i.test(html),
       `${file}: responsive viewport metadata`);
     check(/<a class="skip-link" href="#main-content"/.test(html),
       `${file}: keyboard skip navigation`);
   }
+  check(/@media \(max-width: 760px\)[\s\S]*?\.not-found\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(notFoundCss) &&
+    /@media \(max-width: 420px\)[\s\S]*?\.not-found-actions\s*\{[^}]*flex-direction:\s*column/s.test(notFoundCss) &&
+    notFoundCss.includes('html[data-theme="dark"] .not-found-visual'),
+    "custom 404 page stacks its content and actions on mobile and supports dark mode");
   check(/data-async-fonts/.test(home) && !/\sonload=/.test(home) &&
     /link\[data-async-fonts\][\s\S]*?asyncFontStylesheet\.media = "all"/.test(globalNav),
     "homepage font stylesheet avoids a CSP-blocked inline load handler");
@@ -74,7 +82,7 @@ async function main() {
     /\.page-home \.site-nav a\s*\{[^}]*flex:\s*0 0 auto/s.test(homeCss) &&
     /\.page-home \.header-actions\s*\{[^}]*flex:\s*0 0 auto/s.test(homeCss),
     "desktop navigation stays centered while links and action controls retain their size");
-  check([home, prices, weather, about, contact, privacy, terms].every(html =>
+  check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
       html.includes('/style/shared-navbar.css')) &&
     sharedNavbarCss.includes('body header.site-header') &&
     sharedNavbarCss.includes('width: 100% !important') &&
@@ -98,7 +106,7 @@ async function main() {
     globalNav.includes('button.setAttribute("aria-pressed", String(dark))') &&
     globalNav.includes('document.visibilityState === "visible"'),
     "theme toggle initializes its icon and accessible state and cannot collapse");
-  check([home, prices, weather, contact, privacy, terms, about].every(html =>
+  check([home, prices, weather, contact, privacy, terms, about, notFound].every(html =>
       html.includes('/theme-init.js')) &&
     themeInit.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&
     globalNav.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&

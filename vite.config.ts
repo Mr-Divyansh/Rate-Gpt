@@ -19,6 +19,7 @@ const imageLibraryPlugin = {
 export default defineConfig(() => {
   return {
     plugins: [imageLibraryPlugin],
+    appType: "mpa" as const,
     resolve: {
       alias: {
         "@": rootDir,
@@ -28,6 +29,7 @@ export default defineConfig(() => {
       rollupOptions: {
         input: {
           home: path.resolve(rootDir, "index.html"),
+          "404": path.resolve(rootDir, "404.html"),
           mandiPrices: path.resolve(rootDir, "mandi-prices.html"),
           about: path.resolve(rootDir, "about.html"),
           contact: path.resolve(rootDir, "contact.html"),

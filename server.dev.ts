@@ -5,6 +5,7 @@
  * Run with: npm run dev
  */
 import { createApiApp } from './server.js';
+import { existsSync } from 'node:fs';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -37,6 +38,31 @@ const { createServer: createViteServer } = await import('vite');
 const vite = await createViteServer({
   server: { middlewareMode: true },
   appType: 'mpa',
+});
+app.use((req, res, next) => {
+  const extension = path.extname(req.path).toLowerCase();
+  if (
+    req.method !== "GET" ||
+    req.path.startsWith("/api/") ||
+    (extension && extension !== ".html") ||
+    !req.accepts("html")
+  ) {
+    next();
+    return;
+  }
+  const requestedPath = path.resolve(__dirname, `.${req.path}`);
+  const relativePath = path.relative(__dirname, requestedPath);
+  if (
+    relativePath.startsWith(`..${path.sep}`) ||
+    relativePath === ".." ||
+    path.isAbsolute(relativePath) ||
+    existsSync(requestedPath) ||
+    existsSync(path.resolve(__dirname, "public", `.${req.path}`))
+  ) {
+    next();
+    return;
+  }
+  res.status(404).sendFile(path.resolve(__dirname, "404.html"));
 });
 app.use(vite.middlewares);
 
