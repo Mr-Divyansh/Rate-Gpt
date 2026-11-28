@@ -4,13 +4,11 @@
   --tour-y: 50%;
   --tour-rx: 170px;
   --tour-ry: 58px;
-  position: fixed;
-  z-index: 12000;
-  inset: 0;
-  pointer-events: auto;
+  pointer-events: none;
 }
 .mandi-finder-tour__backdrop {
   position: fixed;
+  z-index: 12001;
   inset: 0;
   background: rgba(5, 17, 11, .82);
   -webkit-mask-image: radial-gradient(ellipse var(--tour-rx) var(--tour-ry) at var(--tour-x) var(--tour-y), transparent 0 88%, #000 116%);
