@@ -110,6 +110,43 @@
   color: var(--flow-hover-ink);
 }
 
+.page-not-found .not-found-actions .btn.flow-button {
+  --flow-bg: #17613f;
+  --flow-ink: #fff;
+  --flow-fill: #e9a23b;
+  --flow-hover-ink: #173d2b;
+  --flow-border: transparent;
+  padding: 0 40px 0 28px;
+  border: 1.5px solid var(--flow-border);
+  border-radius: 999px;
+  background: var(--flow-bg);
+  color: var(--flow-ink);
+}
+
+.page-not-found .not-found-actions .btn.flow-button:hover,
+.page-not-found .not-found-actions .btn.flow-button:focus-visible {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--flow-bg);
+  color: var(--flow-hover-ink);
+}
+
+.page-not-found .not-found-home.flow-button {
+  --flow-bg: transparent;
+  --flow-ink: #245c3e;
+  --flow-fill: #e9a23b;
+  --flow-hover-ink: #173d2b;
+  --flow-border: rgba(23, 77, 56, .28);
+  padding: 0 40px 0 28px;
+  color: var(--flow-ink);
+  text-decoration: none;
+}
+
+html[data-theme="dark"] .page-not-found .not-found-home.flow-button {
+  --flow-ink: #a6e2bd;
+  --flow-border: rgba(166, 226, 189, .3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flow-button,
   .flow-button * { transition: none !important; }
@@ -124,4 +161,8 @@
   }
   .flow-button:hover .flow-button-surface,
   .flow-button:focus-visible .flow-button-surface { display: none; }
+  .page-not-found .not-found-actions .btn.flow-button:hover,
+  .page-not-found .not-found-actions .btn.flow-button:focus-visible {
+    background: var(--flow-fill);
+  }
 }

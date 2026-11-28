@@ -41,12 +41,7 @@ function startFinderTour() {
   let destroyed = false;
   let frame = 0;
   let panelTop = 0;
-  let panelLeft = 0;
   let langUnsubscribe = null;
-
-  const root = document.createElement("div");
-  root.className = "mandi-finder-tour";
-  root.setAttribute("role", "presentation");
 
   const backdrop = document.createElement("div");
   backdrop.className = "mandi-finder-tour__backdrop";
@@ -91,7 +86,9 @@ function startFinderTour() {
   const stop = () => {
     if (destroyed) return;
     destroyed = true;
-    root.remove();
+    backdrop.remove();
+    panel.remove();
+    farmer.remove();
     activeTarget?.classList.remove(TARGET_CLASS);
     document.body.classList.remove("has-mandi-finder-tour");
     document.removeEventListener("keydown", onKeydown, true);
@@ -274,10 +271,10 @@ function startFinderTour() {
       const farmerSize = viewportWidth <= 600 ? 132 : 164;
       const farmerHeight = farmerSize;
       const gap = viewportWidth <= 600 ? 10 : 14;
-      root.style.setProperty("--tour-x", "50%");
-      root.style.setProperty("--tour-y", "50%");
-      root.style.setProperty("--tour-rx", "0px");
-      root.style.setProperty("--tour-ry", "0px");
+      backdrop.style.setProperty("--tour-x", "50%");
+      backdrop.style.setProperty("--tour-y", "50%");
+      backdrop.style.setProperty("--tour-rx", "0px");
+      backdrop.style.setProperty("--tour-ry", "0px");
       farmer.style.width = farmerSize + "px";
       farmer.style.height = farmerHeight + "px";
       farmer.style.left = "50%";
@@ -304,16 +301,15 @@ function startFinderTour() {
     const vh = window.visualViewport?.height || window.innerHeight;
     const rx = Math.min(rect.width / 2 + 18, rect.left + rect.width / 2 - 10, vw - rect.left - rect.width / 2 - 10);
     const ry = Math.min(rect.height / 2 + 18, rect.top + rect.height / 2 - 10, vh - rect.top - rect.height / 2 - 10);
-    root.style.setProperty("--tour-x", (rect.left + rect.width / 2) + "px");
-    root.style.setProperty("--tour-y", (rect.top + rect.height / 2) + "px");
-    root.style.setProperty("--tour-rx", Math.max(0, rx) + "px");
-    root.style.setProperty("--tour-ry", Math.max(0, ry) + "px");
+    backdrop.style.setProperty("--tour-x", (rect.left + rect.width / 2) + "px");
+    backdrop.style.setProperty("--tour-y", (rect.top + rect.height / 2) + "px");
+    backdrop.style.setProperty("--tour-rx", Math.max(0, rx) + "px");
+    backdrop.style.setProperty("--tour-ry", Math.max(0, ry) + "px");
 
     panel.style.transform = "none";
     const panelWidth = Math.min(390, vw - 32);
     panel.style.width = panelWidth + "px";
     const left = Math.max(16, Math.min(rect.left + rect.width / 2 - panelWidth / 2, vw - panelWidth - 16));
-    panelLeft = left;
     panel.style.left = left + "px";
     const estimatedHeight = panel.offsetHeight || 230;
     const below = rect.bottom + 22;
@@ -356,8 +352,8 @@ function startFinderTour() {
   document.addEventListener("keydown", onKeydown, true);
 
   panel.append(progress, title, message, hint, action);
-  root.append(backdrop, panel, farmer);
-  document.body.append(root);
+  // Keep the fixed tour layers outside page stacking and overflow contexts.
+  document.documentElement.append(backdrop, panel, farmer);
   document.body.classList.add("has-mandi-finder-tour");
 
   langUnsubscribe = onLangChange(() => {

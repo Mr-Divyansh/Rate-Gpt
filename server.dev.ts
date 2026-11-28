@@ -40,12 +40,15 @@ const vite = await createViteServer({
   appType: 'mpa',
 });
 app.use((req, res, next) => {
+  const extension = path.extname(req.path).toLowerCase();
   if (
     (req.method !== 'GET' && req.method !== 'HEAD') ||
     req.path === '/api' ||
     req.path.startsWith('/api/') ||
     req.path.startsWith('/@') ||
-    req.path.startsWith('/__vite')
+    req.path.startsWith('/__vite') ||
+    (extension && extension !== '.html') ||
+    !req.accepts('html')
   ) {
     next();
     return;
@@ -66,14 +69,15 @@ app.use((req, res, next) => {
     path.resolve(projectRoot, 'public', relativePath),
   ];
   const isProjectFile = candidates.some(candidate =>
-    candidate.startsWith(projectRoot + path.sep) && existsSync(candidate),
+    (candidate === projectRoot || candidate.startsWith(projectRoot + path.sep)) &&
+    existsSync(candidate),
   );
   if (isProjectFile) {
     next();
     return;
   }
 
-  res.status(404).sendFile(path.join(projectRoot, 'public', '404.html'));
+  res.status(404).sendFile(path.join(projectRoot, '404.html'));
 });
 app.use(vite.middlewares);
 

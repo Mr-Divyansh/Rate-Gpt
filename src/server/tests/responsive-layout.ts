@@ -16,7 +16,7 @@ function check(condition: boolean, label: string) {
 async function main() {
   console.log("\nRate-GPT responsive layout regression checks");
 
-  const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit, notFoundPage, notFoundCss] = await Promise.all([
+  const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit] = await Promise.all([
     readFile("index.html", "utf8"),
     readFile("mandi-prices.html", "utf8"),
     readFile("weather.html", "utf8"),
@@ -44,31 +44,44 @@ async function main() {
     readFile("script/i18n.js", "utf8"),
     readFile("public/service-worker.js", "utf8"),
     readFile("public/theme-init.js", "utf8"),
-    readFile("public/404.html", "utf8"),
-    readFile("public/404.css", "utf8"),
   ]);
 
   const [aboutContributionsCss, aboutContributionsScript] = await Promise.all([
     readFile("style/about-contributions.css", "utf8"),
     readFile("script/about-contributions.js", "utf8"),
   ]);
+  const [notFound, notFoundCss] = await Promise.all([
+    readFile("404.html", "utf8"),
+    readFile("style/not-found.css", "utf8"),
+  ]);
+  const flowButtonCss = await readFile("public/flow-button.css", "utf8");
+  const footerCss = await readFile("style/footer-redesign.css", "utf8");
   const { calculateSpotlightGeometry } = await import("../../../script/mandi-nav-guide.js" as string);
 
-  for (const [file, html] of [["index.html", home], ["mandi-prices.html", prices]] as const) {
+  for (const [file, html] of [["index.html", home], ["mandi-prices.html", prices], ["404.html", notFound]] as const) {
     check(/<meta\s+name="viewport"\s+content="width=device-width,\s*initial-scale=1(?:\.0)?"/i.test(html),
       `${file}: responsive viewport metadata`);
     check(/<a class="skip-link" href="#main-content"/.test(html),
       `${file}: keyboard skip navigation`);
   }
-  check(notFoundPage.includes("<title>Page not found | Rate-GPT</title>") &&
-    notFoundPage.includes('aria-labelledby="notFoundTitle"') &&
-    notFoundPage.includes('href="/"') &&
-    notFoundPage.includes('href="/mandi-prices.html"'),
+  check(notFound.includes("<title>Page not found | Rate-GPT</title>") &&
+    notFound.includes('aria-labelledby="notFoundTitle"') &&
+    notFound.includes('href="/"') &&
+    notFound.includes('href="/mandi-prices.html"'),
     "custom 404 page provides accessible home and mandi recovery links");
-  check(notFoundCss.includes("@media (max-width: 820px)") &&
-    notFoundCss.includes("@media (max-width: 480px)") &&
+  check(/@media \(max-width: 760px\)[\s\S]*?\.not-found\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(notFoundCss) &&
+    /@media \(max-width: 420px\)[\s\S]*?\.not-found-actions\s*\{[^}]*flex-direction:\s*column/s.test(notFoundCss) &&
+    notFoundCss.includes('html[data-theme="dark"] .not-found-visual') &&
     notFoundCss.includes("@media (prefers-reduced-motion: reduce)"),
-    "custom 404 page supports small screens and reduced-motion preferences");
+    "custom 404 page stacks its content and actions on mobile and supports dark mode");
+  check(home.includes('/flow-button.css') &&
+    home.includes('class="btn btn-primary flow-button"') &&
+    notFound.includes('/flow-button.css') &&
+    notFound.includes('class="btn btn-primary flow-button"') &&
+    notFound.includes('class="not-found-home flow-button"') &&
+    flowButtonCss.includes(".flow-button-surface") &&
+    flowButtonCss.includes("@media (prefers-reduced-motion: reduce)"),
+    "homepage and 404 actions use the animated FlowButton with reduced-motion support");
   check(/data-async-fonts/.test(home) && !/\sonload=/.test(home) &&
     /link\[data-async-fonts\][\s\S]*?asyncFontStylesheet\.media = "all"/.test(globalNav),
     "homepage font stylesheet avoids a CSP-blocked inline load handler");
@@ -85,7 +98,7 @@ async function main() {
     /\.page-home \.site-nav a\s*\{[^}]*flex:\s*0 0 auto/s.test(homeCss) &&
     /\.page-home \.header-actions\s*\{[^}]*flex:\s*0 0 auto/s.test(homeCss),
     "desktop navigation stays centered while links and action controls retain their size");
-  check([home, prices, weather, about, contact, privacy, terms].every(html =>
+  check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
       html.includes('/style/shared-navbar.css')) &&
     sharedNavbarCss.includes('body header.site-header') &&
     sharedNavbarCss.includes('width: 100% !important') &&
@@ -95,6 +108,17 @@ async function main() {
     sharedNavbarCss.includes('position: fixed !important') &&
     sharedNavbarCss.includes('html[data-theme="dark"]'),
     "all public pages load one shared full-width navbar with consistent full-height responsive drawer and theme styling");
+  check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
+      html.includes('/style/footer-redesign.css?v=20261128')) &&
+    globalNav.includes("footer.badgeFarmers") &&
+    !globalNav.includes('["footer.exploreCrops", "/mandi-prices.html#cropSearch", "leaf"]') &&
+    !globalNav.includes('["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"]') &&
+    globalNav.includes("footer-landscape") &&
+    !/type=["']email["']|Subscribe/.test(globalNav) &&
+    /grid-template-columns:\s*minmax\(0,\s*1\.15fr\)[\s\S]*minmax\(300px,\s*1\.05fr\)/.test(footerCss) &&
+    footerCss.includes("@media (max-width: 900px)") &&
+    footerCss.includes("@media (max-width: 620px)"),
+    "shared footer uses real destinations, premium landscape styling and responsive columns without a fake subscription form");
   check(weather.includes('/style/shared-navbar.css?v=shared-nav-logo-20261127') &&
     /body header\.site-header \.brand-mark\s*\{[^}]*width:\s*44px\s*!important;[^}]*height:\s*44px\s*!important;/s.test(sharedNavbarCss) &&
     /@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.brand-mark\s*\{[^}]*width:\s*40px\s*!important;[^}]*height:\s*40px\s*!important;/s.test(sharedNavbarCss),
@@ -109,7 +133,7 @@ async function main() {
     globalNav.includes('button.setAttribute("aria-pressed", String(dark))') &&
     globalNav.includes('document.visibilityState === "visible"'),
     "theme toggle initializes its icon and accessible state and cannot collapse");
-  check([home, prices, weather, contact, privacy, terms, about].every(html =>
+  check([home, prices, weather, contact, privacy, terms, about, notFound].every(html =>
       html.includes('/theme-init.js')) &&
     themeInit.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&
     globalNav.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&
@@ -233,6 +257,15 @@ async function main() {
     finderTourCss.includes('overflow-y: auto;') &&
     finderTourCss.includes('@media (max-height: 620px)'),
     "guided finder tour ends with concise bilingual thank-you copy and a vertically stacked, scroll-safe mobile layout");
+  check(finderTourScript.includes("document.documentElement.append(backdrop, panel, farmer)") &&
+    finderTourScript.includes("backdrop.remove();") &&
+    finderTourCss.includes("--tour-backdrop-layer: 1001;") &&
+    finderTourCss.includes("--tour-highlight-layer: 1002;") &&
+    finderTourCss.includes("--tour-panel-layer: 1003;") &&
+    finderTourCss.includes("--tour-farmer-layer: 1004;") &&
+    finderTourCss.includes("z-index: var(--tour-farmer-layer);") &&
+    finderTourCss.includes("z-index: var(--tour-highlight-layer) !important;"),
+    "tutorial uses a document-root portal with intentional backdrop, highlight, panel and farmer layers");
 
   check(mandiNavGuideScript.includes("const mobile = viewportWidth <= 720") &&
     mandiNavGuideScript.includes("Math.min(380, viewportWidth - 32)") &&

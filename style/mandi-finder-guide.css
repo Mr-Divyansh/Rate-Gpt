@@ -1,16 +1,17 @@
 /* Guided, one-control-at-a-time Mandi Prices tutorial. */
-.mandi-finder-tour {
+:root {
+  --tour-backdrop-layer: 1001;
+  --tour-highlight-layer: 1002;
+  --tour-panel-layer: 1003;
+  --tour-farmer-layer: 1004;
+}
+.mandi-finder-tour__backdrop {
   --tour-x: 50%;
   --tour-y: 50%;
   --tour-rx: 170px;
   --tour-ry: 58px;
   position: fixed;
-  z-index: 12000;
-  inset: 0;
-  pointer-events: auto;
-}
-.mandi-finder-tour__backdrop {
-  position: fixed;
+  z-index: var(--tour-backdrop-layer);
   inset: 0;
   background: rgba(5, 17, 11, .82);
   -webkit-mask-image: radial-gradient(ellipse var(--tour-rx) var(--tour-ry) at var(--tour-x) var(--tour-y), transparent 0 88%, #000 116%);
@@ -26,7 +27,7 @@
 }
 .mandi-finder-tour__panel {
   position: fixed;
-  z-index: 12003;
+  z-index: var(--tour-panel-layer);
   display: grid;
   gap: 10px;
   box-sizing: border-box;
@@ -101,7 +102,7 @@
 }
 .mandi-finder-tour__farmer {
   position: fixed;
-  z-index: 12004;
+  z-index: var(--tour-farmer-layer);
   display: block;
   width: 142px;
   height: 154px;
@@ -130,7 +131,7 @@
   font-size: .9rem;
 }
 .mandi-finder-tour__farmer.is-thanks {
-  z-index: 12004;
+  z-index: var(--tour-farmer-layer);
   width: 180px !important;
   height: 180px !important;
   filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .22));
@@ -152,7 +153,7 @@
 }
 .is-finder-tour-target {
   position: relative !important;
-  z-index: 12002 !important;
+  z-index: var(--tour-highlight-layer) !important;
   isolation: isolate;
   border-color: #08754f !important;
   outline: 3px solid rgba(225, 255, 236, .98) !important;
