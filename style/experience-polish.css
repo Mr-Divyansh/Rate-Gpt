@@ -178,7 +178,7 @@ body header.site-header .lang-toggle button[aria-pressed="true"] {
   background: rgba(255, 255, 255, .075);
   border-color: rgba(226, 240, 226, .2);
 }
-html[data-theme="dark"] .site-footer {
+html[data-theme="dark"] .page-home .site-footer {
   background:
     radial-gradient(ellipse at 10% 0%, rgba(79, 157, 108, .16), transparent 40%),
     linear-gradient(135deg, #17251d 0%, #101a14 100%) !important;
@@ -304,11 +304,11 @@ html[data-theme="dark"] .site-footer {
   }
 }
 
-/* Final homepage market-board polish. Keep the live data dense enough to scan,
-   while separating it visually from the surrounding farm photography. */
+/* Final homepage market-board polish. Keep the live data dense and distinct
+   through its surface and shadow without adding an outer border. */
 .page-home .board {
   min-height: 0;
-  border: 1px solid rgba(191, 222, 202, .22) !important;
+  border: 0 !important;
   border-radius: 22px !important;
   padding: 17px 18px 14px !important;
   background:
@@ -326,7 +326,7 @@ html[data-theme="dark"] .site-footer {
   border-bottom: 1px solid rgba(224, 240, 228, .12);
 }
 .page-home .board-head h2 {
-  gap: 11px;
+  gap: 12px;
   color: #f5faf6;
   font-size: clamp(1.12rem, 1.35vw, 1.38rem);
   letter-spacing: -.018em;
@@ -434,7 +434,6 @@ html[data-theme="dark"] .site-footer {
 }
 
 html[data-theme="dark"] .page-home .board {
-  border-color: rgba(166, 226, 189, .16) !important;
   background:
     linear-gradient(145deg, #153a29, #0f2c1e 78%) !important;
   box-shadow:
