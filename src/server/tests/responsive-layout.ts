@@ -132,7 +132,7 @@ async function main() {
     prices.includes('id="districtSelect"') &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*position:\s*relative;[\s\S]*?height:/s.test(pricesCss),
     "Mandi hero matches the requested design while preserving selectors below it and stacking its photo responsively");
-  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v3"') &&
+  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v4"') &&
     serviceWorker.includes('"/theme-init.js"') &&
     serviceWorker.includes('if (url.pathname.startsWith("/api/")) return;'),
     "service worker refreshes the shell cache while continuing to bypass live APIs");

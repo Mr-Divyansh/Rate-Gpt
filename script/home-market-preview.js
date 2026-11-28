@@ -129,9 +129,23 @@ function cropArtwork(commodity) {
   return art;
 }
 
+function addMarketSpotlight(row) {
+  row.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const bounds = row.getBoundingClientRect();
+    row.style.setProperty("--market-spot-x", `${event.clientX - bounds.left}px`);
+    row.style.setProperty("--market-spot-y", `${event.clientY - bounds.top}px`);
+  });
+  row.addEventListener("pointerleave", () => {
+    row.style.removeProperty("--market-spot-x");
+    row.style.removeProperty("--market-spot-y");
+  });
+}
+
 function boardRow(record, axis) {
   const li = document.createElement("li");
   li.className = "board-row";
+  addMarketSpotlight(li);
 
   const names = cropNames(record.commodity);
   const crop = document.createElement("div");
