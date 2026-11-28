@@ -54,6 +54,7 @@ async function main() {
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
   ]);
+  const flowButtonCss = await readFile("public/flow-button.css", "utf8");
   const footerCss = await readFile("style/footer-redesign.css", "utf8");
   const { calculateSpotlightGeometry } = await import("../../../script/mandi-nav-guide.js" as string);
 
@@ -63,10 +64,24 @@ async function main() {
     check(/<a class="skip-link" href="#main-content"/.test(html),
       `${file}: keyboard skip navigation`);
   }
+  check(notFound.includes("<title>Page not found | Rate-GPT</title>") &&
+    notFound.includes('aria-labelledby="notFoundTitle"') &&
+    notFound.includes('href="/"') &&
+    notFound.includes('href="/mandi-prices.html"'),
+    "custom 404 page provides accessible home and mandi recovery links");
   check(/@media \(max-width: 760px\)[\s\S]*?\.not-found\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(notFoundCss) &&
     /@media \(max-width: 420px\)[\s\S]*?\.not-found-actions\s*\{[^}]*flex-direction:\s*column/s.test(notFoundCss) &&
-    notFoundCss.includes('html[data-theme="dark"] .not-found-visual'),
+    notFoundCss.includes('html[data-theme="dark"] .not-found-visual') &&
+    notFoundCss.includes("@media (prefers-reduced-motion: reduce)"),
     "custom 404 page stacks its content and actions on mobile and supports dark mode");
+  check(home.includes('/flow-button.css') &&
+    home.includes('class="btn btn-primary flow-button"') &&
+    notFound.includes('/flow-button.css') &&
+    notFound.includes('class="btn btn-primary flow-button"') &&
+    notFound.includes('class="not-found-home flow-button"') &&
+    flowButtonCss.includes(".flow-button-surface") &&
+    flowButtonCss.includes("@media (prefers-reduced-motion: reduce)"),
+    "homepage and 404 actions use the animated FlowButton with reduced-motion support");
   check(/data-async-fonts/.test(home) && !/\sonload=/.test(home) &&
     /link\[data-async-fonts\][\s\S]*?asyncFontStylesheet\.media = "all"/.test(globalNav),
     "homepage font stylesheet avoids a CSP-blocked inline load handler");

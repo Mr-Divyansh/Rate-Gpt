@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/style/experience-polish.css?v=20261127">
   <link rel="stylesheet" href="/style/footer-redesign.css?v=20261128">
   <link rel="stylesheet" href="/style/not-found.css?v=not-found-20261128">
+  <link rel="stylesheet" href="/flow-button.css?v=20261128-flow-01">
 </head>
 <body class="page-not-found">
   <a class="skip-link" href="#main-content" data-i18n="nav.skip">Skip to main content</a>
@@ -31,8 +32,18 @@
         <h1 id="notFoundTitle" data-i18n="notFound.title">This page took a wrong turn.</h1>
         <p class="not-found-message" data-i18n="notFound.message">The link may be outdated, or the page may have moved. Let’s get you back to useful mandi information.</p>
         <div class="not-found-actions">
-          <a class="btn btn-primary" href="/mandi-prices.html"><span data-i18n="notFound.prices">Explore mandi prices</span><span aria-hidden="true">→</span></a>
-          <a class="not-found-home" href="/"><span data-i18n="notFound.home">Back to home</span><span aria-hidden="true">↗</span></a>
+          <a class="btn btn-primary flow-button" href="/mandi-prices.html">
+            <span class="flow-button-arrow flow-button-arrow-left" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="flow-button-label" data-i18n="notFound.prices">Explore mandi prices</span>
+            <span class="flow-button-surface" aria-hidden="true"></span>
+            <span class="flow-button-arrow flow-button-arrow-right" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </a>
+          <a class="not-found-home flow-button" href="/">
+            <span class="flow-button-arrow flow-button-arrow-left" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="flow-button-label" data-i18n="notFound.home">Back to home</span>
+            <span class="flow-button-surface" aria-hidden="true"></span>
+            <span class="flow-button-arrow flow-button-arrow-right" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </a>
         </div>
         <p class="not-found-help" data-i18n="notFound.help">Looking for a crop or market? Search by state, district and mandi.</p>
       </div>
