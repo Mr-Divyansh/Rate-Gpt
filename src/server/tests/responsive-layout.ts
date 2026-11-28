@@ -222,12 +222,15 @@ async function main() {
     finderTourCss.includes('overflow-y: auto;') &&
     finderTourCss.includes('@media (max-height: 620px)'),
     "guided finder tour ends with concise bilingual thank-you copy and a vertically stacked, scroll-safe mobile layout");
-  check(!/\.mandi-finder-tour\s*\{[^}]*\b(?:position|z-index)\s*:/.test(finderTourCss) &&
-    /\.mandi-finder-tour__backdrop\s*\{[^}]*z-index:\s*12001;/.test(finderTourCss) &&
-    /\.is-finder-tour-target\s*\{[^}]*z-index:\s*12002\s*!important;/.test(finderTourCss) &&
-    /\.mandi-finder-tour__panel\s*\{[^}]*z-index:\s*12003;/.test(finderTourCss) &&
-    /\.mandi-finder-tour__farmer\s*\{[^}]*z-index:\s*12004;/.test(finderTourCss),
-    "tutorial panel and farmer layer above the highlighted results before and after scrolling");
+  check(finderTourScript.includes("document.documentElement.append(backdrop, panel, farmer)") &&
+    finderTourScript.includes("backdrop.remove();") &&
+    finderTourCss.includes("--tour-backdrop-layer: 1001;") &&
+    finderTourCss.includes("--tour-highlight-layer: 1002;") &&
+    finderTourCss.includes("--tour-panel-layer: 1003;") &&
+    finderTourCss.includes("--tour-farmer-layer: 1004;") &&
+    finderTourCss.includes("z-index: var(--tour-farmer-layer);") &&
+    finderTourCss.includes("z-index: var(--tour-highlight-layer) !important;"),
+    "tutorial uses a document-root portal with intentional backdrop, highlight, panel and farmer layers");
 
   check(mandiNavGuideScript.includes("const mobile = viewportWidth <= 720") &&
     mandiNavGuideScript.includes("Math.min(380, viewportWidth - 32)") &&
