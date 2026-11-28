@@ -187,10 +187,18 @@
   padding-top: clamp(36px, 5vw, 62px);
 }
 .page-shell:not(.legal-page) .page-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, .75fr);
+  grid-template-areas:
+    "eyebrow copy"
+    "title copy";
+  align-items: center;
+  column-gap: clamp(28px, 5vw, 68px);
+  row-gap: 8px;
   position: relative;
   max-width: none;
   margin-bottom: 28px;
-  padding: 31px 34px 29px;
+  padding: clamp(28px, 3.6vw, 42px) clamp(26px, 4vw, 46px);
   border: 1px solid #dde6da;
   border-radius: 6px 26px 6px 26px;
   background:
@@ -198,15 +206,30 @@
     linear-gradient(135deg, rgba(255,255,255,.92), #f2f6ed);
   box-shadow: 10px 12px 0 rgba(39, 112, 75, .045);
 }
+.page-shell:not(.legal-page) .page-intro .eyebrow {
+  grid-area: eyebrow;
+  justify-self: start;
+  margin: 0;
+}
 .page-shell:not(.legal-page) .page-intro h1 {
-  max-width: 15ch;
-  margin: 10px 0 8px;
-  font-size: clamp(2.7rem, 5vw, 4.25rem);
-  line-height: .98;
+  grid-area: title;
+  max-width: 18ch;
+  margin: 0;
+  font-size: clamp(2.5rem, 4.6vw, 4rem);
+  line-height: 1;
+  text-wrap: balance;
 }
 .page-shell:not(.legal-page) .page-intro > p:last-child {
-  max-width: 54ch;
+  display: grid;
+  grid-area: copy;
+  align-content: center;
+  max-width: 37ch;
+  height: 100%;
+  margin: 0;
+  padding-left: clamp(20px, 3vw, 34px);
+  border-left: 1px solid #d5e0d1;
   font-size: 1.04rem;
+  line-height: 1.7;
 }
 .page-shell:not(.legal-page) .eyebrow {
   background: #edf4ea;
@@ -220,38 +243,81 @@
   border-radius: 8px;
 }
 .page-shell:not(.legal-page) .form-card {
+  border-color: #dfe7dd;
+  border-radius: 6px 24px 6px 24px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(69, 142, 91, .08), transparent 22rem),
+    linear-gradient(145deg, #fff, #f8fbf6);
+  box-shadow: 0 16px 42px rgba(23, 55, 38, .075);
   padding: clamp(24px, 3.5vw, 36px);
 }
-.page-shell:not(.legal-page) .form-card h2 {
-  margin-bottom: 7px;
-  font-size: clamp(1.55rem, 2.2vw, 1.9rem);
+.page-shell:not(.legal-page) .form-card > h2 {
+  max-width: 32ch;
+  margin: 0 0 8px;
+  color: #174d38;
+  font-size: clamp(1.65rem, 2.3vw, 1.95rem);
+  letter-spacing: -.025em;
+  line-height: 1.18;
+}
+.page-shell:not(.legal-page) .form-card > p.muted {
+  max-width: 60ch;
+  margin: 0;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #e1e9df;
+  line-height: 1.55;
 }
 .page-shell:not(.legal-page) .form-card form {
-  gap: 15px;
-  margin-top: 18px;
+  gap: 17px;
+  margin-top: 16px;
 }
 .page-shell:not(.legal-page) .form-row {
   gap: 12px;
 }
+.page-shell:not(.legal-page) .form-field label {
+  color: #294536;
+  font-size: .94rem;
+  line-height: 1.35;
+}
 .page-shell:not(.legal-page) .form-field input,
 .page-shell:not(.legal-page) .form-field textarea {
-  min-height: 50px;
-  border-color: #cedacb;
-  background: #fff;
+  min-height: 54px;
+  padding: 13px 15px;
+  border-color: #d4dfd4;
+  border-radius: 12px;
+  background: #fbfcf9;
+  color: #20322a;
+  font: inherit;
 }
 .page-shell:not(.legal-page) .form-field textarea {
-  min-height: 158px;
+  min-height: 178px;
+  line-height: 1.55;
+}
+.page-shell:not(.legal-page) .field-hint {
+  margin: -8px 0 0;
+  padding: 9px 12px;
+  border-left: 3px solid #b1c69e;
+  border-radius: 0 9px 9px 0;
+  background: #f3f7ef;
+  color: #58675d;
+  font-size: .86rem;
+  line-height: 1.45;
 }
 .page-shell:not(.legal-page) .consent-field {
+  padding: 15px;
+  border-color: #dfe7dc;
+  border-radius: 12px;
   background: #f5f8f2;
-  border-color: #dde5da;
 }
 .page-shell:not(.legal-page) .submit-button {
   min-width: 168px;
-  min-height: 50px;
-  border-radius: 8px;
+  min-height: 52px;
+  padding-inline: 24px;
+  border-radius: 11px;
+  box-shadow: 0 8px 18px rgba(23, 77, 56, .12);
 }
 .page-shell:not(.legal-page) .privacy-hint {
+  margin: 0;
+  padding-top: 14px;
   font-size: .82rem;
 }
 .page-shell:not(.legal-page) .help-card {
@@ -259,24 +325,110 @@
   top: 92px;
   gap: 11px;
   padding: clamp(24px, 3vw, 34px);
-  border: 1px solid #174d38;
+  border: 1px solid #286043;
   border-radius: 8px 34px 8px 34px;
   background:
-    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
-    radial-gradient(ellipse at 100% 0%, rgba(155,211,174,.19), transparent 48%),
-    #174d38;
-  background-size: 26px 26px, 26px 26px, auto, auto;
-  box-shadow: 10px 12px 0 #dfe8dc;
+    radial-gradient(ellipse at 100% 0%, rgba(244, 206, 120, .16), transparent 16rem),
+    radial-gradient(ellipse at 0% 100%, rgba(155, 211, 174, .1), transparent 18rem),
+    linear-gradient(155deg, #1d6043, #174d38 60%, #133d2c);
+  box-shadow: 0 20px 44px rgba(23, 77, 56, .16), 10px 12px 0 #dfe8dc;
+}
+.page-shell:not(.legal-page) .help-card .eyebrow {
+  border-color: rgba(231, 241, 231, .28);
+  background: rgba(255, 255, 255, .09);
+  color: #e3f0e3;
 }
 .page-shell:not(.legal-page) .help-card h2 {
-  max-width: 12ch;
+  max-width: 15ch;
   font-size: clamp(1.55rem, 2.4vw, 2.05rem);
-  line-height: 1.1;
+  line-height: 1.14;
+}
+.page-shell:not(.legal-page) .help-card > p:not(.eyebrow):not(.muted):not(.small-note) {
+  color: rgba(237, 244, 235, .88);
+  font-size: .94rem;
+  line-height: 1.62;
 }
 .page-shell:not(.legal-page) .help-card .helpline-number {
-  margin-block: 2px;
-  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: center;
+  margin-block: 3px;
+  padding: 10px 14px;
+  border: 1px solid #f5d992;
+  border-radius: 14px;
+  background: #f4ce78;
+  box-shadow: 0 8px 20px rgba(7, 33, 20, .14);
+  color: #173c2c;
+  font-size: clamp(1.65rem, 3vw, 2.05rem);
+  line-height: 1.15;
+  text-align: center;
+  transition: background-color .18s ease, box-shadow .18s ease;
+}
+.page-shell:not(.legal-page) .help-card .helpline-number:hover {
+  background: #ffe29a;
+  box-shadow: 0 10px 24px rgba(7, 33, 20, .2);
+}
+.page-shell:not(.legal-page) .help-card .helpline-number:focus-visible,
+.page-shell:not(.legal-page) .help-card .text-link:focus-visible {
+  outline: 3px solid #fff2c8;
+  outline-offset: 3px;
+}
+.page-shell:not(.legal-page) .help-card .muted {
+  margin: 0;
+  color: rgba(237, 244, 235, .8);
+  font-size: .86rem;
+  line-height: 1.5;
+}
+.page-shell:not(.legal-page) .help-card .text-link {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 42px;
+  align-items: center;
+  padding: 8px 11px;
+  border: 1px solid rgba(231, 241, 231, .24);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .08);
+  color: #e3f0e3;
+  font-size: .89rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.page-shell:not(.legal-page) .help-card .text-link:hover {
+  border-color: rgba(231, 241, 231, .48);
+  background: rgba(255, 255, 255, .15);
+}
+.page-shell:not(.legal-page) .help-card hr {
+  height: 1px;
+  margin: 8px 0 4px;
+  border: 0;
+  background: linear-gradient(90deg, rgba(231, 241, 231, .08), rgba(231, 241, 231, .38), rgba(231, 241, 231, .08));
+}
+.page-shell:not(.legal-page) .help-card h3 {
+  margin: 0;
+  color: #e3f0e3;
+  font-size: .92rem;
+  letter-spacing: .035em;
+  line-height: 1.4;
+}
+.page-shell:not(.legal-page) .help-card hr + h3 {
+  margin-top: 2px;
+}
+.page-shell:not(.legal-page) .help-card h3 + p {
+  margin: 0;
+  color: rgba(237, 244, 235, .84);
+  font-size: .9rem;
+  line-height: 1.58;
+}
+.page-shell:not(.legal-page) .help-card .small-note {
+  margin: 3px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(231, 241, 231, .18);
+  color: rgba(237, 244, 235, .74);
+  font-size: .8rem;
+  line-height: 1.5;
 }
 .botcheck {
   position: absolute !important;
@@ -289,11 +441,24 @@
 }
 @media (max-width: 760px) {
   .page-shell:not(.legal-page) .page-intro {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "eyebrow" "title" "copy";
+    gap: 8px;
     padding: 23px 20px;
     border-radius: 5px 20px 5px 20px;
   }
   .page-shell:not(.legal-page) .page-intro h1 {
+    margin-top: 2px;
     font-size: clamp(2.35rem, 11vw, 3.2rem);
+  }
+  .page-shell:not(.legal-page) .page-intro > p:last-child {
+    display: block;
+    height: auto;
+    max-width: 54ch;
+    padding-left: 0;
+    border-left: 0;
+    font-size: 1rem;
+    line-height: 1.6;
   }
   .page-shell:not(.legal-page) .contact-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -303,6 +468,9 @@
     border-radius: 6px 24px 6px 24px;
   }
   .page-shell:not(.legal-page) .form-card {
-    padding: 18px;
+    padding: 20px;
+  }
+  .page-shell:not(.legal-page) .submit-button {
+    width: 100%;
   }
 }
