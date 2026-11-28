@@ -16,7 +16,7 @@ function check(condition: boolean, label: string) {
 async function main() {
   console.log("\nRate-GPT responsive layout regression checks");
 
-  const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit] = await Promise.all([
+  const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, homeEditorialCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit] = await Promise.all([
     readFile("index.html", "utf8"),
     readFile("mandi-prices.html", "utf8"),
     readFile("weather.html", "utf8"),
@@ -27,6 +27,7 @@ async function main() {
     readFile("style/base.css", "utf8"),
     readFile("style/mandi-prices.css", "utf8"),
     readFile("style/style.css", "utf8"),
+    readFile("style/adsense-content.css", "utf8"),
     readFile("style/weather.css", "utf8"),
     readFile("style/global-nav.css", "utf8"),
     readFile("style/shared-navbar.css", "utf8"),
@@ -46,10 +47,12 @@ async function main() {
     readFile("public/theme-init.js", "utf8"),
   ]);
 
-  const [aboutContributionsCss, aboutContributionsScript] = await Promise.all([
+  const [aboutCss, aboutContributionsCss, aboutContributionsScript] = await Promise.all([
+    readFile("style/about.css", "utf8"),
     readFile("style/about-contributions.css", "utf8"),
     readFile("script/about-contributions.js", "utf8"),
   ]);
+  const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
   const [notFound, notFoundCss] = await Promise.all([
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
@@ -94,39 +97,66 @@ async function main() {
     homeCss.includes("clip-path: ellipse(150% 180% at 50% -80%)") &&
     homeCss.includes("clip-path: ellipse(150% 140% at 50% -40%)"),
     "homepage background uses a full-width, responsive U-shaped silhouette without rounded-corner clipping");
-  check(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto\s+minmax\(0,\s*1fr\)/.test(homeCss) &&
-    /\.page-home \.site-nav a\s*\{[^}]*flex:\s*0 0 auto/s.test(homeCss) &&
-    /\.page-home \.header-actions\s*\{[^}]*flex:\s*0 0 auto/s.test(homeCss),
-    "desktop navigation stays centered while links and action controls retain their size");
+  check(home.includes('<header class="site-header"></header>') &&
+    home.includes('/style/shared-navbar.css') &&
+    home.includes('/script/global-nav.js') &&
+    !/\.page-home\s+\.(?:site-header|header-inner|brand|brand-mark|brand-text|site-nav|header-actions|lang-toggle|menu-toggle)(?:\s|[.:{])/s.test(homeCss),
+    "homepage uses the shared navbar without page-specific style overrides");
+  check(/@media\s*\(max-width:\s*380px\)[\s\S]*?\.page-home \.hero-actions\s*\{[^}]*flex-direction:\s*column;/s.test(homeCss) &&
+    /@media\s*\(max-width:\s*380px\)[\s\S]*?\.page-home \.hero-actions \.btn\s*\{[^}]*width:\s*100%;/s.test(homeCss),
+    "homepage hero actions stack cleanly on very narrow screens");
+  check(home.includes('/style/adsense-content.css?v=home-editorial-panel-20261128') &&
+    home.includes('/style/theme.css?v=footer-unified-20261129') &&
+    /\.page-home \.home-editorial\s*\{[^}]*max-width:\s*1220px;[^}]*border-radius:\s*28px;/s.test(homeEditorialCss) &&
+    /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(homeEditorialCss) &&
+    /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-note\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
+    /@media \(max-width: 620px\)[\s\S]*?\.page-home \.home-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
+    themeCss.includes('html[data-theme="dark"] .page-home .home-editorial .editorial-note'),
+    "homepage editorial guide uses a contained tablet/mobile layout with dark-theme styling");
+  check(prices.includes('/style/adsense-content.css?v=mandi-editorial-polish-v2-20261128') &&
+    /\.page-prices \.mandi-editorial\s*\{[^}]*border-radius:\s*28px;[^}]*background:/s.test(homeEditorialCss) &&
+    /@media \(max-width: 900px\)[\s\S]*?\.page-prices \.mandi-editorial > \.editorial-grid:not\(\.editorial-grid-two\)\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(homeEditorialCss) &&
+    /@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-editorial > \.editorial-grid:not\(\.editorial-grid-two\)\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);/s.test(homeEditorialCss) &&
+    /@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-editorial \.editorial-note\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
+    homeEditorialCss.includes('html[data-theme="dark"] .page-prices .mandi-editorial .editorial-note'),
+    "Mandi editorial guide uses a contained responsive layout with grouped cards, a source panel and dark-mode styling");
   check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
-      html.includes('/style/shared-navbar.css')) &&
+      html.includes('/style/shared-navbar.css?v=shared-header-polish-20261129-v3')) &&
     sharedNavbarCss.includes('body header.site-header') &&
     sharedNavbarCss.includes('width: 100% !important') &&
     sharedNavbarCss.includes('border-radius: 0 !important') &&
+    !/body header\.site-header::after\s*\{[^}]*background:/s.test(sharedNavbarCss) &&
     sharedNavbarCss.includes('height: 100dvh !important') &&
     sharedNavbarCss.includes('.site-nav.is-open') &&
+    /body header\.site-header \.site-nav a\[aria-current="page"\]\s*\{[^}]*background:\s*#176b49 !important;[^}]*color:\s*#fff !important;/s.test(sharedNavbarCss) &&
+    /@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.site-nav\s*\{[^}]*position:\s*fixed !important;[^}]*height:\s*100dvh !important;/s.test(sharedNavbarCss) &&
+    /@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.site-nav a\s*\{[^}]*border-radius:\s*13px !important;[^}]*background:\s*rgba\(236, 243, 235, \.48\) !important;/s.test(sharedNavbarCss) &&
     sharedNavbarCss.includes('position: fixed !important') &&
     sharedNavbarCss.includes('html[data-theme="dark"]'),
     "all public pages load one shared full-width navbar with consistent full-height responsive drawer and theme styling");
   check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
-      html.includes('/style/footer-redesign.css?v=20261128')) &&
+      html.includes('/style/footer-redesign.css?v=footer-unified-20261129') &&
+      html.includes('/style/theme.css?v=footer-unified-20261129')) &&
     globalNav.includes("footer.badgeFarmers") &&
     !globalNav.includes('["footer.exploreCrops", "/mandi-prices.html#cropSearch", "leaf"]') &&
     !globalNav.includes('["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"]') &&
     globalNav.includes("footer-landscape") &&
     !/type=["']email["']|Subscribe/.test(globalNav) &&
+    /\.site-footer \.footer-helpline\s*\{[^}]*border-radius:[^;]+;[^}]*background:[^;]+;/s.test(footerCss) &&
     /grid-template-columns:\s*minmax\(0,\s*1\.15fr\)[\s\S]*minmax\(300px,\s*1\.05fr\)/.test(footerCss) &&
+    /@media \(max-width: 620px\)[\s\S]*?\.site-footer \.footer-nav\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(footerCss) &&
+    /html\[data-theme\] \.site-footer \.footer-helpline,\s*html\[data-theme\] \.site-footer \.footer-helpline:hover \{[^}]*color:\s*#173c2c;/s.test(footerCss) &&
+    !/\.page-home\s+\.site-footer\s*\{[^}]*background:/s.test(footerCss + themeCss) &&
     footerCss.includes("@media (max-width: 900px)") &&
     footerCss.includes("@media (max-width: 620px)"),
     "shared footer uses real destinations, premium landscape styling and responsive columns without a fake subscription form");
-  check(weather.includes('/style/shared-navbar.css?v=shared-nav-logo-20261127') &&
+  check(weather.includes('/style/shared-navbar.css?v=shared-header-polish-20261129-v3') &&
     /body header\.site-header \.brand-mark\s*\{[^}]*width:\s*44px\s*!important;[^}]*height:\s*44px\s*!important;/s.test(sharedNavbarCss) &&
     /@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.brand-mark\s*\{[^}]*width:\s*40px\s*!important;[^}]*height:\s*40px\s*!important;/s.test(sharedNavbarCss),
     "weather navbar loads a visible full-aspect brand logo at desktop and mobile sizes");
-  check(/\.site-header\s*\{[^}]*backdrop-filter:\s*none;[^}]*-webkit-backdrop-filter:\s*none;/s.test(baseCss) &&
-    /\.page-home \.site-header\s*\{[^}]*backdrop-filter:\s*none;[^}]*-webkit-backdrop-filter:\s*none;/s.test(homeCss) &&
+  check(/body header\.site-header\s*\{[^}]*backdrop-filter:\s*none !important;[^}]*-webkit-backdrop-filter:\s*none !important;/s.test(sharedNavbarCss) &&
     /\.global-site-header\s*\{[^}]*backdrop-filter:\s*none;[^}]*-webkit-backdrop-filter:\s*none;/s.test(globalNavCss),
-    "shared, homepage and alternate navbar headers disable backdrop blur across viewports");
+    "shared and alternate navbar headers disable backdrop blur across viewports");
   check(themeCss.includes("flex:0 0 auto; width:44px; min-width:44px; min-height:44px") &&
     themeCss.includes("flex:0 0 40px; width:40px; min-width:40px; min-height:40px") &&
     globalNav.includes("syncThemeToggle(button, document.documentElement.dataset.theme || \"light\")") &&
@@ -144,6 +174,25 @@ async function main() {
     !contact.includes("%VITE_WEB3FORMS_ACCESS_KEY%") &&
     /<title>Contact Rate-GPT<\/title>/.test(contact),
     "contact form has no unresolved build placeholder and identifies its page in the title");
+  check(contact.includes("contact-legal.css?v=contact-support-card-20261129") &&
+    /page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:[\s\S]*?"eyebrow copy"[\s\S]*?"title copy"/s.test(contactLegalCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:\s*"eyebrow"\s*"title"\s*"copy";/s.test(contactLegalCss) &&
+    /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.page-intro > p:last-child\s*\{[^}]*border-left-color:/s.test(themeCss),
+    "contact intro gives the summary a clear desktop column and stacks with dark-mode styling on mobile");
+  check(contact.includes("contact-legal.css?v=contact-support-card-20261129") &&
+    contact.includes("/style/theme.css?v=footer-unified-20261129") &&
+    /\.page-shell:not\(\.legal-page\) \.form-card\s*\{[^}]*border-radius:\s*6px 24px 6px 24px;[^}]*background:/s.test(contactLegalCss) &&
+    /\.page-shell:not\(\.legal-page\) \.field-hint\s*\{[^}]*border-left:\s*3px solid/s.test(contactLegalCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.submit-button\s*\{\s*width:\s*100%;/s.test(contactLegalCss) &&
+    /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.form-card\s*\{[^}]*background:/s.test(themeCss) &&
+    /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.form-field label\s*\{[^}]*color:\s*#dce9df;/s.test(themeCss) &&
+    /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.field-hint\s*\{[^}]*background:\s*#1b2b20;/s.test(themeCss),
+    "contact form card groups fields, clarifies its contact-method hint and strengthens the mobile action");
+  check(/\.page-shell:not\(\.legal-page\) \.help-card \.helpline-number\s*\{[^}]*background:\s*#f4ce78;[^}]*color:\s*#173c2c;/s.test(contactLegalCss) &&
+    /\.page-shell:not\(\.legal-page\) \.help-card \.text-link\s*\{[^}]*border:\s*1px solid[^}]*background:/s.test(contactLegalCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.help-card\s*\{\s*position:\s*static;/s.test(contactLegalCss) &&
+    /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.help-card\s*\{[^}]*linear-gradient\(155deg,\s*#173b29,\s*#10271b\)/s.test(themeCss),
+    "farmer support card highlights the helpline, styles official links and preserves compact mobile placement");
   check(/<title>Government Mandi Prices \| Rate-GPT<\/title>|<title>Rate-GPT \| Government Mandi Prices<\/title>/.test(home) &&
     /<title>Mandi Prices \| Rate-GPT<\/title>/.test(prices) &&
     /<title>Privacy Policy \| Rate-GPT<\/title>/.test(privacy) &&
@@ -167,6 +216,8 @@ async function main() {
     prices.includes('id="districtSelect"') &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*position:\s*relative;[\s\S]*?height:/s.test(pricesCss),
     "Mandi hero matches the requested design while preserving selectors below it and stacking its photo responsively");
+  check(/@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-intro\s*\{[^}]*padding:\s*32px 16px 72px;[\s\S]*?\.page-prices \.mandi-hero-highlights li\s*\{[^}]*font-size:\s*\.72rem;[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*height:\s*clamp\(188px, 44vw, 232px\);/s.test(pricesCss),
+    "Mandi hero keeps the mobile header compact while enlarging benefit labels and its photo");
   check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v4"') &&
     serviceWorker.includes('"/theme-init.js"') &&
     serviceWorker.includes('if (url.pathname.startsWith("/api/")) return;'),
@@ -369,8 +420,8 @@ async function main() {
     "mobile drawer resets inherited horizontal-nav grid placement");
   check(/\.site-nav\s*\{[\s\S]*?margin:\s*0;/s.test(baseCss),
     "mobile drawer resets inherited negative horizontal margins");
-  check(/@media \(max-width: 900px\)[\s\S]*?\.page-home \.site-nav\s*\{[^}]*justify-content:\s*flex-start;/s.test(homeCss),
-    "homepage mobile drawer aligns links from the top instead of centering them below the header");
+  check(/@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.site-nav\s*\{[^}]*justify-content:\s*flex-start !important;/s.test(sharedNavbarCss),
+    "shared mobile drawer aligns links from the top instead of centering them below the header");
   check(/\.site-nav\s*\{[\s\S]*?clip-path:\s*inset\(0 0 0 100%\);[\s\S]*?visibility:\s*hidden;/s.test(baseCss),
     "closed mobile drawer is clipped in place to prevent horizontal overflow");
   check(/\.site-nav\s*\{[^}]*position:\s*fixed;[^}]*top:\s*0;[^}]*right:\s*0;[^}]*bottom:\s*0;[^}]*left:\s*auto;/s.test(baseCss) &&
@@ -386,14 +437,44 @@ async function main() {
 
   check(/href="style\/about-contributions\.css(?:\?[^"]*)?"/.test(about) &&
     about.includes('/script/about-contributions.js') &&
-    aboutContributionsCss.includes('grid-template-columns:1fr') &&
+    /\.contribution-comparison\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(aboutContributionsCss) &&
+    /@media\s*\(max-width:\s*650px\)[\s\S]*?\.contribution-comparison\s*\{[^}]*grid-template-columns:\s*1fr/s.test(aboutContributionsCss) &&
     aboutContributionsScript.includes('bar.animate(') &&
     !aboutContributionsScript.includes('bar.style.width'),
-    "About contribution cards and charts load with mobile stacking and CSP-safe animated bars");
+    "About contribution dashboard uses compact comparison tiles, mobile stacking and CSP-safe animated bars");
   check(about.includes('role="img" aria-label="D Web Studio logo"') &&
     about.includes('Images/AbhayWebDev.jpeg') &&
     about.includes('loading="lazy" decoding="async"'),
     "About team branding has a non-broken fallback and defers the below-the-fold teammate image");
+  check(/\.about-data\s*\{[^}]*grid-template-columns:[^;]+;/s.test(aboutCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-data\s*\{[^}]*grid-template-columns:\s*1fr;/s.test(aboutCss) &&
+    /html\[data-theme="dark"\] \.limits-card\s*\{[^}]*background:/s.test(themeCss),
+    "About source and limits cards keep their balanced desktop layout and stack with dark-mode styling on mobile");
+  check(/\.steps\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s.test(aboutCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.steps\s*\{[^}]*grid-template-columns:\s*1fr;/s.test(aboutCss) &&
+    /html\[data-theme="dark"\] \.step-number\s*\{[^}]*background:/s.test(themeCss) &&
+    (about.match(/class="step-arrow" aria-hidden="true">→<\/span>/g) ?? []).length === 3,
+    "About process steps use clear numbered cards, responsive stacking and dark-mode styling");
+  check(/\.about-journey\s*\{[^}]*border:\s*1px solid/s.test(aboutCss) &&
+    /html\[data-theme="dark"\] \.about-journey\s*\{[^}]*background:/s.test(themeCss) &&
+    /@media\s*\(max-width:\s*480px\)[\s\S]*?\.journey-point\s*\{[^}]*grid-template-columns:\s*34px minmax\(0,\s*1fr\)/s.test(aboutCss),
+    "About journey narrative and milestone cards remain readable in dark mode and on narrow screens");
+  check(/\.story-lead\s*\{[^}]*border-left:\s*3px solid[^}]*background:/s.test(aboutCss) &&
+    /html\[data-theme="dark"\] \.story-lead\s*\{[^}]*background:[^}]*color:\s*#d6e5d9;/s.test(themeCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.story-content\s*\{[^}]*grid-template-columns:\s*1fr;/s.test(aboutCss),
+    "About story uses a highlighted lead, dark-mode contrast and a single-column mobile layout");
+  check(/\.about-team\s*\{[^}]*border:\s*1px solid/s.test(aboutCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.team-grid\s*\{\s*grid-template-columns:\s*1fr;/s.test(aboutCss) &&
+    /html\[data-theme="dark"\] \.about-team\s*\{[^}]*background:/s.test(themeCss),
+    "About team profiles use a responsive panel with matching dark-theme styling");
+  check(/\.about-visual img\s*\{[^}]*height:\s*auto;[^}]*aspect-ratio:\s*1\s*\/\s*1;[^}]*object-fit:\s*contain;/s.test(aboutCss),
+    "About hero logo preserves its square proportions on every screen");
+  check(/\.about-hero\s*\{[^}]*min-height:\s*clamp\(/s.test(aboutCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-hero\s*\{[^}]*grid-template-columns:\s*1fr;/s.test(aboutCss) &&
+    /html\[data-theme="dark"\] \.about-note\s*\{[^}]*background:/s.test(themeCss),
+    "About hero scales its layout, keeps the artwork stacked on mobile and styles its note in dark mode");
+  check(/html\[data-theme="dark"\] \.story-lead\s*\{[^}]*color:\s*#d6e5d9;/s.test(themeCss),
+    "About story lead remains readable in dark mode");
   check(sharedNavbarCss.includes('inset: 0 0 0 auto !important') &&
     sharedNavbarCss.includes('overflow-y: auto !important') &&
     sharedNavbarCss.includes('overscroll-behavior: contain') &&
@@ -405,6 +486,21 @@ async function main() {
     "desktop price table retains a readable minimum width");
   check(/@media\s*\(max-width:\s*820px\)[\s\S]*?\.table-wrap\s*\{\s*display:\s*none;\s*\}[\s\S]*?\.mobile-list\s*\{\s*display:\s*grid;/s.test(pricesCss),
     "small screens switch from wide table to mobile price cards");
+  check(prices.includes('style/mandi-prices.css?v=mandi-hero-mobile-20261129') &&
+    prices.includes('/style/theme.css?v=footer-unified-20261129') &&
+    pricesCss.includes("grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr))") &&
+    pricesCss.includes("grid-template-columns: minmax(0, 1fr) auto;") &&
+    pricesCss.includes("grid-template-columns: 88px minmax(0, 1fr)") &&
+    pricesCss.includes("min-height: 312px;") &&
+    themeCss.includes("background: linear-gradient(135deg, #20382a, #1a2e22);"),
+    "market price cards adapt their column count, prioritize price and keep compact mobile and dark-mode styling");
+  check(pricesCss.includes(".page-prices .finder-selects .field:first-child label::before") &&
+    pricesCss.includes('.page-prices .finder-panel .chip[aria-pressed="true"]') &&
+    pricesCss.includes("html[data-theme=\"dark\"] .page-prices .finder-panel .chip:not([aria-pressed=\"true\"])") &&
+    pricesCss.includes(".page-prices .finder-panel .india-browse") &&
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.page-prices \.finder-panel \.chip:hover[\s\S]*?transform:\s*none !important;/s.test(pricesCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-prices \.finder-panel\s*\{\s*grid-template-columns:\s*1fr;/s.test(pricesCss),
+    "mandi finder distinguishes selection steps, pressed states, dark mode, motion preferences and mobile stacking");
   check(/@media\s*\(max-width:\s*640px\)[\s\S]*?\.page-prices \.toolbar\s*\{\s*grid-template-columns:\s*minmax\(0,1fr\);/s.test(pricesCss),
     "mobile filter toolbar uses a single-column layout");
   check(/@media\s*\(max-width:\s*420px\)[\s\S]*?\.page-home \.hero-actions \.btn\s*\{\s*width:\s*100%;/s.test(homeCss),
@@ -436,6 +532,19 @@ async function main() {
     weatherScript.includes('result.closest(".weather-art")?.classList.add("has-weather")') &&
     /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\.has-weather\s*\{[^}]*grid-area:\s*result/s.test(weatherCss),
     "weather report overlays its image and remains visible on compact layouts");
+  check(weather.includes('style/weather.css?v=weather-hero-responsive-20261129') &&
+    /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\s*\{[^}]*display:\s*flex;[^}]*grid-area:\s*result;[^}]*aspect-ratio:\s*1\.3\s*\/\s*1;/s.test(weatherCss) &&
+    /\.weather-intro h1\s*\{[^}]*max-width:\s*13ch;[^}]*font-size:\s*clamp\(2\.85rem,\s*5\.1vw,\s*4\.6rem\);/s.test(weatherCss),
+    "weather hero balances its title and keeps its illustration visible on compact screens");
+  check(weather.includes('/style/adsense-content.css?v=weather-editorial-guide-20261129') &&
+    /\.weather-editorial\s*\{[^}]*border-radius:\s*28px;[^}]*background:/s.test(homeEditorialCss) &&
+    /@media \(max-width: 900px\)[\s\S]*?\.weather-editorial > \.editorial-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(homeEditorialCss) &&
+    /@media \(max-width: 760px\)[\s\S]*?\.weather-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
+    /html\[data-theme="dark"\] \.weather-editorial \.editorial-note\s*\{[^}]*background:/s.test(homeEditorialCss),
+    "weather guide has a contained, responsive editorial layout with a dark-mode advisory panel");
+  check(/@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\.has-weather\s*\{[^}]*height:\s*auto;[^}]*aspect-ratio:\s*auto;/s.test(weatherCss) &&
+    /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-result\s*\{[^}]*aspect-ratio:\s*auto;[^}]*overflow:\s*visible;/s.test(weatherCss),
+    "weather result expands naturally on mobile instead of hiding forecasts in a square scroll area");
   check(/<img class="weather-background"/.test(weather) &&
     /\.weather-art\s*>\s*\.weather-background\s*\{/.test(weatherCss) &&
     !/\.weather-art\s+img\s*\{/.test(weatherCss) &&
