@@ -245,13 +245,38 @@ function renderFooter(footer) {
   footer.replaceChildren();
   footer.classList.add("site-footer");
 
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const landscape = document.createElementNS(svgNamespace, "svg");
+  landscape.classList.add("footer-landscape");
+  landscape.setAttribute("viewBox", "0 0 1440 260");
+  landscape.setAttribute("preserveAspectRatio", "xMidYMax slice");
+  landscape.setAttribute("aria-hidden", "true");
+  landscape.setAttribute("focusable", "false");
+  const landscapePath = (d, className) => {
+    const path = document.createElementNS(svgNamespace, "path");
+    path.setAttribute("d", d);
+    path.classList.add(className);
+    return path;
+  };
+  landscape.append(
+    landscapePath("M0 158C132 121 220 181 354 145S574 116 706 150s237-39 366-4 238-44 368-10v124H0Z", "footer-landscape-back"),
+    landscapePath("M0 198c184-45 358-6 524 12s340 20 499-10 284-34 417 3v80H0Z", "footer-landscape-front"),
+    landscapePath("M0 222c196-40 345-7 529 14s330 16 491-9 288-35 420-3M0 244c205-37 347-3 537 15s330 14 491-9 286-34 412-4", "footer-landscape-fields"),
+    landscapePath("M116 225c-1-30 2-52 10-78m-8 56c-13-10-19-20-19-32 13 3 19 13 19 25m1-18c2-15 9-25 21-31 1 14-7 25-21 32m-3 22c-11-8-15-16-15-26 10 2 15 10 15 19m2-18c2-13 8-20 18-25", "footer-landscape-crop"),
+    landscapePath("M1324 232c0-30-2-53-10-79m8 56c13-10 19-20 19-32-13 3-19 13-19 25m-1-18c-2-15-9-25-21-31-1 14 7 25 21 32m3 22c11-8 15-16 15-26-10 2-15 10-15 19m-2-18c-2-13-8-20-18-25", "footer-landscape-crop"),
+  );
+
   const inner = document.createElement("div");
   inner.className = "footer-inner wrap";
 
   const about = document.createElement("section");
   about.className = "footer-about";
   about.setAttribute("aria-label", "Rate-GPT");
+  const tagline = document.createElement("p");
+  tagline.className = "footer-tagline";
+  tagline.dataset.i18n = "footer.tagline";
   const blurb = document.createElement("p");
+  blurb.className = "footer-description";
   blurb.dataset.i18n = "footer.blurb";
 
   const source = document.createElement("a");
@@ -262,7 +287,21 @@ function renderFooter(footer) {
   const sourceText = document.createElement("span");
   sourceText.dataset.i18n = "footer.source";
   source.append(sourceText, icon("external", 14));
-  about.append(brand("brand"), blurb, source);
+  const badgeList = document.createElement("ul");
+  badgeList.className = "footer-badges";
+  for (const [key, iconName] of [
+    ["footer.badgeFarmers", "sprout"],
+    ["footer.badgeTrusted", "shield"],
+    ["footer.badgeRealtime", "bolt"],
+  ]) {
+    const badge = document.createElement("li");
+    badge.append(icon(iconName, 15));
+    const label = document.createElement("span");
+    label.dataset.i18n = key;
+    badge.append(label);
+    badgeList.append(badge);
+  }
+  about.append(brand("brand"), tagline, blurb, source, badgeList);
 
   const linksSection = document.createElement("section");
   linksSection.className = "footer-links-section";
@@ -271,16 +310,41 @@ function renderFooter(footer) {
   linksHeading.dataset.i18n = "footer.linksHeading";
   const nav = document.createElement("nav");
   nav.className = "footer-nav";
-  nav.dataset.i18nAttr = "aria-label:footer.explore";
-  LINKS.forEach(item => nav.append(navLink(item)));
-  for (const [key, href] of [["footer.privacy", "privacy.html"], ["footer.terms", "terms.html"]]) {
-    nav.append(navLink([key, href]));
+  nav.dataset.i18nAttr = "aria-label:footer.linksHeading";
+  const footerLinks = [
+    ["nav.home", "/", "home"],
+    ["nav.prices", "/mandi-prices.html", "chart"],
+    ["footer.exploreCrops", "/mandi-prices.html#cropSearch", "leaf"],
+    ["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"],
+    ["nav.about", "/about.html", "info"],
+    ["nav.contact", "/contact.html", "mail"],
+  ];
+  for (const [key, href, iconName] of footerLinks) {
+    const link = document.createElement("a");
+    link.className = "footer-link";
+    link.href = href;
+    link.append(icon(iconName, 18));
+    const label = document.createElement("span");
+    label.dataset.i18n = key;
+    link.append(label);
+    const arrow = document.createElement("span");
+    arrow.className = "footer-link-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "↗";
+    link.append(arrow);
+    nav.append(link);
   }
   linksSection.append(linksHeading, nav);
 
   const help = document.createElement("section");
   help.className = "footer-help";
   help.setAttribute("aria-labelledby", "footerHelpTitle");
+  const supportHeader = document.createElement("div");
+  supportHeader.className = "footer-support-header";
+  const supportIcon = document.createElement("span");
+  supportIcon.className = "footer-support-icon";
+  supportIcon.append(icon("phone", 22));
+  const supportCopy = document.createElement("div");
   const heading = document.createElement("h2");
   heading.className = "footer-heading";
   heading.id = "footerHelpTitle";
@@ -288,35 +352,64 @@ function renderFooter(footer) {
   const desc = document.createElement("p");
   desc.className = "footer-help-text";
   desc.dataset.i18n = "footer.farmerHelpText";
+  supportCopy.append(heading, desc);
+  supportHeader.append(supportIcon, supportCopy);
   const phone = document.createElement("a");
   phone.href = "tel:18001801551";
   phone.className = "footer-helpline";
   phone.textContent = "1800-180-1551";
   const hours = document.createElement("small");
   hours.className = "footer-hours";
-  hours.dataset.i18n = "footer.farmerHours";
+  hours.append(icon("clock", 15));
+  const hoursText = document.createElement("span");
+  hoursText.dataset.i18n = "footer.farmerHours";
+  hours.append(hoursText);
+  const supportNotice = document.createElement("p");
+  supportNotice.className = "footer-support-notice";
+  supportNotice.dataset.i18n = "footer.supportNotice";
   const govt = document.createElement("a");
   govt.className = "footer-official-link";
   govt.href = "https://dackkms.gov.in/account/aboutus.aspx";
   govt.target = "_blank";
   govt.rel = "noopener noreferrer";
-  govt.dataset.i18n = "footer.officialInfo";
-  help.append(heading, desc, phone, hours, govt);
+  const govtLabel = document.createElement("span");
+  govtLabel.dataset.i18n = "footer.officialInfo";
+  govt.append(govtLabel, icon("external", 14));
+  help.append(supportHeader, phone, hours, supportNotice, govt);
 
   const bottom = document.createElement("div");
   bottom.className = "footer-bottom";
+  const bottomCopy = document.createElement("div");
+  bottomCopy.className = "footer-bottom-copy";
   const rights = document.createElement("span");
   rights.dataset.year = String(new Date().getFullYear());
-  const note = document.createElement("span");
+  const separator = document.createElement("span");
+  separator.className = "footer-bottom-separator";
+  separator.setAttribute("aria-hidden", "true");
+  const mission = document.createElement("span");
+  mission.className = "footer-mission";
+  mission.dataset.i18n = "footer.mission";
+  bottomCopy.append(rights, separator, mission);
+  const legal = document.createElement("nav");
+  legal.className = "footer-legal";
+  legal.dataset.i18nAttr = "aria-label:footer.legal";
+  for (const [key, href] of [["footer.privacy", "/privacy.html"], ["footer.terms", "/terms.html"]]) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.dataset.i18n = key;
+    legal.append(link);
+  }
+  const note = document.createElement("small");
+  note.className = "footer-note";
   note.dataset.i18n = "footer.note";
-  bottom.append(rights, note);
+  bottom.append(bottomCopy, legal, note);
 
   const renderRights = () => {
     rights.textContent = t("footer.rights", { year: rights.dataset.year });
   };
 
   inner.append(about, linksSection, help, bottom);
-  footer.append(inner);
+  footer.append(landscape, inner);
   renderRights();
   onLangChange(renderRights);
 }
@@ -355,13 +448,13 @@ function applySharedTranslations() {
     "footer.contact": hi ? "संपर्क करें" : "Contact",
     "footer.privacy": hi ? "गोपनीयता नीति" : "Privacy Policy",
     "footer.terms": hi ? "नियम और शर्तें" : "Terms & Conditions",
-    "footer.farmerHelp": hi ? "किसान सहायता" : "Farmer support",
+    "footer.farmerHelp": hi ? "किसान सहायता" : "Farmer Support",
     "footer.farmerHelpText": hi ? "खेती से जुड़ी सलाह के लिए भारत सरकार के किसान कॉल सेंटर से संपर्क करें।" : "For agriculture-related guidance, contact the Government of India Kisan Call Centre.",
-    "footer.farmerHours": hi ? "टोल-फ्री · सुबह 6 से रात 10 बजे · सप्ताह के सातों दिन" : "Toll-free · 6 AM–10 PM · 7 days a week",
+    "footer.farmerHours": hi ? "टोल-फ्री · सुबह 6:00 से रात 10:00 बजे · सभी 7 दिन" : "Toll-free · 6:00 AM–10:00 PM · All 7 days",
     "footer.officialInfo": hi ? "आधिकारिक जानकारी ↗" : "Official information ↗",
     "nav.label": hi ? "मुख्य मेनू" : "Main navigation",
     "footer.explore": hi ? "लिंक और जानकारी" : "Explore and support",
-    "footer.linksHeading": hi ? "ज़रूरी लिंक" : "Quick links"
+    "footer.linksHeading": hi ? "त्वरित लिंक" : "Quick Links"
   };
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const value = labels[el.dataset.i18n];

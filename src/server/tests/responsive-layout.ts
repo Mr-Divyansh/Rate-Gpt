@@ -54,6 +54,7 @@ async function main() {
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
   ]);
+  const footerCss = await readFile("style/footer-redesign.css", "utf8");
   const { calculateSpotlightGeometry } = await import("../../../script/mandi-nav-guide.js" as string);
 
   for (const [file, html] of [["index.html", home], ["mandi-prices.html", prices], ["404.html", notFound]] as const) {
@@ -92,6 +93,17 @@ async function main() {
     sharedNavbarCss.includes('position: fixed !important') &&
     sharedNavbarCss.includes('html[data-theme="dark"]'),
     "all public pages load one shared full-width navbar with consistent full-height responsive drawer and theme styling");
+  check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
+      html.includes('/style/footer-redesign.css?v=20261128')) &&
+    globalNav.includes("footer.badgeFarmers") &&
+    globalNav.includes("/mandi-prices.html#cropSearch") &&
+    globalNav.includes("/index.html?startWebsiteTutorial=1") &&
+    globalNav.includes("footer-landscape") &&
+    !/type=["']email["']|Subscribe/.test(globalNav) &&
+    /grid-template-columns:\s*minmax\(0,\s*1\.15fr\)[\s\S]*minmax\(300px,\s*1\.05fr\)/.test(footerCss) &&
+    footerCss.includes("@media (max-width: 900px)") &&
+    footerCss.includes("@media (max-width: 620px)"),
+    "shared footer uses real destinations, premium landscape styling and responsive columns without a fake subscription form");
   check(weather.includes('/style/shared-navbar.css?v=shared-nav-logo-20261127') &&
     /body header\.site-header \.brand-mark\s*\{[^}]*width:\s*44px\s*!important;[^}]*height:\s*44px\s*!important;/s.test(sharedNavbarCss) &&
     /@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.brand-mark\s*\{[^}]*width:\s*40px\s*!important;[^}]*height:\s*40px\s*!important;/s.test(sharedNavbarCss),
@@ -140,7 +152,7 @@ async function main() {
     prices.includes('id="districtSelect"') &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*position:\s*relative;[\s\S]*?height:/s.test(pricesCss),
     "Mandi hero matches the requested design while preserving selectors below it and stacking its photo responsively");
-  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v3"') &&
+  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v4"') &&
     serviceWorker.includes('"/theme-init.js"') &&
     serviceWorker.includes('if (url.pathname.startsWith("/api/")) return;'),
     "service worker refreshes the shell cache while continuing to bypass live APIs");
