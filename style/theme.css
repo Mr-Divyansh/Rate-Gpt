@@ -1161,9 +1161,9 @@ html[data-theme="dark"] .weather-error {
 }
 
 
-/* Homepage footer: make its surface respond distinctly to the dark theme. */
+/* Homepage footer: use a distinct surface in dark mode so theme changes are visible. */
 html[data-theme="dark"] .page-home .site-footer {
   background:
-    radial-gradient(ellipse at 82% 8%, rgba(87, 172, 111, .18), transparent 34rem),
-    linear-gradient(128deg, #0d3325 0%, #0a2b20 54%, #0b241c 100%);
+    radial-gradient(ellipse at 82% 8%, rgba(87, 172, 111, .12), transparent 34rem),
+    linear-gradient(128deg, #17231c 0%, #101a14 54%, #0b120e 100%);
 }
