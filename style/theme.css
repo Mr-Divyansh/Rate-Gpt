@@ -569,6 +569,25 @@ html[data-theme="dark"] .weather-error {
   color: #ffc0b7;
 }
 
+html[data-theme="light"] .page-home .site-footer {
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(94, 153, 111, .2), transparent 34%),
+    linear-gradient(135deg, #103f2e, #0b3326 72%, #102f25);
+  color: #edf4eb;
+}
+html[data-theme="light"] .page-home .site-footer .brand-mark {
+  border-radius: 10px;
+  background: #fff;
+}
+html[data-theme="light"] .page-home .site-footer .footer-help {
+  border-color: rgba(226, 240, 226, .22);
+  background: rgba(255, 255, 255, .09);
+  box-shadow: 0 12px 28px rgba(4, 35, 24, .12);
+}
+html[data-theme="light"] .page-home .site-footer .footer-bottom {
+  border-color: rgba(231, 241, 231, .24);
+}
+
 html[data-theme="dark"] body.page-about {
   background:
     radial-gradient(ellipse at 84% 4%, rgba(35, 105, 68, .14), transparent 34rem),
