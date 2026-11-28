@@ -579,6 +579,22 @@ html[data-theme="light"] .page-home .site-footer .brand-mark {
   border-radius: 10px;
   background: #fff;
 }
+html[data-theme="light"] .page-home .site-footer::before {
+  display: none;
+}
+html[data-theme="light"] .page-home .site-footer .brand-mark img {
+  mix-blend-mode: normal;
+}
+html[data-theme="light"] .page-home .site-footer .footer-about p,
+html[data-theme="light"] .page-home .site-footer .footer-help-text,
+html[data-theme="light"] .page-home .site-footer .footer-hours {
+  color: #e0ebe3;
+}
+html[data-theme="light"] .page-home .site-footer .footer-source,
+html[data-theme="light"] .page-home .site-footer .footer-nav a,
+html[data-theme="light"] .page-home .site-footer .footer-official-link {
+  color: #f1f6f1;
+}
 html[data-theme="light"] .page-home .site-footer .footer-help {
   border-color: rgba(226, 240, 226, .22);
   background: rgba(255, 255, 255, .09);
@@ -586,6 +602,9 @@ html[data-theme="light"] .page-home .site-footer .footer-help {
 }
 html[data-theme="light"] .page-home .site-footer .footer-bottom {
   border-color: rgba(231, 241, 231, .24);
+  color: #d4e4d8;
+  font-size: .9rem;
+  line-height: 1.55;
 }
 
 html[data-theme="dark"] body.page-about {
