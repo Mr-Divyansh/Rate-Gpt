@@ -28,6 +28,29 @@ const CROP_ARTWORK = [
   ["rice", "grains/rice.webp"],
 ];
 
+const editorialReveals = document.querySelectorAll(
+  ".home-editorial .editorial-heading, .home-editorial .editorial-grid, " +
+  ".home-editorial .editorial-note, .home-editorial .editorial-source",
+);
+if (
+  editorialReveals.length &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+  "IntersectionObserver" in window
+) {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -28px 0px" });
+
+  editorialReveals.forEach((element) => {
+    element.classList.add("rg-scroll-reveal");
+    revealObserver.observe(element);
+  });
+}
+
 /* ---------------- interactive product demo ---------------- */
 const demoDialog = $("demoDialog");
 const demoVideo = demoDialog?.querySelector(".demo-video-frame iframe");
