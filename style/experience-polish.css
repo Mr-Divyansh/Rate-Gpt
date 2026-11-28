@@ -326,7 +326,7 @@ html[data-theme="dark"] .site-footer {
   border-bottom: 1px solid rgba(224, 240, 228, .12);
 }
 .page-home .board-head h2 {
-  gap: 11px;
+  gap: 12px;
   color: #f5faf6;
   font-size: clamp(1.12rem, 1.35vw, 1.38rem);
   letter-spacing: -.018em;
