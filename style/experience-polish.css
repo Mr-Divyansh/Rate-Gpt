@@ -308,7 +308,7 @@ html[data-theme="dark"] .site-footer {
    while separating it visually from the surrounding farm photography. */
 .page-home .board {
   min-height: 0;
-  border: 1px solid rgba(191, 222, 202, .22) !important;
+  border: 0 !important;
   border-radius: 22px !important;
   padding: 17px 18px 14px !important;
   background:
