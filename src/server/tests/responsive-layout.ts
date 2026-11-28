@@ -16,7 +16,7 @@ function check(condition: boolean, label: string) {
 async function main() {
   console.log("\nRate-GPT responsive layout regression checks");
 
-  const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit] = await Promise.all([
+  const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit, notFoundPage, notFoundCss] = await Promise.all([
     readFile("index.html", "utf8"),
     readFile("mandi-prices.html", "utf8"),
     readFile("weather.html", "utf8"),
@@ -44,6 +44,8 @@ async function main() {
     readFile("script/i18n.js", "utf8"),
     readFile("public/service-worker.js", "utf8"),
     readFile("public/theme-init.js", "utf8"),
+    readFile("public/404.html", "utf8"),
+    readFile("public/404.css", "utf8"),
   ]);
 
   const [aboutContributionsCss, aboutContributionsScript] = await Promise.all([
@@ -58,6 +60,15 @@ async function main() {
     check(/<a class="skip-link" href="#main-content"/.test(html),
       `${file}: keyboard skip navigation`);
   }
+  check(notFoundPage.includes("<title>Page not found | Rate-GPT</title>") &&
+    notFoundPage.includes('aria-labelledby="notFoundTitle"') &&
+    notFoundPage.includes('href="/"') &&
+    notFoundPage.includes('href="/mandi-prices.html"'),
+    "custom 404 page provides accessible home and mandi recovery links");
+  check(notFoundCss.includes("@media (max-width: 820px)") &&
+    notFoundCss.includes("@media (max-width: 480px)") &&
+    notFoundCss.includes("@media (prefers-reduced-motion: reduce)"),
+    "custom 404 page supports small screens and reduced-motion preferences");
   check(/data-async-fonts/.test(home) && !/\sonload=/.test(home) &&
     /link\[data-async-fonts\][\s\S]*?asyncFontStylesheet\.media = "all"/.test(globalNav),
     "homepage font stylesheet avoids a CSP-blocked inline load handler");

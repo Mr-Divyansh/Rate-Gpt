@@ -5,6 +5,7 @@
  * Run with: npm run dev
  */
 import { createApiApp } from './server.js';
+import { existsSync } from 'node:fs';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -37,6 +38,42 @@ const { createServer: createViteServer } = await import('vite');
 const vite = await createViteServer({
   server: { middlewareMode: true },
   appType: 'mpa',
+});
+app.use((req, res, next) => {
+  if (
+    (req.method !== 'GET' && req.method !== 'HEAD') ||
+    req.path === '/api' ||
+    req.path.startsWith('/api/') ||
+    req.path.startsWith('/@') ||
+    req.path.startsWith('/__vite')
+  ) {
+    next();
+    return;
+  }
+
+  const pathname = new URL(req.originalUrl, 'http://localhost').pathname;
+  let relativePath: string;
+  try {
+    relativePath = decodeURIComponent(pathname === '/' ? '/index.html' : pathname).replace(/^[/\\]+/, '');
+  } catch {
+    next();
+    return;
+  }
+
+  const projectRoot = path.resolve(__dirname);
+  const candidates = [
+    path.resolve(projectRoot, relativePath),
+    path.resolve(projectRoot, 'public', relativePath),
+  ];
+  const isProjectFile = candidates.some(candidate =>
+    candidate.startsWith(projectRoot + path.sep) && existsSync(candidate),
+  );
+  if (isProjectFile) {
+    next();
+    return;
+  }
+
+  res.status(404).sendFile(path.join(projectRoot, 'public', '404.html'));
 });
 app.use(vite.middlewares);
 

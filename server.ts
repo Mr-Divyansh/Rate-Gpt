@@ -218,6 +218,19 @@ if (isMainModule && !process.env.VERCEL) {
   app.get("/market-price/*", (req, res) => {
     res.redirect(301, "/mandi-prices.html");
   });
+  app.use((req, res, next) => {
+    if (
+      (req.method !== "GET" && req.method !== "HEAD") ||
+      req.path === "/api" ||
+      req.path.startsWith("/api/")
+    ) {
+      next();
+      return;
+    }
+    res.status(404).sendFile(path.join(distPath, "404.html"), (error) => {
+      if (error) next(error);
+    });
+  });
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`=========================================`);
     console.log(`🌾 Rate GPT Server running on http://localhost:${PORT}`);
