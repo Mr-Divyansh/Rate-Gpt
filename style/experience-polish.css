@@ -383,6 +383,7 @@ html[data-theme="dark"] .page-home .site-footer {
   color: #66766c;
   font-size: .65rem;
   line-height: 1.22;
+  line-clamp: 1;
   -webkit-line-clamp: 1;
 }
 .page-home .board-row .range-track {
