@@ -314,8 +314,6 @@ function renderFooter(footer) {
   const footerLinks = [
     ["nav.home", "/", "home"],
     ["nav.prices", "/mandi-prices.html", "chart"],
-    ["footer.exploreCrops", "/mandi-prices.html#cropSearch", "leaf"],
-    ["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"],
     ["nav.about", "/about.html", "info"],
     ["nav.contact", "/contact.html", "mail"],
   ];

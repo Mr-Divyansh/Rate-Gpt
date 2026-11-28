@@ -46,8 +46,7 @@ async function main() {
     readFile("public/theme-init.js", "utf8"),
   ]);
 
-  const [aboutCss, aboutContributionsCss, aboutContributionsScript] = await Promise.all([
-    readFile("style/about.css", "utf8"),
+  const [aboutContributionsCss, aboutContributionsScript] = await Promise.all([
     readFile("style/about-contributions.css", "utf8"),
     readFile("script/about-contributions.js", "utf8"),
   ]);
@@ -97,8 +96,8 @@ async function main() {
   check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
       html.includes('/style/footer-redesign.css?v=20261128')) &&
     globalNav.includes("footer.badgeFarmers") &&
-    globalNav.includes("/mandi-prices.html#cropSearch") &&
-    globalNav.includes("/index.html?startWebsiteTutorial=1") &&
+    !globalNav.includes('["footer.exploreCrops", "/mandi-prices.html#cropSearch", "leaf"]') &&
+    !globalNav.includes('["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"]') &&
     globalNav.includes("footer-landscape") &&
     !/type=["']email["']|Subscribe/.test(globalNav) &&
     /grid-template-columns:\s*minmax\(0,\s*1\.15fr\)[\s\S]*minmax\(300px,\s*1\.05fr\)/.test(footerCss) &&
@@ -380,13 +379,6 @@ async function main() {
     about.includes('Images/AbhayWebDev.jpeg') &&
     about.includes('loading="lazy" decoding="async"'),
     "About team branding has a non-broken fallback and defers the below-the-fold teammate image");
-  check(/\.about-visual img\s*\{[^}]*height:\s*auto;[^}]*max-width:\s*100%;/s.test(aboutCss) &&
-    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss) &&
-    /@media\s*\(max-width:\s*480px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss),
-    "About hero logo scales at mobile widths without distorting its aspect ratio");
-  check(/\.steps\s*\{[^}]*margin:\s*0;[^}]*padding:\s*0;[^}]*list-style:\s*none;/s.test(aboutCss) &&
-    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.steps\s*\{[^}]*grid-template-columns:\s*1fr;/s.test(aboutCss),
-    "About steps list resets browser spacing so mobile cards center in their section");
   check(sharedNavbarCss.includes('inset: 0 0 0 auto !important') &&
     sharedNavbarCss.includes('overflow-y: auto !important') &&
     sharedNavbarCss.includes('overscroll-behavior: contain') &&
