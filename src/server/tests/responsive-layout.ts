@@ -446,7 +446,6 @@ async function main() {
     about.includes('Images/AbhayWebDev.jpeg') &&
     about.includes('loading="lazy" decoding="async"'),
     "About team branding has a non-broken fallback and defers the below-the-fold teammate image");
-<<<<<<< HEAD
   check(/\.about-visual img\s*\{[^}]*height:\s*auto;[^}]*max-width:\s*100%;/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*480px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss),
@@ -456,7 +455,6 @@ async function main() {
     /\.story-lead\s*\{[^}]*color:\s*#1f3829;/s.test(aboutCss) &&
     /html\[data-theme="dark"\]\s+\.page-about\s+\.story-lead\s*\{[^}]*color:\s*var\(--ink\);/s.test(aboutCss),
     "About journey number has breathing room and story text contrasts in light and dark themes");
-=======
   check(/\.about-data\s*\{[^}]*grid-template-columns:[^;]+;/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-data\s*\{[^}]*grid-template-columns:\s*1fr;/s.test(aboutCss) &&
     /html\[data-theme="dark"\] \.limits-card\s*\{[^}]*background:/s.test(themeCss),
@@ -486,7 +484,6 @@ async function main() {
     "About hero scales its layout, keeps the artwork stacked on mobile and styles its note in dark mode");
   check(/html\[data-theme="dark"\] \.story-lead\s*\{[^}]*color:\s*#d6e5d9;/s.test(themeCss),
     "About story lead remains readable in dark mode");
->>>>>>> 3f8b4d8a28cef369d295878b75ca43cf9d750b0c
   check(sharedNavbarCss.includes('inset: 0 0 0 auto !important') &&
     sharedNavbarCss.includes('overflow-y: auto !important') &&
     sharedNavbarCss.includes('overscroll-behavior: contain') &&
