@@ -180,29 +180,6 @@ html[data-theme="dark"] .about-contributions {
     linear-gradient(145deg, #14231a, #111e16);
   box-shadow: 0 18px 46px rgba(0, 0, 0, .2);
 }
-<<<<<<< HEAD
-html[data-theme="dark"] .about-contributions { background:#201e1a; border-color:#3b3730; box-shadow:0 16px 40px rgba(0,0,0,.16); }
-html[data-theme="dark"] .contributions-heading h2,
-html[data-theme="dark"] .contribution-person-head h3,
-html[data-theme="dark"] .contribution-total strong,
-html[data-theme="dark"] .contribution-comparison h3 { color:#f2efe9; }
-html[data-theme="dark"] .contributions-lede,
-html[data-theme="dark"] .contributions-legend,
-html[data-theme="dark"] .contribution-total span,
-html[data-theme="dark"] .comparison-label { color:#b9b1a6; }
-html[data-theme="dark"] .contributions-status { background:#25221e; border-color:#3b3730; color:#b9b1a6; }
-html[data-theme="dark"] .contributions-status.is-error { background:#30221d; border-color:#70463b; color:#f0b5a4; }
-html[data-theme="dark"] .contribution-person,
-html[data-theme="dark"] .contributions-refresh { background:#25221e; border-color:#3b3730; color:#f2efe9; }
-html[data-theme="dark"] .contribution-login,
-html[data-theme="dark"] .comparison-label b,
-html[data-theme="dark"] .contributions-footnote,
-html[data-theme="dark"] .contributions-updated { color:#b9b1a6; }
-html[data-theme="dark"] .contributions-source { color:#b7d59f; }
-@media(prefers-reduced-motion:reduce) {
-  .comparison-track i,.contributions-refresh { transition:none; }
-  .contributions-refresh.is-loading span:first-child { animation:none; }
-=======
 html[data-theme="dark"] .contributions-heading h2,
 html[data-theme="dark"] .contribution-person-head h3,
 html[data-theme="dark"] .contribution-total strong,
@@ -250,5 +227,5 @@ html[data-theme="dark"] .contributions-source { color: #9edbb3; }
   .contribution-person,
   .comparison-metric { transition: none; }
   .contributions-refresh.is-loading span:first-child { animation: none; }
->>>>>>> 3f8b4d8a28cef369d295878b75ca43cf9d750b0c
+
 }
