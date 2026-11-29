@@ -59,11 +59,11 @@ body.page-weather {
 }
 
 .weather-intro h1 {
-  max-width: 11ch;
+  max-width: 13ch;
   margin: 12px 0 13px;
   color: #173c2c;
-  font-size: clamp(3rem, 5.6vw, 5.2rem);
-  line-height: .92;
+  font-size: clamp(2.85rem, 5.1vw, 4.6rem);
+  line-height: .98;
   letter-spacing: -.065em;
   text-wrap: balance;
 }
@@ -280,8 +280,9 @@ body.page-weather {
   aspect-ratio: 1 / 1;
   margin: 0 auto;
   overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .54);
   border-radius: 30px;
-  box-shadow: 0 24px 60px rgba(29, 67, 45, .16);
+  box-shadow: 0 24px 60px rgba(29, 67, 45, .16), inset 0 0 0 1px rgba(255, 255, 255, .16);
   isolation: isolate;
 }
 
@@ -449,21 +450,44 @@ body.page-weather {
     margin-inline: auto;
   }
 
-  .weather-art { display: none; }
-
-  .weather-art.has-weather {
+  .weather-art {
     display: flex;
     grid-area: result;
+    width: 100%;
+    max-width: none;
+    aspect-ratio: 1.3 / 1;
+    margin: 4px 0 0;
+    align-items: stretch;
+  }
+
+  .weather-art.has-weather {
+    grid-area: result;
+    height: auto;
+    aspect-ratio: auto;
     min-height: 0;
+    align-items: stretch;
   }
 
   .weather-intro { max-width: 680px; }
+
+  .weather-result {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: auto;
+    overflow: visible;
+  }
 }
 
 @media (max-width: 650px) {
-  .weather-wrap { padding-block: 28px 34px; }
-  .weather-intro { margin-bottom: 18px; }
-  .weather-intro h1 { max-width: 14ch; font-size: clamp(2.45rem, 13vw, 3.3rem); }
+  .weather-wrap { gap: 24px; padding-block: 24px 34px; }
+  .weather-col { gap: 16px; }
+  .weather-intro { margin-bottom: 0; }
+  .weather-intro h1 {
+    max-width: 16ch;
+    font-size: clamp(2.35rem, 10vw, 3rem);
+    line-height: 1.02;
+  }
   .weather-search-card,
   .weather-result { padding: 16px; border-radius: 16px; }
   .weather-search-heading { align-items: flex-start; }
@@ -484,7 +508,18 @@ body.page-weather {
   .weather-main-reading { align-items: flex-start; gap: 14px; }
   .weather-temperature { font-size: clamp(2.2rem, 14vw, 3.6rem); }
   .weather-forecast { grid-template-columns: 1fr; }
-  .weather-result { padding: 16px; gap: 10px; border-radius: 16px; }
+  .weather-art.has-weather {
+    height: auto;
+    min-height: 0;
+    border-radius: 20px;
+  }
+  .weather-art { border-radius: 20px; }
+  .weather-result {
+    min-height: 0;
+    padding: 16px;
+    gap: 12px;
+    border-radius: 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

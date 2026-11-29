@@ -371,7 +371,7 @@
   padding: 10px 0 10px 24px;
   border-left: 1px solid #e4ebe4;
 }
-.page-prices .india-browse {
+.page-prices .finder-panel .india-browse {
   display: inline-flex;
   width: 100%;
   min-height: 48px;
@@ -1076,7 +1076,7 @@
 
 @media (min-width: 761px) {
   .page-prices .mobile-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   }
 
   .page-prices .price-card {
@@ -1345,21 +1345,27 @@
 }
 
 .page-prices .price-card {
-  min-height: 328px;
-  gap: 11px;
+  grid-template-rows: 112px minmax(54px, auto) auto auto;
+  min-height: 312px;
+  gap: 10px;
+  padding: 12px;
   border-color: #dfe8df;
-  background: #fff;
-  border-radius: 16px;
+  background: linear-gradient(165deg, #fff 0%, #fbfdf8 100%);
+  border-radius: 20px;
+  box-shadow:
+    0 2px 5px rgba(20, 62, 39, .035),
+    0 8px 22px rgba(20, 62, 39, .065);
 }
 
 .page-prices .crop-art,
 .page-prices .crop-art .crop-photo {
-  min-height: 128px;
-  height: 128px;
+  min-height: 112px;
+  height: 112px;
 }
 
 .page-prices .crop-art {
-  border: 1px solid #edf1ea;
+  border: 1px solid #e7eee6;
+  border-radius: 14px;
   background:
     radial-gradient(circle at 50% 50%, rgba(238, 244, 235, .9), transparent 58%);
 }
@@ -1382,25 +1388,583 @@
 }
 
 .page-prices .price-card .modal-price strong {
-  min-height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: #176b49;
-  font-size: 1.28rem;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid #d2e6d8;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #eff9f1, #e5f4eb);
+  color: #145f40;
+  box-shadow: 0 2px 7px rgba(24, 84, 52, .07);
+  font-size: 1.08rem;
   font-weight: 850;
   line-height: 1.15;
   letter-spacing: -.025em;
 }
 
+.page-prices .price-card-meta .delta {
+  padding: 3px 8px;
+  border: 1px solid #e3ebe2;
+  border-radius: 999px;
+  background: #f3f7f1;
+  font-size: .68rem;
+  line-height: 1.2;
+}
+
 .page-prices .price-card-meta {
   min-height: 30px;
   margin-top: auto;
-  padding-top: 9px;
+  padding-top: 8px;
   border-top-color: #edf1ed;
   color: #69766e;
-  font-size: .74rem;
+  font-size: .72rem;
+}
+
+@media (min-width: 761px) {
+  .page-prices .price-card-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+
+  .page-prices .price-card .crop-name {
+    min-height: 0;
+    align-content: center;
+    justify-items: start;
+    gap: 4px;
+    text-align: left;
+  }
+
+  .page-prices .price-card .crop-name strong,
+  .page-prices .price-card .crop-name small {
+    width: auto;
+    text-align: left;
+  }
+
+  .page-prices .price-card .modal-price {
+    width: auto;
+    justify-content: flex-end;
+    text-align: right;
+  }
+}
+
+/* Mobile cards use a compact market-summary layout: crop, current modal price,
+   range and record date stay visible without a tall unused image panel. */
+@media (max-width: 760px) {
+  .page-prices .mobile-list {
+    gap: 9px;
+  }
+
+  .page-prices .price-card {
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    align-items: center;
+    min-height: 0;
+    gap: 7px 10px;
+    padding: 9px;
+    border-radius: 14px;
+  }
+
+  .page-prices .crop-art,
+  .page-prices .crop-art .crop-photo {
+    min-height: 82px;
+    height: 82px;
+  }
+
+  .page-prices .crop-art {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    border-radius: 10px;
+  }
+
+  .page-prices .crop-art .crop-photo {
+    padding: 3px;
+  }
+
+  .page-prices .price-card-top {
+    grid-column: 2;
+    grid-row: 1;
+    align-items: start;
+    align-content: start;
+    justify-items: start;
+    gap: 3px;
+  }
+
+  .page-prices .price-card .crop-name {
+    min-height: 0;
+    justify-items: start;
+    gap: 1px;
+  }
+
+  .page-prices .price-card .crop-name strong,
+  .page-prices .price-card .crop-name small {
+    width: auto;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .page-prices .price-card .crop-name strong {
+    font-size: .9rem;
+  }
+
+  .page-prices .price-card .crop-name small {
+    max-width: 28ch;
+    font-size: .61rem;
+  }
+
+  .page-prices .price-card .crop-name small.record-location {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .page-prices .price-card .modal-price {
+    justify-content: flex-start;
+  }
+
+  .page-prices .price-card .modal-price strong {
+    min-height: 27px;
+    padding: 4px 9px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  .page-prices .price-card .range {
+    grid-column: 2;
+    grid-row: 2;
+    gap: 5px;
+  }
+
+  .page-prices .price-card .range-track {
+    height: 8px;
+  }
+
+  .page-prices .price-card .range-labels {
+    gap: 2px;
+    font-size: .58rem;
+  }
+
+  .page-prices .price-card .range-modal-label {
+    padding: 2px 3px;
+    font-size: .56rem;
+  }
+
+  .page-prices .price-card-meta {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-height: 24px;
+    margin-top: 0;
+    padding-top: 6px;
+    justify-content: space-between;
+    font-size: .68rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .page-prices .price-card {
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 6px 8px;
+  }
+
+  .page-prices .crop-art,
+  .page-prices .crop-art .crop-photo {
+    min-height: 76px;
+    height: 76px;
+  }
+
+  .page-prices .price-card .crop-name strong {
+    font-size: .84rem;
+  }
+
+  .page-prices .price-card .crop-name small {
+    font-size: .58rem;
+  }
+
+  .page-prices .price-card-meta {
+    font-size: .64rem;
+  }
+}
+
+/* Finder panel: a calm, unmistakable first step for choosing a mandi. */
+.page-prices .finder-panel {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, .36fr);
+  gap: 18px 22px;
+  align-items: start;
+  padding: 22px 24px;
+  overflow: hidden;
+  border-color: #d5e4d6;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(91, 157, 101, .09), transparent 32rem),
+    linear-gradient(135deg, #f8fbf6, #fff) !important;
+  box-shadow:
+    0 12px 32px rgba(25, 69, 43, .075),
+    inset 0 1px rgba(255, 255, 255, .85) !important;
+}
+
+.page-prices .finder-panel::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #76aa77, #176b49);
+  content: "";
+}
+
+.page-prices .finder-panel #finderTitle {
+  position: static;
+  width: auto;
+  height: auto;
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  padding-left: 12px;
+  border-left: 3px solid #76aa77;
+  color: #173e2b;
+  font-size: clamp(1.22rem, 1.8vw, 1.45rem);
+  font-weight: 850;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+
+.page-prices .finder-main {
+  grid-column: 1;
+  grid-row: 2;
+  gap: 13px;
+}
+
+.page-prices .recent {
+  min-height: 34px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid #edf2ec;
+}
+
+.page-prices .recent-label {
+  color: #55705f;
+  font-size: .78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.page-prices .recent .chip {
+  min-height: 34px;
+  padding: 7px 11px;
+  border-color: #cfe0cf;
+  border-radius: 9px;
+  background: #edf6ed;
+  color: #18553a;
+  font-size: .78rem;
+}
+
+.page-prices .finder-selects {
+  gap: 10px;
+}
+
+.page-prices .finder-selects .field {
+  gap: 7px;
+}
+
+.page-prices .finder-selects label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #315642;
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .045em;
+}
+
+.page-prices .finder-selects .field:first-child label::before,
+.page-prices .finder-selects .field:nth-child(2) label::before {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  place-items: center;
+  border: 1px solid #d6e5d7;
+  border-radius: 50%;
+  background: #edf5eb;
+  color: #286746;
+  font-size: .66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-prices .finder-selects .field:first-child label::before {
+  content: "1";
+}
+
+.page-prices .finder-selects .field:nth-child(2) label::before {
+  content: "2";
+}
+
+.page-prices .finder-selects select {
+  min-height: 48px;
+  padding-inline: 12px;
+  border-color: #d1dfd2;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, #fff, #f9fcf8);
+  color: #1d3e2d;
+  box-shadow:
+    0 3px 10px rgba(20, 65, 40, .035),
+    inset 0 1px rgba(255, 255, 255, .9);
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+.page-prices .finder-selects select:focus-visible {
+  border-color: #24744d;
+  outline: 3px solid rgba(36, 116, 77, .16);
+  outline-offset: 2px;
+}
+
+.page-prices .mandi-block {
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid #e5ede3;
+}
+
+.page-prices .mandi-help {
+  position: relative;
+  margin: 0;
+  padding: 8px 11px 8px 27px;
+  border-radius: 10px;
+  background: #f1f7ef;
+  color: #496352;
+  font-size: .8rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.page-prices .mandi-help::before {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4b9b61;
+  box-shadow: 0 0 0 3px rgba(75, 155, 97, .13);
+  content: "";
+}
+
+.page-prices .mandi-block .chip {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #d7e4d7;
+  border-radius: 11px;
+  background: #fff;
+  color: #315842;
+  box-shadow: 0 2px 6px rgba(26, 67, 43, .035);
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.page-prices .finder-panel .chip[aria-pressed="true"] {
+  border-color: #176b49;
+  background: linear-gradient(135deg, #1d7951, #145a3d);
+  color: #fff;
+  box-shadow: 0 5px 13px rgba(23, 107, 73, .2);
+}
+
+.page-prices .finder-panel .chip:hover:not([aria-pressed="true"]) {
+  transform: translateY(-1px);
+  border-color: #8db494;
+  background: #f4f9f2;
+  box-shadow: 0 4px 10px rgba(26, 67, 43, .07);
+}
+
+.page-prices .finder-panel .chip:focus-visible {
+  outline: 3px solid rgba(36, 116, 77, .2);
+  outline-offset: 2px;
+}
+
+.page-prices .finder-side {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 100%;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  padding: 12px 0 12px 22px;
+  border-left: 1px solid #e1e9e1;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(96, 157, 103, .10), transparent 58%);
+}
+
+.page-prices .finder-panel .india-browse {
+  min-height: 60px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 7px 9px;
+  padding: 11px 13px;
+  border: 1px solid #145a3d;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1d7951, #145a3d);
+  color: #fff;
+  box-shadow: 0 9px 20px rgba(23, 107, 73, .18);
+  font-size: .8rem;
+  font-weight: 850;
+  line-height: 1.35;
+  text-align: center;
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.page-prices .india-browse > span:first-child,
+.page-prices .india-browse > span:last-child {
+  flex: 0 0 auto;
+}
+
+.page-prices .finder-panel .india-browse:hover,
+.page-prices .finder-panel .india-browse:focus-visible {
+  border-color: #0f5638;
+  background: linear-gradient(135deg, #26845a, #176644);
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(23, 107, 73, .24);
+  transform: translateY(-1px);
+}
+
+html[data-theme="dark"] .page-prices .finder-panel {
+  border-color: #355340;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(88, 153, 101, .12), transparent 32rem),
+    linear-gradient(135deg, #17271e, #111d16) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .24) !important;
+}
+
+html[data-theme="dark"] .page-prices .finder-panel #finderTitle {
+  color: #edf7ef;
+  border-left-color: #69b781;
+}
+
+html[data-theme="dark"] .page-prices .recent,
+html[data-theme="dark"] .page-prices .finder-side {
+  border-color: #30483a;
+}
+
+html[data-theme="dark"] .page-prices .finder-selects select {
+  background: #1a2a20;
+  border-color: #3a5845;
+  color: #edf7ef;
+}
+
+html[data-theme="dark"] .page-prices .finder-selects label::before {
+  border-color: #3b5a44;
+  background: #203529;
+  color: #b7e7c4;
+}
+
+html[data-theme="dark"] .page-prices .mandi-help,
+html[data-theme="dark"] .page-prices .recent-label,
+html[data-theme="dark"] .page-prices .finder-selects label {
+  color: #bfd0c4;
+}
+
+html[data-theme="dark"] .page-prices .mandi-help {
+  background: #1b2b21;
+  color: #c2d2c6;
+}
+
+html[data-theme="dark"] .page-prices .finder-panel .chip:not([aria-pressed="true"]) {
+  border-color: #3a5543;
+  background: #1a2a20;
+  color: #c9d8cd;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .page-prices .finder-panel .chip[aria-pressed="true"] {
+  border-color: #58a772;
+  background: linear-gradient(135deg, #2c8152, #1b6843);
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .2);
+}
+
+html[data-theme="dark"] .page-prices .finder-panel .chip:hover:not([aria-pressed="true"]) {
+  border-color: #5f8d69;
+  background: #22382a;
+  color: #e4efe6;
+}
+
+.page-prices .finder-panel .india-browse[aria-pressed="true"] {
+  border-color: #71bd87;
+  background: linear-gradient(135deg, #2c8152, #1b6843);
+  box-shadow: 0 0 0 3px rgba(48, 132, 82, .15), 0 9px 20px rgba(23, 107, 73, .16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-prices .finder-panel .chip,
+  .page-prices .finder-panel .india-browse {
+    transition: none !important;
+  }
+
+  .page-prices .finder-panel .chip:hover,
+  .page-prices .finder-panel .india-browse:hover {
+    transform: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-prices .finder-panel {
+    grid-template-columns: 1fr;
+    gap: 13px;
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .page-prices .finder-panel #finderTitle {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 1.18rem;
+  }
+
+  .page-prices .finder-main {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .page-prices .finder-selects {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .page-prices .finder-selects select {
+    min-height: 46px;
+  }
+
+  .page-prices .finder-side {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0;
+    padding: 13px 0 0;
+    border-top: 1px solid #e1e9e1;
+    border-left: 0;
+  }
+
+  .page-prices .india-browse {
+    min-height: 50px;
+    justify-content: space-between;
+    padding-inline: 14px;
+    text-align: left;
+  }
+
+  .page-prices .finder-panel .mandi-block .chip {
+    min-height: 42px;
+  }
+
+  html[data-theme="dark"] .page-prices .finder-side {
+    border-top-color: #334b3b;
+  }
 }
 
 /* A balanced, data-first Mandi hero that keeps the market controls in view. */
@@ -1919,5 +2483,308 @@ html[lang="hi"] .mandi-hero-eyebrow {
 
   .page-prices .mandi-intro-visual img {
     object-position: 70% center;
+  }
+}
+
+/* Compact mobile mandi hero: no full-screen dead area, no oversized image.
+   Text, benefits and the mandi scene remain readable in one balanced flow. */
+@media (max-width: 760px) {
+  .page-prices .mandi-intro {
+    min-height: 0 !important;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 14px;
+    margin: 0;
+    padding: 32px 16px 72px;
+  }
+
+  .page-prices .mandi-intro::before {
+    z-index: 1;
+    background:
+      linear-gradient(180deg, rgba(247, 250, 244, .96) 0%, rgba(247, 250, 244, .72) 54%, rgba(247, 250, 244, .18) 78%, transparent 100%);
+  }
+
+  .page-prices .mandi-intro .page-head-copy {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 560px;
+    gap: 11px;
+  }
+
+  .page-prices .mandi-hero-eyebrow {
+    min-height: 36px;
+    gap: 7px;
+    padding: 5px 10px 5px 6px;
+    font-size: .72rem;
+  }
+
+  .page-prices .mandi-hero-eyebrow-icon {
+    width: 27px;
+    height: 27px;
+    flex-basis: 27px;
+  }
+
+  .page-prices .mandi-hero-eyebrow-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .page-prices .mandi-intro h1 {
+    max-width: 16ch;
+    font-size: clamp(2.18rem, 10.5vw, 3rem);
+    line-height: 1;
+  }
+
+  .page-prices .mandi-hero-live::after {
+    width: 112px;
+    height: 4px;
+    margin: 5px 0 0 18%;
+  }
+
+  .page-prices .mandi-intro .lede {
+    max-width: 36ch;
+    font-size: .91rem;
+    line-height: 1.45;
+  }
+
+  .page-prices .mandi-hero-highlights {
+    width: 100%;
+    margin: 2px 0 0;
+  }
+
+  .page-prices .mandi-hero-highlights li {
+    min-height: 62px;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: .72rem;
+    line-height: 1.16;
+  }
+
+  .page-prices .mandi-hero-highlight-icon {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+
+  .page-prices .mandi-hero-highlight-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .page-prices .mandi-intro .sync {
+    min-height: 34px;
+    align-items: center;
+    padding: 7px 9px;
+    border: 1px solid #e2eadf;
+    font-size: .69rem;
+  }
+
+  .page-prices .mandi-intro-visual {
+    position: relative;
+    z-index: 2;
+    inset: auto;
+    width: 100%;
+    height: clamp(188px, 44vw, 232px);
+    min-height: 188px;
+    max-height: 232px;
+    margin: 2px 0 0;
+    border: 1px solid rgba(32, 82, 52, .10);
+    border-radius: 16px;
+    aspect-ratio: auto;
+  }
+
+  .page-prices .mandi-intro-visual img {
+    object-position: 62% center;
+  }
+
+  .page-prices .mandi-hero-wave {
+    z-index: 4;
+    height: 58px;
+  }
+}
+
+@media (max-width: 360px) {
+  .page-prices .mandi-intro {
+    padding-inline: 12px;
+  }
+
+  .page-prices .mandi-intro h1 {
+    font-size: 2.05rem;
+  }
+
+  .page-prices .mandi-intro .lede {
+    font-size: .85rem;
+  }
+
+  .page-prices .mandi-hero-eyebrow {
+    max-width: 100%;
+    font-size: .66rem;
+  }
+
+  .page-prices .mandi-hero-highlights li {
+    font-size: .68rem;
+  }
+
+  .page-prices .mandi-intro-visual {
+    height: 162px;
+    min-height: 162px;
+  }
+}
+
+/* Mobile price range: read as a real scale, not as a thin decorative line. */
+@media (max-width: 760px) {
+  .page-prices .price-card .range {
+    gap: 6px;
+  }
+
+  .page-prices .price-card .range-track {
+    height: 12px;
+    border: 1px solid #d5e3d7;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(78, 125, 93, .13) 0,
+        rgba(78, 125, 93, .13) 1px,
+        transparent 1px,
+        transparent 12.5%
+      ),
+      linear-gradient(180deg, #eff4ef 0%, #e3ece5 100%);
+    box-shadow:
+      inset 0 1px 2px rgba(25, 65, 42, .10),
+      0 1px 3px rgba(30, 80, 49, .06);
+  }
+
+  .page-prices .price-card .range-fill {
+    top: 2px;
+    bottom: 2px;
+    min-width: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3d9b83 0%, #20875e 55%, #176b49 100%);
+    box-shadow:
+      inset 0 1px rgba(255, 255, 255, .28),
+      0 1px 3px rgba(20, 100, 69, .16);
+  }
+
+  .page-prices .price-card .range-modal {
+    z-index: 2;
+    top: -4px;
+    bottom: -4px;
+    width: 8px;
+    margin-left: -4px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffd56f 0%, #d98a1d 100%);
+    box-shadow:
+      0 0 0 2px rgba(224, 155, 48, .20),
+      0 2px 4px rgba(118, 74, 15, .18);
+  }
+
+  .page-prices .price-card .range-labels {
+    min-height: 20px;
+    align-items: center;
+    gap: 4px;
+    font-size: .64rem;
+  }
+
+  .page-prices .price-card .range-modal-label {
+    min-height: 20px;
+    padding: 2px 5px;
+    border: 1px solid #efdaa9;
+    background: #fff8e7;
+    color: #946018;
+    font-size: .60rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .page-prices .price-card .range-track {
+    height: 11px;
+  }
+
+  .page-prices .price-card .range-labels {
+    font-size: .60rem;
+  }
+
+  .page-prices .price-card .range-modal-label {
+    padding-inline: 3px;
+    font-size: .56rem;
+  }
+}
+
+/* Price unit selector: compact, legible and visually tied to the results header. */
+.page-prices .results-head .unit-field {
+  min-width: 142px;
+  gap: 5px;
+}
+
+.page-prices .results-head .unit-field label {
+  color: #55705f;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.page-prices .results-head #priceUnit {
+  width: 142px;
+  min-height: 44px;
+  padding: 0 38px 0 12px;
+  border: 1px solid #d3e0d4;
+  border-radius: 11px;
+  background-color: #f7faf6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23176b49' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 9.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  color: #173e2b;
+  box-shadow:
+    0 3px 9px rgba(20, 65, 40, .055),
+    inset 0 1px rgba(255, 255, 255, .9);
+  font-size: .84rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.page-prices .results-head #priceUnit:hover {
+  border-color: #a9c7af;
+  background-color: #fff;
+  box-shadow: 0 5px 12px rgba(20, 65, 40, .09);
+}
+
+.page-prices .results-head #priceUnit:focus-visible {
+  border-color: #176b49;
+  outline: 3px solid rgba(23, 107, 73, .16);
+  outline-offset: 2px;
+}
+
+html[data-theme="dark"] .page-prices .results-head #priceUnit {
+  border-color: #3a5544;
+  background-color: #1a2a20;
+  color: #edf7ef;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
+}
+
+html[data-theme="dark"] .page-prices .results-head .unit-field label {
+  color: #bcd0c3;
+}
+
+@media (max-width: 760px) {
+  .page-prices .results-head .unit-field {
+    min-width: 132px;
+  }
+
+  .page-prices .results-head #priceUnit {
+    width: 132px;
+    min-height: 42px;
+    padding-left: 10px;
+    padding-right: 34px;
+    border-radius: 10px;
+    background-position: right 8px center;
+    background-size: 15px;
+    font-size: .76rem;
   }
 }

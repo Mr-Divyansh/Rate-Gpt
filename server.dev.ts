@@ -42,27 +42,42 @@ const vite = await createViteServer({
 app.use((req, res, next) => {
   const extension = path.extname(req.path).toLowerCase();
   if (
-    req.method !== "GET" ||
-    req.path.startsWith("/api/") ||
-    (extension && extension !== ".html") ||
-    !req.accepts("html")
+    (req.method !== 'GET' && req.method !== 'HEAD') ||
+    req.path === '/api' ||
+    req.path.startsWith('/api/') ||
+    req.path.startsWith('/@') ||
+    req.path.startsWith('/__vite') ||
+    (extension && extension !== '.html') ||
+    !req.accepts('html')
   ) {
     next();
     return;
   }
-  const requestedPath = path.resolve(__dirname, `.${req.path}`);
-  const relativePath = path.relative(__dirname, requestedPath);
-  if (
-    relativePath.startsWith(`..${path.sep}`) ||
-    relativePath === ".." ||
-    path.isAbsolute(relativePath) ||
-    existsSync(requestedPath) ||
-    existsSync(path.resolve(__dirname, "public", `.${req.path}`))
-  ) {
+
+  const pathname = new URL(req.originalUrl, 'http://localhost').pathname;
+  let relativePath: string;
+  try {
+    relativePath = decodeURIComponent(pathname === '/' ? '/index.html' : pathname).replace(/^[/\\]+/, '');
+  } catch {
     next();
     return;
   }
-  res.status(404).sendFile(path.resolve(__dirname, "404.html"));
+
+  const projectRoot = path.resolve(__dirname);
+  const candidates = [
+    path.resolve(projectRoot, relativePath),
+    path.resolve(projectRoot, 'public', relativePath),
+  ];
+  const isProjectFile = candidates.some(candidate =>
+    (candidate === projectRoot || candidate.startsWith(projectRoot + path.sep)) &&
+    existsSync(candidate),
+  );
+  if (isProjectFile) {
+    next();
+    return;
+  }
+
+  res.status(404).sendFile(path.join(projectRoot, '404.html'));
 });
 app.use(vite.middlewares);
 

@@ -1,0 +1,168 @@
+.flow-button {
+  --flow-bg: transparent;
+  --flow-ink: currentColor;
+  --flow-fill: #174d38;
+  --flow-hover-ink: #fff;
+  --flow-border: currentColor;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0 40px 0 28px;
+  border: 1.5px solid var(--flow-border);
+  border-radius: 999px;
+  background: var(--flow-bg);
+  color: var(--flow-ink);
+  font-weight: 750;
+  text-decoration: none;
+  transition:
+    border-color .6s cubic-bezier(.23, 1, .32, 1),
+    border-radius .6s cubic-bezier(.23, 1, .32, 1),
+    color .6s cubic-bezier(.23, 1, .32, 1),
+    transform .2s ease;
+}
+
+.flow-button-surface {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%) scale(0);
+  border-radius: 50%;
+  background: var(--flow-fill);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform .8s cubic-bezier(.19, 1, .22, 1),
+    opacity .3s ease;
+}
+
+.flow-button-label {
+  position: relative;
+  z-index: 1;
+  transform: translateX(-8px);
+  transition: transform .7s cubic-bezier(.23, 1, .32, 1);
+}
+
+.flow-button-arrow {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  color: currentColor;
+  transition:
+    left .7s cubic-bezier(.34, 1.56, .64, 1),
+    right .7s cubic-bezier(.34, 1.56, .64, 1),
+    color .35s ease;
+}
+
+.flow-button-arrow svg { width: 17px; height: 17px; }
+.flow-button-arrow-left { left: -25%; }
+.flow-button-arrow-right { right: 15px; }
+
+.flow-button:hover,
+.flow-button:focus-visible {
+  border-color: transparent;
+  border-radius: 12px;
+  color: var(--flow-hover-ink);
+}
+
+.flow-button:hover .flow-button-surface,
+.flow-button:focus-visible .flow-button-surface {
+  transform: translate(-50%, -50%) scale(18);
+  opacity: 1;
+}
+
+.flow-button:hover .flow-button-label,
+.flow-button:focus-visible .flow-button-label { transform: translateX(10px); }
+
+.flow-button:hover .flow-button-arrow-left,
+.flow-button:focus-visible .flow-button-arrow-left { left: 13px; }
+
+.flow-button:hover .flow-button-arrow-right,
+.flow-button:focus-visible .flow-button-arrow-right { right: -25%; }
+
+.flow-button:active { transform: scale(.97); }
+
+.page-home .hero-actions .btn.flow-button {
+  --flow-bg: linear-gradient(120deg, #17613f, #278253);
+  --flow-ink: #fff;
+  --flow-fill: #e9a23b;
+  --flow-hover-ink: #173d2b;
+  --flow-border: transparent;
+  padding: 0 40px 0 28px;
+  border-radius: 999px;
+  background: var(--flow-bg);
+  color: var(--flow-ink);
+}
+
+.page-home .hero-actions .btn.flow-button:hover,
+.page-home .hero-actions .btn.flow-button:focus-visible {
+  border-color: transparent;
+  border-radius: 12px;
+  color: var(--flow-hover-ink);
+}
+
+.page-not-found .not-found-actions .btn.flow-button {
+  --flow-bg: #17613f;
+  --flow-ink: #fff;
+  --flow-fill: #e9a23b;
+  --flow-hover-ink: #173d2b;
+  --flow-border: transparent;
+  padding: 0 40px 0 28px;
+  border: 1.5px solid var(--flow-border);
+  border-radius: 999px;
+  background: var(--flow-bg);
+  color: var(--flow-ink);
+}
+
+.page-not-found .not-found-actions .btn.flow-button:hover,
+.page-not-found .not-found-actions .btn.flow-button:focus-visible {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--flow-bg);
+  color: var(--flow-hover-ink);
+}
+
+.page-not-found .not-found-home.flow-button {
+  --flow-bg: transparent;
+  --flow-ink: #245c3e;
+  --flow-fill: #e9a23b;
+  --flow-hover-ink: #173d2b;
+  --flow-border: rgba(23, 77, 56, .28);
+  padding: 0 40px 0 28px;
+  color: var(--flow-ink);
+  text-decoration: none;
+}
+
+html[data-theme="dark"] .page-not-found .not-found-home.flow-button {
+  --flow-ink: #a6e2bd;
+  --flow-border: rgba(166, 226, 189, .3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-button,
+  .flow-button * { transition: none !important; }
+
+  .flow-button-label { transform: none; }
+  .flow-button-arrow-left { display: none; }
+  .flow-button:hover,
+  .flow-button:focus-visible {
+    border-radius: 12px;
+    background: var(--flow-fill);
+    color: var(--flow-hover-ink);
+  }
+  .flow-button:hover .flow-button-surface,
+  .flow-button:focus-visible .flow-button-surface { display: none; }
+  .page-not-found .not-found-actions .btn.flow-button:hover,
+  .page-not-found .not-found-actions .btn.flow-button:focus-visible {
+    background: var(--flow-fill);
+  }
+}

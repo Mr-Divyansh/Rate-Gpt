@@ -44,6 +44,10 @@ body header.site-header .brand-mark {
   width: 44px !important;
   height: 44px !important;
   overflow: visible !important;
+  border: 1px solid rgba(23, 107, 73, .16);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fff, #f1f6ef);
+  box-shadow: 0 5px 13px rgba(24, 66, 43, .1);
 }
 body header.site-header .brand-mark img {
   position: absolute;
@@ -68,9 +72,10 @@ body header.site-header .site-nav {
   margin: 0 !important;
   padding: 0 !important;
   overflow: visible !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
+  padding: 4px !important;
+  border: 1px solid rgba(34, 91, 58, .1) !important;
+  border-radius: 999px !important;
+  background: rgba(239, 245, 237, .72) !important;
   box-shadow: none !important;
   visibility: visible;
 }
@@ -81,9 +86,9 @@ body header.site-header .site-nav a {
   justify-content: center;
   min-height: 42px !important;
   width: auto !important;
-  padding: 0 13px !important;
-  border: 0 !important;
-  border-radius: 9px !important;
+  padding: 0 11px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
   background: transparent !important;
   color: var(--ink, #26372d) !important;
   font-size: .9rem !important;
@@ -92,11 +97,24 @@ body header.site-header .site-nav a {
   text-decoration: none !important;
   white-space: nowrap;
   box-shadow: none !important;
+  transition:
+    background-color .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    transform .2s ease,
+    box-shadow .2s ease;
 }
-body header.site-header .site-nav a:hover,
-body header.site-header .site-nav a[aria-current="page"] {
-  background: var(--soft, #edf3ed) !important;
+body header.site-header .site-nav a:hover:not([aria-current="page"]) {
+  border-color: rgba(23, 107, 73, .12) !important;
+  background: rgba(255, 255, 255, .86) !important;
   color: var(--forest, #174d38) !important;
+  transform: translateY(-1px);
+}
+body header.site-header .site-nav a[aria-current="page"] {
+  border-color: #176b49 !important;
+  background: #176b49 !important;
+  color: #fff !important;
+  box-shadow: 0 4px 11px rgba(23, 107, 73, .2), inset 0 1px rgba(255, 255, 255, .16) !important;
 }
 body header.site-header .header-actions {
   justify-self: end !important;
@@ -124,10 +142,24 @@ html[data-theme="dark"] body header.site-header {
 }
 html[data-theme="dark"] body header.site-header .brand,
 html[data-theme="dark"] body header.site-header .site-nav a { color: var(--ink, #edf4ed) !important; }
-html[data-theme="dark"] body header.site-header .site-nav a:hover,
+html[data-theme="dark"] body header.site-header .brand-mark {
+  border-color: rgba(166, 226, 189, .24);
+  background: #fff;
+}
+html[data-theme="dark"] body header.site-header .site-nav {
+  border-color: rgba(166, 226, 189, .12) !important;
+  background: rgba(24, 38, 29, .72) !important;
+}
+html[data-theme="dark"] body header.site-header .site-nav a:hover:not([aria-current="page"]) {
+  border-color: rgba(166, 226, 189, .18) !important;
+  background: rgba(166, 226, 189, .09) !important;
+  color: #dcefe1 !important;
+}
 html[data-theme="dark"] body header.site-header .site-nav a[aria-current="page"] {
-  background: var(--soft, #26382d) !important;
-  color: var(--ink, #edf4ed) !important;
+  border-color: #72b98b !important;
+  background: #72b98b !important;
+  color: #102219 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .24) !important;
 }
 /* Mobile and tablet navigation: full-height drawer that enters from the right. */
 @media (max-width: 900px) {
@@ -170,7 +202,9 @@ html[data-theme="dark"] body header.site-header .site-nav a[aria-current="page"]
     border: 0 !important;
     border-left: 1px solid var(--line, #e3e8e1) !important;
     border-radius: 0 !important;
-    background: var(--surface, #fff) !important;
+    background:
+      radial-gradient(ellipse at 100% 100%, rgba(229, 178, 76, .07), transparent 22rem),
+      var(--surface, #fff) !important;
     box-shadow: -24px 0 64px rgba(10, 32, 20, .2) !important;
     clip-path: inset(0 0 0 100%) !important;
     visibility: hidden !important;
@@ -189,10 +223,15 @@ html[data-theme="dark"] body header.site-header .site-nav a[aria-current="page"]
     width: 100% !important;
     min-height: 48px !important;
     padding: 11px 14px !important;
-    border-radius: 9px !important;
+    border: 1px solid rgba(34, 91, 58, .08) !important;
+    border-radius: 13px !important;
+    background: rgba(236, 243, 235, .48) !important;
     font-size: 1rem !important;
     line-height: 1.3;
     white-space: normal;
+  }
+  body header.site-header .site-nav a:hover:not([aria-current="page"]) {
+    transform: none;
   }
   body .nav-backdrop {
     display: block !important;
@@ -211,11 +250,17 @@ html[data-theme="dark"] body header.site-header .site-nav a[aria-current="page"]
     transition: opacity .38s ease, visibility 0s step-start;
   }
   html[data-theme="dark"] body header.site-header .site-nav {
-    background: var(--surface, #17231c) !important;
+    background:
+      radial-gradient(ellipse at 100% 100%, rgba(166, 226, 189, .08), transparent 22rem),
+      var(--surface, #17231c) !important;
     border-left-color: var(--line, #34463a) !important;
   }
   html[data-theme="dark"] body header.site-header .site-nav a {
     color: var(--ink, #edf4ed) !important;
+  }
+  html[data-theme="dark"] body header.site-header .site-nav a:not([aria-current="page"]) {
+    border-color: rgba(166, 226, 189, .12) !important;
+    background: rgba(166, 226, 189, .045) !important;
   }
 }
 @media (max-width: 420px) {
@@ -229,4 +274,257 @@ html[data-theme="dark"] body header.site-header .site-nav a[aria-current="page"]
 @media (prefers-reduced-motion: reduce) {
   body header.site-header *,
   body .nav-backdrop { transition-duration: .01ms !important; }
+}
+
+body header.site-header :is(.brand, .site-nav a, .header-actions button):focus-visible {
+  outline: 3px solid #d5aa4f !important;
+  outline-offset: 3px;
+}
+html[data-theme="dark"] body header.site-header :is(.brand, .site-nav a, .header-actions button):focus-visible {
+  outline-color: #a6e2bd !important;
+}
+
+/* Header action cluster: one compact, animated control group. */
+body header.site-header .header-actions {
+  min-height: 44px;
+  gap: 4px !important;
+  padding: 3px;
+  border: 1px solid rgba(34, 91, 58, .10);
+  border-radius: 999px;
+  background: rgba(247, 250, 246, .92);
+  box-shadow:
+    0 5px 16px rgba(24, 66, 43, .08),
+    inset 0 1px rgba(255, 255, 255, .85);
+  backdrop-filter: blur(8px);
+  animation: header-actions-arrive .48s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+body header.site-header .lang-toggle {
+  height: 36px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(220, 233, 220, .72);
+  box-shadow: inset 0 1px 2px rgba(20, 65, 40, .06);
+}
+
+body header.site-header .lang-toggle button {
+  min-width: 31px;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #54705e;
+  font-size: .74rem;
+  font-weight: 800;
+  transition:
+    transform .22s cubic-bezier(.22, 1, .36, 1),
+    background-color .24s ease,
+    color .24s ease,
+    box-shadow .24s ease;
+}
+
+body header.site-header .lang-toggle button:hover {
+  color: #17553a;
+  transform: translateY(-1px);
+}
+
+body header.site-header .lang-toggle button[aria-pressed="true"] {
+  background: #176b49;
+  color: #fff;
+  box-shadow:
+    0 3px 8px rgba(23, 107, 73, .20),
+    inset 0 1px rgba(255, 255, 255, .16);
+  transform: scale(1.04);
+}
+
+body header.site-header .theme-toggle,
+body header.site-header .menu-toggle {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  flex-basis: 36px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, .82) !important;
+  box-shadow:
+    0 2px 8px rgba(24, 66, 43, .08),
+    inset 0 0 0 1px rgba(34, 91, 58, .08) !important;
+  transition:
+    transform .28s cubic-bezier(.22, 1, .36, 1),
+    background-color .24s ease,
+    box-shadow .24s ease,
+    color .24s ease;
+}
+
+body header.site-header .theme-toggle:hover,
+body header.site-header .menu-toggle:hover {
+  background: #edf5ec !important;
+  box-shadow:
+    0 5px 12px rgba(24, 66, 43, .13),
+    inset 0 0 0 1px rgba(34, 91, 58, .12) !important;
+  transform: translateY(-1px) scale(1.03);
+}
+
+body header.site-header .theme-toggle:active,
+body header.site-header .menu-toggle:active {
+  transform: translateY(0) scale(.96);
+}
+
+body header.site-header .theme-toggle .classic-theme-icon {
+  width: 20px;
+  height: 20px;
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+}
+
+body header.site-header .theme-toggle:hover .classic-theme-icon {
+  transform: rotate(18deg);
+}
+
+body header.site-header .menu-toggle {
+  display: block !important;
+  padding: 9px !important;
+}
+
+body header.site-header .menu-toggle span {
+  width: 16px;
+  height: 1.8px;
+  margin: 3.2px auto;
+  transform-origin: center;
+  transition:
+    transform .32s cubic-bezier(.22, 1, .36, 1),
+    opacity .18s ease,
+    width .28s ease;
+}
+
+body header.site-header .menu-toggle[aria-expanded="true"] span:first-child {
+  width: 16px;
+  transform: translateY(5px) rotate(45deg);
+}
+
+body header.site-header .menu-toggle[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(.2);
+}
+
+body header.site-header .menu-toggle[aria-expanded="true"] span:last-child {
+  width: 16px;
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+html[data-theme="dark"] body header.site-header .header-actions {
+  border-color: rgba(166, 226, 189, .14);
+  background: rgba(24, 38, 29, .94);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, .22),
+    inset 0 1px rgba(255, 255, 255, .04);
+}
+
+html[data-theme="dark"] body header.site-header .lang-toggle {
+  background: rgba(43, 70, 53, .82);
+}
+
+html[data-theme="dark"] body header.site-header .lang-toggle button {
+  color: #bcd3c3;
+}
+
+html[data-theme="dark"] body header.site-header .lang-toggle button[aria-pressed="true"] {
+  background: #72b98b;
+  color: #102219;
+}
+
+html[data-theme="dark"] body header.site-header .theme-toggle,
+html[data-theme="dark"] body header.site-header .menu-toggle {
+  background: rgba(33, 51, 40, .96) !important;
+  color: #dceadf !important;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, .20),
+    inset 0 0 0 1px rgba(166, 226, 189, .10) !important;
+}
+
+@keyframes header-actions-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body header.site-header .header-actions {
+    animation: none;
+  }
+}
+
+/* Separate controls: language, theme and menu are three independent buttons,
+   never presented inside one shared pill. */
+body header.site-header .header-actions {
+  min-height: 40px;
+  gap: 7px !important;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  animation: none;
+}
+
+body header.site-header .lang-toggle {
+  height: 38px;
+  padding: 2px;
+  border: 1px solid rgba(34, 91, 58, .12);
+  background: rgba(247, 250, 246, .96);
+  box-shadow: 0 3px 9px rgba(24, 66, 43, .06);
+}
+
+body header.site-header .lang-toggle button {
+  min-height: 32px;
+  border-radius: 999px;
+}
+
+body header.site-header .theme-toggle,
+body header.site-header .menu-toggle {
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  flex-basis: 38px !important;
+  border: 1px solid rgba(34, 91, 58, .12) !important;
+  background: rgba(255, 255, 255, .96) !important;
+  box-shadow: 0 3px 9px rgba(24, 66, 43, .07) !important;
+}
+
+body header.site-header .menu-toggle {
+  display: none !important;
+  padding: 9px !important;
+}
+
+html[data-theme="dark"] body header.site-header .header-actions {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] body header.site-header .lang-toggle,
+html[data-theme="dark"] body header.site-header .theme-toggle,
+html[data-theme="dark"] body header.site-header .menu-toggle {
+  border-color: rgba(166, 226, 189, .16) !important;
+  background: rgba(29, 46, 36, .96) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .20) !important;
+}
+
+@media (max-width: 900px) {
+  body header.site-header .menu-toggle {
+    display: block !important;
+  }
+}
+
+@media (min-width: 901px) {
+  body header.site-header .menu-toggle {
+    display: none !important;
+  }
 }

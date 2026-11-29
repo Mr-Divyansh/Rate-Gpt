@@ -28,6 +28,29 @@ const CROP_ARTWORK = [
   ["rice", "grains/rice.webp"],
 ];
 
+const editorialReveals = document.querySelectorAll(
+  ".home-editorial .editorial-heading, .home-editorial .editorial-grid, " +
+  ".home-editorial .editorial-note, .home-editorial .editorial-source",
+);
+if (
+  editorialReveals.length &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+  "IntersectionObserver" in window
+) {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -28px 0px" });
+
+  editorialReveals.forEach((element) => {
+    element.classList.add("rg-scroll-reveal");
+    revealObserver.observe(element);
+  });
+}
+
 /* ---------------- interactive product demo ---------------- */
 const demoDialog = $("demoDialog");
 const demoVideo = demoDialog?.querySelector(".demo-video-frame iframe");
@@ -106,9 +129,23 @@ function cropArtwork(commodity) {
   return art;
 }
 
+function addMarketSpotlight(row) {
+  row.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const bounds = row.getBoundingClientRect();
+    row.style.setProperty("--market-spot-x", `${event.clientX - bounds.left}px`);
+    row.style.setProperty("--market-spot-y", `${event.clientY - bounds.top}px`);
+  });
+  row.addEventListener("pointerleave", () => {
+    row.style.removeProperty("--market-spot-x");
+    row.style.removeProperty("--market-spot-y");
+  });
+}
+
 function boardRow(record, axis) {
   const li = document.createElement("li");
   li.className = "board-row";
+  addMarketSpotlight(li);
 
   const names = cropNames(record.commodity);
   const crop = document.createElement("div");

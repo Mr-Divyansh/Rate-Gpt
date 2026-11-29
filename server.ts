@@ -221,7 +221,8 @@ if (isMainModule && !process.env.VERCEL) {
   app.use((req, res, next) => {
     const extension = path.extname(req.path).toLowerCase();
     if (
-      req.method !== "GET" ||
+      (req.method !== "GET" && req.method !== "HEAD") ||
+      req.path === "/api" ||
       req.path.startsWith("/api/") ||
       (extension && extension !== ".html") ||
       !req.accepts("html")
@@ -229,7 +230,9 @@ if (isMainModule && !process.env.VERCEL) {
       next();
       return;
     }
-    res.status(404).sendFile(path.join(distPath, "404.html"));
+    res.status(404).sendFile(path.join(distPath, "404.html"), (error) => {
+      if (error) next(error);
+    });
   });
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`=========================================`);
