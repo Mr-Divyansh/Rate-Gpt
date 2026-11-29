@@ -1429,8 +1429,7 @@ html[data-theme="dark"] .about-contributions {
 }
 
 html[data-theme="dark"] .site-header { background: #1b1916; }
-html[data-theme="dark"] .site-footer,
-html[data-theme="dark"] .page-home .site-footer {
+html[data-theme="dark"] .site-footer {
   background: #191714 !important;
 }
 html[data-theme="dark"] .footer-help { background: #26231e; }
