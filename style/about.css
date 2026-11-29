@@ -141,6 +141,8 @@
   position: relative;
   z-index: 2;
   width: clamp(205px, 21vw, 264px);
+  height: auto;
+  max-width: 100%;
   border: 10px solid rgba(255, 255, 255, .72);
   border-radius: 50%;
   box-shadow: 0 20px 44px rgba(23, 77, 56, .14);
@@ -221,10 +223,13 @@
   align-items: start;
 }
 .story-lead {
-  color: #2c4136;
+  color: #1f3829;
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.22rem, 1.8vw, 1.48rem);
   line-height: 1.48;
+}
+html[data-theme="dark"] .page-about .story-lead {
+  color: var(--ink);
 }
 .story-detail {
   padding: 5px 0 5px 20px;
@@ -244,7 +249,7 @@
 .journey-points { display: grid; }
 .journey-point {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-columns: 54px minmax(0, 1fr);
   gap: 16px;
   padding: 18px 0;
   border-top: 1px solid #dde5da;
@@ -252,8 +257,9 @@
 .journey-point:last-child { border-bottom: 1px solid #dde5da; }
 .journey-point-mark {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 50px;
+  height: 50px;
+  padding: 8px;
   place-items: center;
   border: 1px solid #cad8c7;
   border-radius: 50%;
@@ -534,7 +540,7 @@
   .about-hero h1 { max-width: 15ch; font-size: clamp(2.65rem, 12vw, 4rem); }
   .about-visual { min-height: 230px; border-radius: 21px; box-shadow: 0 12px 28px rgba(31,91,60,.08); }
   .about-visual::before { width: 220px; height: 220px; }
-  .about-visual img { width: 170px; }
+  .about-visual img { width: clamp(128px, 42vw, 170px); }
   .visual-tags { top: 18px; left: 18px; }
   .visual-caption { right: 14px; bottom: 13px; max-width: 190px; }
   .about-story,
@@ -561,7 +567,7 @@
   .about-hero-actions { gap: 12px; }
   .about-hero-actions .btn { min-height: 46px; padding-inline: 15px; }
   .about-visual { min-height: 210px; }
-  .about-visual img { width: 150px; border-width: 7px; }
+  .about-visual img { width: clamp(120px, 42vw, 150px); border-width: 7px; }
   .visual-tags span:nth-child(3) { display: none; }
   .visual-caption { max-width: 170px; font-size: .69rem; }
   .team-card { grid-template-columns: 82px minmax(0, 1fr); gap: 13px; padding: 15px; }

@@ -69,19 +69,18 @@
 .weather-search-control input, .weather-search-control .btn { border-radius: 12px; }
 :where(button, a, input, select, textarea):focus-visible { outline-offset: 3px; }
 html[data-theme="dark"] .site-footer {
-  background: radial-gradient(ellipse at 10% 0%, rgba(79, 157, 108, .13), transparent 40%),
-    linear-gradient(135deg, #17251d, #101a14) !important;
+  background: #191714 !important;
 }
 html[data-theme="dark"] .page-about :where(.step-card, .journey-point, .source-card, .limits-card) {
   border-color: var(--line, #34463a);
 }
 html[data-theme="dark"] .page-about :where(.step-card, .journey-point) {
-  background: var(--surface, #142119);
+  background: var(--surface, #201e1a);
 }
-html[data-theme="dark"] .page-about :where(.step-card h3, .journey-point h3) { color: var(--ink, #e7f1e9); }
-html[data-theme="dark"] .page-about :where(.step-card p, .journey-point p) { color: var(--muted, #a9bdb0); }
-html[data-theme="dark"] .page-about .team-focus { background: #263d30; color: #b9e9ca; }
-html[data-theme="dark"] .page-prices .sync-dot[data-state="stale"] { background: #ff8178; }
+html[data-theme="dark"] .page-about :where(.step-card h3, .journey-point h3) { color: var(--ink, #f2efe9); }
+html[data-theme="dark"] .page-about :where(.step-card p, .journey-point p) { color: var(--muted, #b9b1a6); }
+html[data-theme="dark"] .page-about .team-focus { background: #2b2822; color: #b7d59f; }
+html[data-theme="dark"] .page-prices .sync-dot[data-state="stale"] { background: #e5a060; }
 @media (max-width: 760px) {
   .page-home .hero-actions { width: 100%; }
   .page-home .hero-actions .btn { min-height: 50px; }
@@ -179,9 +178,7 @@ body header.site-header .lang-toggle button[aria-pressed="true"] {
   border-color: rgba(226, 240, 226, .2);
 }
 html[data-theme="dark"] .site-footer {
-  background:
-    radial-gradient(ellipse at 10% 0%, rgba(79, 157, 108, .16), transparent 40%),
-    linear-gradient(135deg, #17251d 0%, #101a14 100%) !important;
+  background: #191714 !important;
 }
 
 /* Smoothly interpolate dashboard surfaces; keep the existing animated theme toggle. */

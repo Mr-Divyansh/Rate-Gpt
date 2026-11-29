@@ -46,7 +46,8 @@ async function main() {
     readFile("public/theme-init.js", "utf8"),
   ]);
 
-  const [aboutContributionsCss, aboutContributionsScript] = await Promise.all([
+  const [aboutCss, aboutContributionsCss, aboutContributionsScript] = await Promise.all([
+    readFile("style/about.css", "utf8"),
     readFile("style/about-contributions.css", "utf8"),
     readFile("script/about-contributions.js", "utf8"),
   ]);
@@ -379,6 +380,15 @@ async function main() {
     about.includes('Images/AbhayWebDev.jpeg') &&
     about.includes('loading="lazy" decoding="async"'),
     "About team branding has a non-broken fallback and defers the below-the-fold teammate image");
+  check(/\.about-visual img\s*\{[^}]*height:\s*auto;[^}]*max-width:\s*100%;/s.test(aboutCss) &&
+    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss) &&
+    /@media\s*\(max-width:\s*480px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss),
+    "About hero logo scales on mobile without distorting its aspect ratio");
+  check(/\.journey-point\s*\{[^}]*grid-template-columns:\s*54px/s.test(aboutCss) &&
+    /\.journey-point-mark\s*\{[^}]*width:\s*50px;[^}]*height:\s*50px;[^}]*padding:\s*8px;/s.test(aboutCss) &&
+    /\.story-lead\s*\{[^}]*color:\s*#1f3829;/s.test(aboutCss) &&
+    /html\[data-theme="dark"\]\s+\.page-about\s+\.story-lead\s*\{[^}]*color:\s*var\(--ink\);/s.test(aboutCss),
+    "About journey number has breathing room and story text contrasts in light and dark themes");
   check(sharedNavbarCss.includes('inset: 0 0 0 auto !important') &&
     sharedNavbarCss.includes('overflow-y: auto !important') &&
     sharedNavbarCss.includes('overscroll-behavior: contain') &&

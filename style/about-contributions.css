@@ -56,24 +56,24 @@
   .comparison-label { align-items:flex-start; flex-direction:column; gap:3px; }
   .comparison-label b { text-align:left; }
 }
-html[data-theme="dark"] .about-contributions { background:#111e16; border-color:#2d4536; box-shadow:0 16px 40px rgba(0,0,0,.16); }
+html[data-theme="dark"] .about-contributions { background:#201e1a; border-color:#3b3730; box-shadow:0 16px 40px rgba(0,0,0,.16); }
 html[data-theme="dark"] .contributions-heading h2,
 html[data-theme="dark"] .contribution-person-head h3,
 html[data-theme="dark"] .contribution-total strong,
-html[data-theme="dark"] .contribution-comparison h3 { color:#e7f1e9; }
+html[data-theme="dark"] .contribution-comparison h3 { color:#f2efe9; }
 html[data-theme="dark"] .contributions-lede,
 html[data-theme="dark"] .contributions-legend,
 html[data-theme="dark"] .contribution-total span,
-html[data-theme="dark"] .comparison-label { color:#bdcfc2; }
-html[data-theme="dark"] .contributions-status { background:#17271e; border-color:#36513f; color:#c8d8cd; }
-html[data-theme="dark"] .contributions-status.is-error { background:#33211f; border-color:#784b45; color:#ffc0b7; }
+html[data-theme="dark"] .comparison-label { color:#b9b1a6; }
+html[data-theme="dark"] .contributions-status { background:#25221e; border-color:#3b3730; color:#b9b1a6; }
+html[data-theme="dark"] .contributions-status.is-error { background:#30221d; border-color:#70463b; color:#f0b5a4; }
 html[data-theme="dark"] .contribution-person,
-html[data-theme="dark"] .contributions-refresh { background:#17271e; border-color:#36513f; color:#e7f1e9; }
+html[data-theme="dark"] .contributions-refresh { background:#25221e; border-color:#3b3730; color:#f2efe9; }
 html[data-theme="dark"] .contribution-login,
 html[data-theme="dark"] .comparison-label b,
 html[data-theme="dark"] .contributions-footnote,
-html[data-theme="dark"] .contributions-updated { color:#a9bdb0; }
-html[data-theme="dark"] .contributions-source { color:#9edbb3; }
+html[data-theme="dark"] .contributions-updated { color:#b9b1a6; }
+html[data-theme="dark"] .contributions-source { color:#b7d59f; }
 @media(prefers-reduced-motion:reduce) {
   .comparison-track i,.contributions-refresh { transition:none; }
   .contributions-refresh.is-loading span:first-child { animation:none; }

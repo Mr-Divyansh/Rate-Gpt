@@ -13,5 +13,5 @@
   document.documentElement.style.colorScheme = theme;
 
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", theme === "dark" ? "#111a16" : "#f7f7f0");
+  if (meta) meta.setAttribute("content", theme === "dark" ? "#151411" : "#f7f7f0");
 })();
