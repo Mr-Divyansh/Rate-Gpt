@@ -803,14 +803,9 @@ html[data-theme="dark"] .limits li {
   border-color: #304b39;
 }
 html[data-theme="dark"] .team-focus {
-<<<<<<< HEAD
-  background: #302a23;
-  color: #b7d59f;
-=======
   border-color: #36513f;
   background: #21392a;
   color: #a6e2bd;
->>>>>>> 3f8b4d8a28cef369d295878b75ca43cf9d750b0c
 }
 html[data-theme="dark"] .about-text-link,
 html[data-theme="dark"] .team-repo-link,
