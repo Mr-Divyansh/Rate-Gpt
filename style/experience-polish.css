@@ -97,14 +97,6 @@ html[data-theme="dark"] .page-prices .sync-dot[data-state="stale"] { background:
   }
 }
 
-/* Animated language selection; the existing animated theme switch remains untouched. */
-body header.site-header .lang-toggle button {
-  transition: background-color .22s ease, color .22s ease, transform .22s var(--rg-ease), box-shadow .22s ease;
-}
-body header.site-header .lang-toggle button[aria-pressed="true"] {
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(23, 77, 56, .12);
-}
 .page-home .hero-kicker-icon,
 .page-home .play-mark,
 .page-weather .weather-location-icon { display: inline-grid; place-items: center; }
@@ -171,7 +163,7 @@ body header.site-header .lang-toggle button[aria-pressed="true"] {
 .site-footer .footer-hours,
 .site-footer .footer-help-text { color: #d4e4d7; }
 .site-footer .footer-bottom {
-  border-top-color: rgba(224, 239, 225, .2);
+  border: 0;
   color: #c5d8c9;
 }
 .site-footer .footer-help {
@@ -384,7 +376,6 @@ html[data-theme="dark"] .page-home .site-footer {
   font-size: .65rem;
   line-height: 1.22;
   line-clamp: 1;
-  -webkit-line-clamp: 1;
 }
 .page-home .board-row .range-track {
   height: 4px;

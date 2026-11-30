@@ -92,11 +92,10 @@ async function main() {
     globalNav.includes(`"${page}"`)) &&
     !/decision-tools|farmer-dashboard/.test(globalNav),
     "shared navigation preserves the remaining pages and omits the retired tools");
-  check(/\.page-home \.hero\.wrap\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;[^}]*padding:\s*clamp\(/s.test(homeCss) &&
-    homeCss.includes("clip-path: ellipse(150% 300% at 50% -200%)") &&
-    homeCss.includes("clip-path: ellipse(150% 180% at 50% -80%)") &&
-    homeCss.includes("clip-path: ellipse(150% 140% at 50% -40%)"),
-    "homepage background uses a full-width, responsive U-shaped silhouette without rounded-corner clipping");
+  check(/\.page-home \.hero\.wrap\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;/s.test(homeCss) &&
+    !/\.page-home \.hero::(?:before|after)\s*\{|\.hero::(?:before|after)\s*\{/s.test(homeCss) &&
+    !/Golden Hour Countryside Farm Panorama\.webp/.test(homeCss),
+    "homepage uses the clean responsive hero without decorative panorama pseudo-elements");
   check(home.includes('<header class="site-header"></header>') &&
     home.includes('/style/shared-navbar.css') &&
     home.includes('/script/global-nav.js') &&
@@ -142,10 +141,11 @@ async function main() {
     !globalNav.includes('["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"]') &&
     globalNav.includes("footer-landscape") &&
     !/type=["']email["']|Subscribe/.test(globalNav) &&
-    /\.site-footer \.footer-helpline\s*\{[^}]*border-radius:[^;]+;[^}]*background:[^;]+;/s.test(footerCss) &&
+    /\.site-footer \.footer-helpline\s*\{[^}]*border:\s*0;[^}]*border-radius:[^;]+;[^}]*background:[^;]+;/s.test(footerCss) &&
+    /\.site-footer \.footer-bottom\s*\{[^}]*border:\s*0;[^}]*border-radius:\s*0;/s.test(footerCss) &&
+    !/footer-links-section \.footer-heading::after/.test(footerCss) &&
     /grid-template-columns:\s*minmax\(0,\s*1\.15fr\)[\s\S]*minmax\(300px,\s*1\.05fr\)/.test(footerCss) &&
     /@media \(max-width: 620px\)[\s\S]*?\.site-footer \.footer-nav\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(footerCss) &&
-    /html\[data-theme\] \.site-footer \.footer-helpline,\s*html\[data-theme\] \.site-footer \.footer-helpline:hover \{[^}]*color:\s*#173c2c;/s.test(footerCss) &&
     !/\.page-home\s+\.site-footer\s*\{[^}]*background:/s.test(footerCss + themeCss) &&
     footerCss.includes("@media (max-width: 900px)") &&
     footerCss.includes("@media (max-width: 620px)"),

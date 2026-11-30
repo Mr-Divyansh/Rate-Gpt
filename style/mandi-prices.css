@@ -2223,14 +2223,6 @@ html[lang="hi"] .mandi-hero-eyebrow {
   white-space: nowrap;
 }
 
-.page-prices .mandi-hero-eyebrow::after {
-  position: absolute;
-  left: calc(100% + 20px);
-  width: clamp(44px, 11vw, 166px);
-  height: 1px;
-  background: rgba(35, 122, 64, .48);
-  content: "";
-}
 
 .page-prices .mandi-hero-eyebrow-icon {
   display: grid;
@@ -2438,9 +2430,6 @@ html[lang="hi"] .mandi-hero-eyebrow {
     font-size: .83rem;
   }
 
-  .page-prices .mandi-hero-eyebrow::after {
-    display: none;
-  }
 
   .page-prices .mandi-intro h1 {
     font-size: clamp(2.35rem, 9.2vw, 3.25rem);

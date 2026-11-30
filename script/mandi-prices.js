@@ -162,11 +162,24 @@ function renderFinder() {
   const stateSelect = $("stateSelect");
   const districtSelect = $("districtSelect");
   fill(stateSelect, state.states, t("field.statePh"), state.location.state);
-  fill(districtSelect, state.districts, t("field.districtPh"), state.location.district);
+  const districtPlaceholder = state.filtersLoading && state.location.state && !state.location.district
+    ? t("finder.loading")
+    : t("field.districtPh");
+  fill(districtSelect, state.districts, districtPlaceholder, state.location.district);
   stateSelect.disabled = state.states.length === 0;
   districtSelect.disabled = !state.location.state || state.districts.length === 0;
   renderMandis();
   renderRecent();
+}
+
+function persistLocation() {
+  const entry = { ...state.location, market: state.market };
+  saveLocation(entry);
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(entry)) {
+    if (value) params.set(key, value);
+  }
+  history.replaceState(null, "", params.size ? `${location.pathname}?${params}` : location.pathname);
 }
 
 async function chooseState(name, { district = "", market = "" } = {}) {
@@ -179,6 +192,7 @@ async function chooseState(name, { district = "", market = "" } = {}) {
   state.finderError = "";
   state.filterCoverage = null;
   state.filtersLoading = Boolean(name);
+  persistLocation();
   clearResults();
   renderFinder();
   if (!name) return;
@@ -210,6 +224,7 @@ async function chooseDistrict(name, { market = "" } = {}) {
   state.finderError = "";
   state.filterCoverage = null;
   state.filtersLoading = Boolean(name);
+  persistLocation();
   clearResults();
   renderFinder();
   if (!name) return;
@@ -239,10 +254,9 @@ async function chooseDistrict(name, { market = "" } = {}) {
 function selectMandi(market) {
   state.allIndia = false;
   state.market = market;
+  persistLocation();
   const entry = { ...state.location, market };
-  saveLocation(entry);
   pushRecent(entry);
-  history.replaceState(null, "", `?${new URLSearchParams(entry)}`);
   renderMandis();
   renderRecent();
   loadPrices();
@@ -421,9 +435,8 @@ fetch("/commodity-image-manifest.json", { cache: "no-cache" })
     commodityImageManifestLoaded = true;
     if (state.records.length) renderResults();
   })
-  .catch((error) => {
+  .catch(() => {
     commodityImageManifestLoaded = true;
-    console.warn("[Rate-GPT] Commodity photos could not be loaded:", error);
     if (state.records.length) renderResults();
   });
 
@@ -500,9 +513,8 @@ async function startNextCommodityImage() {
     request.objectUrl = objectUrl;
     request.status = "loaded";
     for (const target of request.targets) showCommodityImage(target, request);
-  } catch (error) {
+  } catch {
     request.status = "failed";
-    console.warn(`[Rate-GPT] Commodity photo failed: ${request.src}`, error);
     for (const target of request.targets) showCommodityImage(target, request);
   } finally {
     activeCommodityImageRequest = null;
@@ -1008,8 +1020,7 @@ async function loadSync() {
       // request was in flight. Never overwrite its newer fetch timestamp.
       fetchedAt: state.sync?.fetchedAt || status.lastFetchedAt || null,
     };
-  } catch (error) {
-    console.error("[Mandi prices] Unable to load sync status:", error);
+  } catch {
     state.sync = "error";
   }
   renderSync();
