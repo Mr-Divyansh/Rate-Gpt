@@ -59,6 +59,8 @@ async function main() {
   ]);
   const flowButtonCss = await readFile("public/flow-button.css", "utf8");
   const footerCss = await readFile("style/footer-redesign.css", "utf8");
+  const homeEditorialContainer =
+    homeEditorialCss.match(/\.page-home\s+\.home-editorial\s*\{([^}]*)\}/)?.[1] ?? "";
   const { calculateSpotlightGeometry } = await import("../../../script/mandi-nav-guide.js" as string);
 
   for (const [file, html] of [["index.html", home], ["mandi-prices.html", prices], ["404.html", notFound]] as const) {
@@ -93,10 +95,14 @@ async function main() {
     !/decision-tools|farmer-dashboard/.test(globalNav),
     "shared navigation preserves the remaining pages and omits the retired tools");
   check(/\.page-home \.hero\.wrap\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;[^}]*padding:\s*clamp\(/s.test(homeCss) &&
+    homeCss.includes("background: var(--home-cream);") &&
+    homeCss.includes('url("/Images/Golden Hour Countryside Farm Panorama.webp")') &&
+    homeCss.includes("overflow: visible;") &&
+    homeCss.includes("inset: 0 calc((100vw - 100%) / -2) -140px;") &&
     homeCss.includes("clip-path: ellipse(150% 300% at 50% -200%)") &&
     homeCss.includes("clip-path: ellipse(150% 180% at 50% -80%)") &&
     homeCss.includes("clip-path: ellipse(150% 140% at 50% -40%)"),
-    "homepage background uses a full-width, responsive U-shaped silhouette without rounded-corner clipping");
+    "homepage background extends below the hero without clipping the farmer");
   check(home.includes('<header class="site-header"></header>') &&
     home.includes('/style/shared-navbar.css') &&
     home.includes('/script/global-nav.js') &&
@@ -105,14 +111,17 @@ async function main() {
   check(/@media\s*\(max-width:\s*380px\)[\s\S]*?\.page-home \.hero-actions\s*\{[^}]*flex-direction:\s*column;/s.test(homeCss) &&
     /@media\s*\(max-width:\s*380px\)[\s\S]*?\.page-home \.hero-actions \.btn\s*\{[^}]*width:\s*100%;/s.test(homeCss),
     "homepage hero actions stack cleanly on very narrow screens");
-  check(home.includes('/style/adsense-content.css?v=home-editorial-panel-20261128') &&
-    home.includes('/style/theme.css?v=footer-unified-20261129') &&
-    /\.page-home \.home-editorial\s*\{[^}]*max-width:\s*1220px;[^}]*border-radius:\s*28px;/s.test(homeEditorialCss) &&
+  check(home.includes('/style/adsense-content.css?v=home-editorial-overlap-20261202') &&
+    home.includes('/style/theme.css?v=home-hero-overlap-20261202') &&
+    homeEditorialContainer.includes("max-width: 1220px;") &&
+    !/border\s*:|border-radius\s*:|background\s*:|box-shadow\s*:/.test(homeEditorialContainer) &&
+    /@media \(min-width: 1101px\)[\s\S]*?\.page-home \.home-editorial\s*\{[^}]*margin-top:\s*clamp\(-80px,[^;]*;[^}]*background:\s*rgba\(248, 248, 239, \.96\);/s.test(homeEditorialCss) &&
+    homeEditorialCss.includes(".page-home .home-editorial .editorial-card") &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(homeEditorialCss) &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-note\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
     /@media \(max-width: 620px\)[\s\S]*?\.page-home \.home-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
     themeCss.includes('html[data-theme="dark"] .page-home .home-editorial .editorial-note'),
-    "homepage editorial guide uses a contained tablet/mobile layout with dark-theme styling");
+    "homepage editorial guide overlaps the hero on desktop and stays contained on smaller screens");
   check(prices.includes('/style/adsense-content.css?v=mandi-editorial-polish-v2-20261128') &&
     /\.page-prices \.mandi-editorial\s*\{[^}]*border-radius:\s*28px;[^}]*background:/s.test(homeEditorialCss) &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-prices \.mandi-editorial > \.editorial-grid:not\(\.editorial-grid-two\)\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(homeEditorialCss) &&
@@ -135,8 +144,10 @@ async function main() {
     sharedNavbarCss.includes('html[data-theme="dark"]'),
     "all public pages load one shared full-width navbar with consistent full-height responsive drawer and theme styling");
   check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
-      html.includes('/style/footer-redesign.css?v=footer-unified-20261129') &&
+      html.includes('/style/footer-redesign.css?v=footer-unified-20261129')) &&
+    [prices, weather, about, contact, privacy, terms, notFound].every(html =>
       html.includes('/style/theme.css?v=footer-unified-20261129')) &&
+    home.includes('/style/theme.css?v=home-hero-overlap-20261202') &&
     globalNav.includes("footer.badgeFarmers") &&
     !globalNav.includes('["footer.exploreCrops", "/mandi-prices.html#cropSearch", "leaf"]') &&
     !globalNav.includes('["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"]') &&

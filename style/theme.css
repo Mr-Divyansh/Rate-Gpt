@@ -171,11 +171,6 @@ html[data-theme="dark"] .page-home {
   background:#111a16;
   background-image:radial-gradient(ellipse at 78% 12%,rgba(35,91,61,.28),transparent 40%);
 }
-html[data-theme="dark"] .page-home .hero::before {
-  background:linear-gradient(0deg,rgba(17,26,22,.18),rgba(17,26,22,.9)),
-    url("../Images/Golden Hour Countryside Farm Panorama.webp") center bottom / cover no-repeat;
-  opacity:.3;
-}
 html[data-theme="dark"] .page-home .hero-copy h1,
 html[data-theme="dark"] .page-home .hero-copy h1::first-line { color:#e9f4ec; }
 html[data-theme="dark"] .page-home .hero-copy .lede,
@@ -249,12 +244,6 @@ html[data-theme="dark"] .page-home {
   background-image:
     radial-gradient(ellipse at 82% 10%, rgba(35, 105, 68, .2), transparent 42%),
     linear-gradient(135deg, #151411 0%, #101c15 58%, #0c1711 100%);
-}
-html[data-theme="dark"] .page-home .hero::before {
-  background:
-    linear-gradient(180deg, rgba(8, 15, 11, .38) 0%, rgba(8, 15, 11, .88) 100%),
-    url("../Images/Golden Hour Countryside Farm Panorama.webp") center bottom / cover no-repeat;
-  opacity: .48;
 }
 html[data-theme="dark"] .page-home .hero-copy h1,
 html[data-theme="dark"] .page-home .hero-copy h1::first-line {
@@ -394,7 +383,6 @@ html[data-theme="dark"] .site-footer .footer-bottom {
 @media (prefers-reduced-motion: no-preference) {
   html[data-theme] body,
   html[data-theme] .page-home,
-  html[data-theme] .hero::before,
   html[data-theme] .board-row,
   html[data-theme] .site-header,
   html[data-theme] .site-footer,
@@ -460,8 +448,14 @@ html[data-theme="dark"] .btn:disabled {
 }
 
 html[data-theme="dark"] .page-home .home-editorial {
-  background: #0f1b14;
   color: var(--ink);
+}
+@media (min-width: 1101px) {
+  html[data-theme="dark"] .page-home .home-editorial {
+    border-color: rgba(75, 96, 78, .9);
+    background: rgba(27, 31, 26, .96);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .28);
+  }
 }
 html[data-theme="dark"] .page-home .home-editorial .editorial-kicker {
   color: #b7d59f;
@@ -471,13 +465,6 @@ html[data-theme="dark"] .page-home .home-editorial .editorial-heading h2 {
 }
 html[data-theme="dark"] .page-home .home-editorial .editorial-heading > p:last-child {
   color: var(--muted);
-}
-html[data-theme="dark"] .page-home .home-editorial {
-  border-color: #314a38;
-  background:
-    radial-gradient(ellipse at 94% 0%, rgba(84, 157, 105, .13), transparent 34rem),
-    linear-gradient(135deg, #142219, #101a14);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, .22);
 }
 html[data-theme="dark"] .page-home .home-editorial .editorial-kicker {
   border-color: #365b40;
@@ -1520,10 +1507,6 @@ html[data-theme="dark"] .chips button[aria-pressed="true"] {
   color: #21170f;
 }
 
-html[data-theme="dark"] .page-home .hero::before {
-  background: linear-gradient(180deg, rgba(21, 20, 17, .3), rgba(21, 20, 17, .92)),
-    url("../Images/Golden Hour Countryside Farm Panorama.webp") center bottom / cover no-repeat;
-}
 html[data-theme="dark"] .page-home .hero-copy h1,
 html[data-theme="dark"] .page-home .hero-copy h1::first-line,
 html[data-theme="dark"] .page-prices .mandi-intro h1 { color: var(--ink); }
@@ -1710,4 +1693,18 @@ html[data-theme="dark"] .contribution-login,
 html[data-theme="dark"] .comparison-label b { color: var(--green); }
 html[data-theme="dark"] .page-home .board-trend,
 html[data-theme="dark"] .page-home .board-trend p { text-shadow: none; }
+html[data-theme="dark"] .page-home .hero::before {
+  background:
+    linear-gradient(90deg, rgba(21, 20, 17, .94) 0%, rgba(21, 20, 17, .84) 34%, rgba(21, 20, 17, .3) 67%, rgba(11, 24, 16, .2) 100%),
+    linear-gradient(0deg, rgba(11, 61, 46, .28), transparent 38%),
+    url("/Images/Golden Hour Countryside Farm Panorama.webp") center 55% / cover no-repeat;
+}
+@media (max-width: 760px) {
+  html[data-theme="dark"] .page-home .hero::before {
+    background:
+      linear-gradient(180deg, rgba(21, 20, 17, .94) 0%, rgba(21, 20, 17, .76) 44%, rgba(21, 20, 17, .24) 100%),
+      linear-gradient(0deg, rgba(11, 61, 46, .24), transparent 44%),
+      url("/Images/Golden Hour Countryside Farm Panorama.webp") 59% center / cover no-repeat;
+  }
+}
 
