@@ -14,7 +14,6 @@ import {
   searchLiveCommodities,
 } from "../services/mandiDataService.js";
 import {
-  fetchAgmarknet2Filters,
   normalizeAgmarknetStateName,
   searchAgmarknet2Commodities,
 } from "../services/agmarknet2Service.js";
@@ -111,16 +110,18 @@ router.get("/meta/filters", async (req: Request, res: Response) => {
   }
 
   try {
-    const data = await fetchAgmarknet2Filters(parsed.data).catch((error: unknown) => {
-      // Keep the OGD resource as a live fallback if the newer AGMARKNET 2.0
-      // directory is temporarily unavailable, but leave a safe diagnostic so
-      // silent source fallback can be investigated from server logs.
-      console.warn("[AGMARKNET 2.0] Directory unavailable; using OGD filter fallback", {
-        name: error instanceof Error ? error.name : "UnknownError",
-        message: error instanceof Error ? error.message : "Unknown directory error",
-      });
-      return fetchLiveFilters(parsed.data);
-    });
+    // The prices endpoint reads observations from the OGD resource, not the
+    // AGMARKNET 2.0 monthly report. Build the mandi selector from that same
+    // OGD resource so the UI never offers directory-only markets that cannot
+    // be queried by the price endpoint. Normalize legacy state names (e.g.
+    // Kerala -> Keralam) exactly as the live prices route does.
+    const filterOptions = {
+      ...parsed.data,
+      state: parsed.data.state
+        ? normalizeAgmarknetStateName(parsed.data.state)
+        : undefined,
+    };
+    const data = await fetchLiveFilters(filterOptions);
     // This endpoint contains only the public administrative directory (not prices or user data).
     // Let Vercel edge cache it so cold starts do not repeatedly wait on AGMARKNET.
     res.setHeader("Cache-Control", "public, s-maxage=900, stale-while-revalidate=3600, max-age=0");
