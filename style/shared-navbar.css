@@ -353,8 +353,7 @@ body header.site-header .lang-toggle-indicator {
 }
 
 body header.site-header .lang-toggle[data-active-lang="hi"] .lang-toggle-indicator {
-  transform: translateX(100%);
-  transform: scale(1.04);
+  transform: translateX(100%) scale(1.04);
 }
 
 body header.site-header .theme-toggle,
