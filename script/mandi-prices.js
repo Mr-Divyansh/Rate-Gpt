@@ -274,6 +274,8 @@ function toggleIndiaBrowse() {
     $("cropSearch").value = "";
     $("sortFilter").value = "date_desc";
     state.sort = "date_desc";
+  } else {
+    history.replaceState(null, "", location.pathname);
   }
   clearResults();
   renderFinder();
@@ -299,7 +301,6 @@ function resetResultState() {
 function clearResults() {
   resetResultState();
   pruneQueuedCommodityImages([]);
-  history.replaceState(null, "", location.pathname);
   updateControls();
   renderResults();
 }

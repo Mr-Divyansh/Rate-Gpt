@@ -265,8 +265,12 @@ async function loadBoard() {
     // The home board displays only the current live response.
     board = { latest, rows, history: null };
     renderBoard();
-  } catch {
-    board = { error: error instanceof Error ? error.message : "Unknown error." };
+  } catch (error) {
+    board = {
+      error: error instanceof Error
+        ? error.message
+        : "Unable to load current mandi prices.",
+    };
     renderBoard();
   }
 }

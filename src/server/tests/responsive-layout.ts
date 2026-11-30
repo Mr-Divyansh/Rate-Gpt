@@ -501,6 +501,13 @@ async function main() {
     /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.page-prices \.finder-panel \.chip:hover[\s\S]*?transform:\s*none !important;/s.test(pricesCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-prices \.finder-panel\s*\{\s*grid-template-columns:\s*1fr;/s.test(pricesCss),
     "mandi finder distinguishes selection steps, pressed states, dark mode, motion preferences and mobile stacking");
+  const clearResultsBody = mandiScript.match(/function clearResults\(\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+  check(mandiScript.includes("saveLocation(entry)") &&
+    mandiScript.includes(": loadLocation()") &&
+    /function chooseState\([\s\S]*?persistLocation\(\);[\s\S]*?clearResults\(\);/.test(mandiScript) &&
+    /function chooseDistrict\([\s\S]*?persistLocation\(\);[\s\S]*?clearResults\(\);/.test(mandiScript) &&
+    !clearResultsBody.includes("history.replaceState"),
+    "state, district and mandi selections persist and result clearing does not erase their restorable URL");
   check(/@media\s*\(max-width:\s*640px\)[\s\S]*?\.page-prices \.toolbar\s*\{\s*grid-template-columns:\s*minmax\(0,1fr\);/s.test(pricesCss),
     "mobile filter toolbar uses a single-column layout");
   check(/@media\s*\(max-width:\s*420px\)[\s\S]*?\.page-home \.hero-actions \.btn\s*\{\s*width:\s*100%;/s.test(homeCss),
