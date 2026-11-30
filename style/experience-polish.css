@@ -169,15 +169,14 @@ html[data-theme="dark"] .page-prices .sync-dot[data-state="stale"] { background:
   background: rgba(255, 255, 255, .075);
   border-color: rgba(226, 240, 226, .2);
 }
-<<<<<<< HEAD
+html[data-theme="dark"] .site-footer {
+  background: #191714 !important;
+}
+
 html[data-theme="dark"] .page-home .site-footer {
   background:
     radial-gradient(ellipse at 10% 0%, rgba(79, 157, 108, .16), transparent 40%),
     linear-gradient(135deg, #17251d 0%, #101a14 100%) !important;
-=======
-html[data-theme="dark"] .site-footer {
-  background: #191714 !important;
->>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 }
 
 /* Smoothly interpolate dashboard surfaces; keep the existing animated theme toggle. */

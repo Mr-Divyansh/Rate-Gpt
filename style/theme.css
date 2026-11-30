@@ -114,10 +114,7 @@ html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] {
   background:transparent; color:var(--forest);
 }
 html[data-theme="dark"] .lang-toggle button { color:var(--ink); }
-<<<<<<< HEAD
-=======
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] { background:var(--forest); color:#21170f; }
->>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 html[data-theme="dark"] .theme-toggle { color:var(--ink); }
 html[data-theme="dark"] .menu-toggle { background:var(--surface); color:var(--ink); border-color:var(--line); }
 html[data-theme="dark"] .site-nav { background:var(--surface); }
@@ -349,13 +346,8 @@ html[data-theme="dark"] .lang-toggle {
   border-color: #3b3730;
 }
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] {
-<<<<<<< HEAD
-  background: transparent;
-  color: #102219;
-=======
   background: #b7d59f;
   color: #21170f;
->>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 }
 html[data-theme="dark"] .nav-backdrop.is-visible {
   background: rgba(0, 0, 0, .72);
