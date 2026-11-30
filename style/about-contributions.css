@@ -227,4 +227,5 @@ html[data-theme="dark"] .contributions-source { color: #9edbb3; }
   .contribution-person,
   .comparison-metric { transition: none; }
   .contributions-refresh.is-loading span:first-child { animation: none; }
+
 }

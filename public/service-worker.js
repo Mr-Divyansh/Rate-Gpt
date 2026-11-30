@@ -1,20 +1,49 @@
-const CACHE_NAME = "rate-gpt-shell-v4";
-const OFFLINE_URL = "/offline.html";
-const PRECACHE_URLS = [
-  OFFLINE_URL,
+const CACHE_NAME = "rate-gpt-shell-v5";
+const REQUIRED_PRECACHE_URLS = [
+  "/offline.html"
+];
+const OPTIONAL_PRECACHE_URLS = [
+  "/offline.css",
   "/manifest.webmanifest",
-  "/style/base.css",
-  "/style/offline.css",
   "/theme-init.js",
   "/Images/Logo.webp"
 ];
+const OFFLINE_URL = REQUIRED_PRECACHE_URLS[0];
+
+async function cacheSuccessfulResponse(request, response) {
+  if (!response.ok) return;
+
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response.clone());
+  } catch (error) {
+    console.warn("Service worker could not cache " + request.url, error);
+  }
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      await cache.addAll(REQUIRED_PRECACHE_URLS);
+    } catch (error) {
+      try {
+        await caches.delete(CACHE_NAME);
+      } catch (cleanupError) {
+        console.error("Service worker could not remove its incomplete cache", cleanupError);
+      }
+      throw error;
+    }
+
+    await Promise.all(OPTIONAL_PRECACHE_URLS.map(async (url) => {
+      try {
+        await cache.add(url);
+      } catch (error) {
+        console.warn("Optional service worker precache failed for " + url, error);
+      }
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -39,14 +68,14 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then(async (response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            const cache = await caches.open(CACHE_NAME);
-            await cache.put(request, copy);
-          }
+          await cacheSuccessfulResponse(request, response);
           return response;
         })
-        .catch(async () => (await caches.match(request)) || (await caches.match(OFFLINE_URL)))
+        .catch(async (error) => {
+          const fallback = (await caches.match(request)) || (await caches.match(OFFLINE_URL));
+          if (fallback) return fallback;
+          throw error;
+        })
     );
     return;
   }
@@ -54,14 +83,12 @@ self.addEventListener("fetch", (event) => {
   if (/\.(?:css|js|mjs|webp|png|jpg|jpeg|svg|woff2?|webmanifest)$/i.test(url.pathname)) {
     const cachedResponse = caches.match(request);
     const networkResponse = fetch(request).then(async (response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(request, copy);
-      }
+      await cacheSuccessfulResponse(request, response);
       return response;
     });
-    event.waitUntil(networkResponse.then(() => undefined).catch(() => undefined));
+    event.waitUntil(networkResponse.then(() => undefined).catch((error) => {
+      console.warn("Service worker could not refresh " + request.url, error);
+    }));
     event.respondWith(cachedResponse.then((cached) => cached || networkResponse));
   }
 });

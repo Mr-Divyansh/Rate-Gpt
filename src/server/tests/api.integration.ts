@@ -1,6 +1,7 @@
 import http from "http";
 import type { AddressInfo } from "net";
 import { createApiApp } from "../../../server.ts";
+import { normalizeAgmarknetStateName } from "../services/agmarknet2Service.js";
 
 const apiKey = "integration-only-upstream-key";
 const sourceRecords = [
@@ -381,10 +382,9 @@ async function main() {
       "state selector contains all 28 States and 8 Union Territories",
     );
 
-    // Exercise every official selector value against the AGMARKNET 2.0 master
-    // directory. The fixture deliberately has market rows for only four states;
-    // other states must return empty location lists rather than borrowed or
-    // fabricated market data.
+    // Exercise every official selector value against the same OGD resource
+    // used by the prices endpoint. Markets must be discovered from actual
+    // observations, not from a separate administrative directory.
     for (const stateName of expectedStatesAndUnionTerritories) {
       const stateResponse = await fetch(
         `${base}/api/v1/meta/filters?state=${encodeURIComponent(stateName)}`,
@@ -392,7 +392,7 @@ async function main() {
       const statePayload = await stateResponse.json();
       const expectedDistricts = [...new Set(
         sourceRecords
-          .filter((record) => record.State === stateName)
+          .filter((record) => record.State === normalizeAgmarknetStateName(stateName))
           .map((record) => record.District),
       )].sort((left, right) => left.localeCompare(right));
       assert(
@@ -415,13 +415,13 @@ async function main() {
     );
     assert(filters.data.coverage.status === "complete" && filters.meta.coverage.pagesScanned === 1, "filter responses expose their actual scanned coverage");
     assert(
-      initialFilterRequest.pathname.endsWith("/daily-price-arrival/filters"),
-      "state and mandi options request the official AGMARKNET 2.0 directory endpoint",
+      initialFilterRequest.pathname.endsWith("/resource/9ef84268-d588-465a-a308-a864a43d0070"),
+      "state and mandi options are discovered from the same OGD resource as prices",
       `actual path: ${initialFilterRequest.pathname}`,
     );
     assert(
-      filters.meta.source === "Government of India AGMARKNET 2.0",
-      "filter metadata identifies the official AGMARKNET 2.0 directory source",
+      filters.meta.source === "Government of India OGD / AGMARKNET",
+      "filter metadata identifies the same source used for live price observations",
       `actual source: ${JSON.stringify(filters.meta.source)}`,
     );
 

@@ -10,7 +10,7 @@
   color: #edf6ef;
 }
 
-html[data-theme] .site-footer {
+html[data-theme="light"] .site-footer {
   border-color: transparent;
   background:
     radial-gradient(ellipse at 86% 0%, rgba(226, 181, 82, .13), transparent 28rem),
@@ -19,6 +19,29 @@ html[data-theme] .site-footer {
   color: #edf6ef;
 }
 
+<<<<<<< HEAD
+=======
+/* Dark mode must override the branded light-theme footer surface. */
+html[data-theme="dark"] .site-footer {
+  background:
+    radial-gradient(ellipse at 82% 8%, rgba(87, 172, 111, .12), transparent 34rem),
+    linear-gradient(128deg, #17231c 0%, #101a14 54%, #0b120e 100%) !important;
+}
+
+.site-footer::before {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  width: auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #55d996 12%, #e5b24c 50%, #55d996 88%, transparent);
+  box-shadow: 0 0 18px rgba(85, 217, 150, .38);
+  content: "";
+}
+
+>>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 .site-footer .footer-landscape {
   position: absolute;
   z-index: 0;
@@ -450,3 +473,4 @@ html[data-theme] .site-footer .footer-help {
 @media (prefers-reduced-motion: reduce) {
   .site-footer :where(a, .footer-link-arrow) { transition: none; }
 }
+

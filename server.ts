@@ -54,7 +54,7 @@ export function createApiApp() {
         defaultSrc: ["'self'"],
         baseUri: ["'self'"],
         objectSrc: ["'none'"],
-        scriptSrc: ["'self'", "https://pagead2.googlesyndication.com"],
+        scriptSrc: ["'self'", "https://pagead2.googlesyndication.com", "https://ep2.adtrafficquality.google"],
         styleSrc: ["'self'", "https://fonts.googleapis.com"],
         styleSrcAttr: ["'unsafe-inline'"],
         fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],

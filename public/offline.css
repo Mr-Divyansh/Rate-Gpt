@@ -64,28 +64,28 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="dark"] body {
-  background: #0b120e;
-  color: #e7f1e9;
+  background: #151411;
+  color: #f2efe9;
 }
 
 html[data-theme="dark"] .offline-shell .eyebrow {
-  color: #a6e2bd;
+  color: #b7d59f;
 }
 
 html[data-theme="dark"] .btn {
-  border-color: #526b5b;
-  background: #142119;
-  color: #a6e2bd;
+  border-color: #3b3730;
+  background: #201e1a;
+  color: #f2efe9;
 }
 
 html[data-theme="dark"] .btn-primary {
-  border-color: #26784d;
-  background: #26784d;
-  color: #f3fff6;
+  border-color: #c76f34;
+  background: #c76f34;
+  color: #fff8f1;
 }
 
 :focus-visible {
-  outline: 3px solid #62c98d;
+  outline: 3px solid #dc8242;
   outline-offset: 3px;
 }
 

@@ -1876,21 +1876,21 @@ html[data-theme="dark"] .page-home .board-meta,
 html[data-theme="dark"] .page-home .board-trend,
 html[data-theme="dark"] .page-home .board-trend p,
 html[data-theme="dark"] .page-home .board-status {
-  color: #e3f0e6;
+  color: var(--ink);
   text-shadow: none;
 }
 html[data-theme="dark"] .page-home .board-chart-mark {
-  border-color: rgba(166,226,189,.25);
-  background: rgba(27,40,33,.7);
-  color: #a6e2bd;
+  border-color: rgba(220,130,66,.25);
+  background: rgba(41,38,32,.7);
+  color: #e5a060;
 }
 html[data-theme="dark"] .page-home .board-row {
-  border-color: rgba(166,226,189,.18);
-  background: rgba(27,40,33,.92);
-  color: #e7f0e9;
+  border-color: rgba(183,213,159,.18);
+  background: rgba(41,38,32,.92);
+  color: var(--ink);
 }
-html[data-theme="dark"] .page-home .board-row .crop-name strong { color: #e7f0e9; }
-html[data-theme="dark"] .page-home .board-row .crop-name small,
+html[data-theme="dark"] .page-home .board-row .crop-name strong { color: var(--ink); }
+html[data-theme="dark"] .page-home .board-row .crop-name small { color: #a5b5aa; }
 html[data-theme="dark"] .page-home .board-modal small { color: #a5b5aa; }
 html[data-theme="dark"] .page-home .board-modal strong { color: #a6e2bd; }
 html[data-theme="dark"] .page-home .board-foot { border-top-color: rgba(166,226,189,.2); }
