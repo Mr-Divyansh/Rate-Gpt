@@ -178,7 +178,6 @@ html[data-theme="dark"] .page-home .site-footer {
     radial-gradient(ellipse at 10% 0%, rgba(79, 157, 108, .16), transparent 40%),
     linear-gradient(135deg, #17251d 0%, #101a14 100%) !important;
 }
-}
 
 /* Smoothly interpolate dashboard surfaces; keep the existing animated theme toggle. */
 @media (prefers-reduced-motion: no-preference) {
