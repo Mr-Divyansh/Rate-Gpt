@@ -359,6 +359,7 @@ html[data-theme="dark"] .page-home .site-footer {
   grid-template-columns: 38px minmax(0, 1fr);
   gap: 8px;
 }
+
 .page-home .board-crop-art {
   width: 38px;
   height: 38px;
