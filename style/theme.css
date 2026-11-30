@@ -105,14 +105,13 @@ html[data-theme="dark"] .site-footer { border-color:var(--line); }
 html[data-theme="dark"] .brand,
 html[data-theme="dark"] .site-nav a,
 html[data-theme="dark"] .footer-nav a,
-html[data-theme="dark"] .footer-helpline,
 html[data-theme="dark"] .footer-source,
 html[data-theme="dark"] .footer-official-link { color:var(--forest); }
 html[data-theme="dark"] .brand-mark img { mix-blend-mode:normal; }
 html[data-theme="dark"] .site-nav a[aria-current="page"],
 html[data-theme="dark"] .site-nav a:hover,
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] {
-  background:var(--soft); color:var(--forest);
+  background:transparent; color:var(--forest);
 }
 html[data-theme="dark"] .lang-toggle button { color:var(--ink); }
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] { background:var(--forest); color:#21170f; }
@@ -596,8 +595,10 @@ html[data-theme="dark"] .weather-error {
   color: #ffc0b7;
 }
 html[data-theme="light"] .site-footer .brand-mark {
-  border-radius: 10px;
-  background: #fff;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 html[data-theme="light"] .site-footer::before {
   display: none;
@@ -1075,9 +1076,6 @@ html[data-theme="dark"] .page-prices .mandi-hero-eyebrow {
 }
 html[data-theme="dark"] .page-prices .mandi-hero-eyebrow-icon {
   color: #8be2a7;
-}
-html[data-theme="dark"] .page-prices .mandi-hero-eyebrow::after {
-  background: rgba(138, 218, 160, .52);
 }
 html[data-theme="dark"] .page-prices .mandi-intro h1 {
   color: var(--mandi-hero-ink);

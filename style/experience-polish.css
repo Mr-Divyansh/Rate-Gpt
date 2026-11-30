@@ -96,14 +96,6 @@ html[data-theme="dark"] .page-prices .sync-dot[data-state="stale"] { background:
   }
 }
 
-/* Animated language selection; the existing animated theme switch remains untouched. */
-body header.site-header .lang-toggle button {
-  transition: background-color .22s ease, color .22s ease, transform .22s var(--rg-ease), box-shadow .22s ease;
-}
-body header.site-header .lang-toggle button[aria-pressed="true"] {
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(23, 77, 56, .12);
-}
 .page-home .hero-kicker-icon,
 .page-home .play-mark,
 .page-weather .weather-location-icon { display: inline-grid; place-items: center; }
@@ -170,7 +162,7 @@ body header.site-header .lang-toggle button[aria-pressed="true"] {
 .site-footer .footer-hours,
 .site-footer .footer-help-text { color: #d4e4d7; }
 .site-footer .footer-bottom {
-  border-top-color: rgba(224, 239, 225, .2);
+  border: 0;
   color: #c5d8c9;
 }
 .site-footer .footer-help {
@@ -179,6 +171,12 @@ body header.site-header .lang-toggle button[aria-pressed="true"] {
 }
 html[data-theme="dark"] .site-footer {
   background: #191714 !important;
+}
+
+html[data-theme="dark"] .page-home .site-footer {
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(79, 157, 108, .16), transparent 40%),
+    linear-gradient(135deg, #17251d 0%, #101a14 100%) !important;
 }
 
 /* Smoothly interpolate dashboard surfaces; keep the existing animated theme toggle. */
@@ -301,8 +299,8 @@ html[data-theme="dark"] .site-footer {
   }
 }
 
-/* Final homepage market-board polish. Keep the live data dense enough to scan,
-   while separating it visually from the surrounding farm photography. */
+/* Final homepage market-board polish. Keep the live data dense and distinct
+   through its surface and shadow without adding an outer border. */
 .page-home .board {
   min-height: 0;
   border: 0 !important;
@@ -364,6 +362,7 @@ html[data-theme="dark"] .site-footer {
   grid-template-columns: 38px minmax(0, 1fr);
   gap: 8px;
 }
+
 .page-home .board-crop-art {
   width: 38px;
   height: 38px;
@@ -380,7 +379,7 @@ html[data-theme="dark"] .site-footer {
   color: #66766c;
   font-size: .65rem;
   line-height: 1.22;
-  -webkit-line-clamp: 1;
+  line-clamp: 1;
 }
 .page-home .board-row .range-track {
   height: 4px;
@@ -431,7 +430,6 @@ html[data-theme="dark"] .site-footer {
 }
 
 html[data-theme="dark"] .page-home .board {
-  border-color: rgba(166, 226, 189, .16) !important;
   background:
     linear-gradient(145deg, #153a29, #0f2c1e 78%) !important;
   box-shadow:

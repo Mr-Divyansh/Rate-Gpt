@@ -1089,6 +1089,10 @@ html.page-home-root {
     padding-block: 26px 8px;
   }
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> 80baf104e784e874178c905ab0baecb9a5558654
   .page-home .hero-copy {
     max-width: 540px;
     gap: 12px;
@@ -1351,6 +1355,7 @@ html.page-home-root {
   background: transparent;
 }
 
+<<<<<<< HEAD
 .page-home .hero::before {
   content: "";
   position: absolute;
@@ -1376,6 +1381,8 @@ html.page-home-root {
     linear-gradient(180deg, transparent 0 53%, rgba(9, 77, 47, .2) 100%);
   pointer-events: none;
 }
+=======
+>>>>>>> 80baf104e784e874178c905ab0baecb9a5558654
 
 .page-home .hero-copy {
   position: relative;
@@ -1610,7 +1617,10 @@ html.page-home-root {
     align-content: center;
     gap: 20px;
   }
+<<<<<<< HEAD
   .page-home .hero::after { clip-path: ellipse(150% 180% at 50% -80%); }
+=======
+>>>>>>> 80baf104e784e874178c905ab0baecb9a5558654
   .page-home .hero-copy { grid-column: 1; grid-row: 1; }
   .page-home .board { grid-column: 2; grid-row: 1; }
   .page-home .hero-farmer {
@@ -1647,6 +1657,7 @@ html.page-home-root {
     align-content: start;
     gap: 21px;
   }
+<<<<<<< HEAD
   .page-home .hero::after { clip-path: ellipse(150% 140% at 50% -40%); }
   .page-home .hero::before {
     inset: 0 calc((100vw - 100%) / -2);
@@ -1655,6 +1666,8 @@ html.page-home-root {
       linear-gradient(0deg, rgba(11, 61, 46, .18), transparent 44%),
       url("/Images/Golden Hour Countryside Farm Panorama.webp") 59% center / cover no-repeat;
   }
+=======
+>>>>>>> 80baf104e784e874178c905ab0baecb9a5558654
   .page-home .hero-copy { max-width: 560px; gap: 13px; }
   .page-home .hero-kicker { min-height: 34px; padding: 7px 11px; font-size: .81rem; }
   .page-home .hero-copy h1 {

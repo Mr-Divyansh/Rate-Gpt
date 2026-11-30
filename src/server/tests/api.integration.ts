@@ -407,6 +407,11 @@ async function main() {
         `district discovery is state-scoped and complete for ${stateName}`,
       );
     }
+    const resourcePath = "/resource/9ef84268-d588-465a-a308-a864a43d0070";
+    const beforeCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(resourcePath)).length;
+    const repeatedFilters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`).then((response) => response.json());
+    const afterCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(resourcePath)).length;
+    assert(repeatedFilters.success && repeatedFilters.meta.filterCacheStatus === "temporary-cache" && afterCacheCheck === beforeCacheCheck, "repeated location filter requests reuse the cached OGD discovery result");
     assert(filters.data.coverage.status === "complete" && filters.meta.coverage.pagesScanned === 1, "filter responses expose their actual scanned coverage");
     assert(
       initialFilterRequest.pathname.endsWith("/resource/9ef84268-d588-465a-a308-a864a43d0070"),

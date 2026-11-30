@@ -94,6 +94,7 @@ async function main() {
     globalNav.includes(`"${page}"`)) &&
     !/decision-tools|farmer-dashboard/.test(globalNav),
     "shared navigation preserves the remaining pages and omits the retired tools");
+<<<<<<< HEAD
   check(/\.page-home \.hero\.wrap\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;[^}]*padding:\s*clamp\(/s.test(homeCss) &&
     homeCss.includes("background: var(--home-cream);") &&
     homeCss.includes('url("/Images/Golden Hour Countryside Farm Panorama.webp")') &&
@@ -103,6 +104,12 @@ async function main() {
     homeCss.includes("clip-path: ellipse(150% 180% at 50% -80%)") &&
     homeCss.includes("clip-path: ellipse(150% 140% at 50% -40%)"),
     "homepage background extends below the hero without clipping the farmer");
+=======
+  check(/\.page-home \.hero\.wrap\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;/s.test(homeCss) &&
+    !/\.page-home \.hero::(?:before|after)\s*\{|\.hero::(?:before|after)\s*\{/s.test(homeCss) &&
+    !/Golden Hour Countryside Farm Panorama\.webp/.test(homeCss),
+    "homepage uses the clean responsive hero without decorative panorama pseudo-elements");
+>>>>>>> 80baf104e784e874178c905ab0baecb9a5558654
   check(home.includes('<header class="site-header"></header>') &&
     home.includes('/style/shared-navbar.css') &&
     home.includes('/script/global-nav.js') &&
@@ -153,10 +160,11 @@ async function main() {
     !globalNav.includes('["footer.tutorial", "/index.html?startWebsiteTutorial=1", "book"]') &&
     globalNav.includes("footer-landscape") &&
     !/type=["']email["']|Subscribe/.test(globalNav) &&
-    /\.site-footer \.footer-helpline\s*\{[^}]*border-radius:[^;]+;[^}]*background:[^;]+;/s.test(footerCss) &&
+    /\.site-footer \.footer-helpline\s*\{[^}]*border:\s*0;[^}]*border-radius:[^;]+;[^}]*background:[^;]+;/s.test(footerCss) &&
+    /\.site-footer \.footer-bottom\s*\{[^}]*border:\s*0;[^}]*border-radius:\s*0;/s.test(footerCss) &&
+    !/footer-links-section \.footer-heading::after/.test(footerCss) &&
     /grid-template-columns:\s*minmax\(0,\s*1\.15fr\)[\s\S]*minmax\(300px,\s*1\.05fr\)/.test(footerCss) &&
     /@media \(max-width: 620px\)[\s\S]*?\.site-footer \.footer-nav\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(footerCss) &&
-    /html\[data-theme\] \.site-footer \.footer-helpline,\s*html\[data-theme\] \.site-footer \.footer-helpline:hover \{[^}]*color:\s*#173c2c;/s.test(footerCss) &&
     !/\.page-home\s+\.site-footer\s*\{[^}]*background:/s.test(footerCss + themeCss) &&
     footerCss.includes("@media (max-width: 900px)") &&
     footerCss.includes("@media (max-width: 620px)"),
@@ -529,6 +537,13 @@ async function main() {
     /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.page-prices \.finder-panel \.chip:hover[\s\S]*?transform:\s*none !important;/s.test(pricesCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-prices \.finder-panel\s*\{\s*grid-template-columns:\s*1fr;/s.test(pricesCss),
     "mandi finder distinguishes selection steps, pressed states, dark mode, motion preferences and mobile stacking");
+  const clearResultsBody = mandiScript.match(/function clearResults\(\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+  check(mandiScript.includes("saveLocation(entry)") &&
+    mandiScript.includes(": loadLocation()") &&
+    /function chooseState\([\s\S]*?persistLocation\(\);[\s\S]*?clearResults\(\);/.test(mandiScript) &&
+    /function chooseDistrict\([\s\S]*?persistLocation\(\);[\s\S]*?clearResults\(\);/.test(mandiScript) &&
+    !clearResultsBody.includes("history.replaceState"),
+    "state, district and mandi selections persist and result clearing does not erase their restorable URL");
   check(/@media\s*\(max-width:\s*640px\)[\s\S]*?\.page-prices \.toolbar\s*\{\s*grid-template-columns:\s*minmax\(0,1fr\);/s.test(pricesCss),
     "mobile filter toolbar uses a single-column layout");
   check(/@media\s*\(max-width:\s*420px\)[\s\S]*?\.page-home \.hero-actions \.btn\s*\{\s*width:\s*100%;/s.test(homeCss),
