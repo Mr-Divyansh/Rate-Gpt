@@ -407,6 +407,12 @@ async function main() {
         `district discovery is state-scoped and complete for ${stateName}`,
       );
     }
+    assert(
+      upstreamRequests.filter((request) =>
+        request.pathname.endsWith("/daily-price-arrival/filters"),
+      ).length === 1,
+      "all location filter requests share one cached AGMARKNET 2.0 catalogue fetch",
+    );
     assert(filters.data.coverage.status === "complete" && filters.meta.coverage.pagesScanned === 1, "filter responses expose their actual scanned coverage");
     assert(
       initialFilterRequest.pathname.endsWith("/resource/9ef84268-d588-465a-a308-a864a43d0070"),

@@ -182,12 +182,20 @@ function languageToggle() {
   const group = document.createElement("div");
   group.className = "lang-toggle"; group.setAttribute("role", "group");
   group.dataset.i18nAttr = "aria-label:lang.label";
+  const indicator = document.createElement("span");
+  indicator.className = "lang-toggle-indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  group.append(indicator);
   for (const [code, label, name] of [["en","EN","English"],["hi","हिं","हिन्दी"]]) {
     const button = document.createElement("button"); button.type = "button"; button.textContent = label;
     button.lang = code; button.setAttribute("aria-label", name); button.dataset.lang = code;
     button.addEventListener("click", () => setLang(code)); group.append(button);
   }
-  const sync = () => group.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === getLang())));
+  const sync = () => {
+    const lang = getLang();
+    group.dataset.activeLang = lang;
+    group.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  };
   sync(); onLangChange(sync); return group;
 }
 function renderHeader(header) {

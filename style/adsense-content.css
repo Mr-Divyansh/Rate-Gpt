@@ -251,15 +251,6 @@
     linear-gradient(135deg, #fcfdf8, #eef5ec);
   box-shadow: 0 18px 44px rgba(20, 66, 43, .08);
 }
-.page-prices .mandi-editorial::before {
-  position: absolute;
-  z-index: -1;
-  inset: 24px auto 24px 0;
-  width: 4px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #8eaa57, #25774d);
-  content: "";
-}
 .page-prices .mandi-editorial .editorial-heading {
   width: 100%;
   max-width: 88ch;
@@ -451,9 +442,6 @@ html[data-theme="dark"] .page-prices .mandi-editorial {
     linear-gradient(135deg, #142219, #101a14);
   box-shadow: 0 18px 44px rgba(0, 0, 0, .22);
 }
-html[data-theme="dark"] .page-prices .mandi-editorial::before {
-  background: linear-gradient(180deg, #a5b86b, #5ca675);
-}
 html[data-theme="dark"] .page-prices .mandi-editorial .editorial-kicker {
   border-color: #365b40;
   background: #1b3021;
@@ -616,16 +604,18 @@ html[data-theme="dark"] .page-prices .mandi-editorial .editorial-source {
 .weather-editorial .editorial-note a {
   grid-area: action;
   justify-self: end;
-  max-width: 230px;
-  padding: 10px 13px;
+  max-width: min(100%, 320px);
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid #c5d8c7;
   border-radius: 12px;
   background: rgba(255, 255, 255, .72);
   color: #20583b;
-  font-size: .9rem;
+  font-size: .82rem;
   font-weight: 750;
-  line-height: 1.4;
+  line-height: 1.35;
   text-align: center;
+  white-space: nowrap;
   text-decoration: none;
   text-underline-offset: 4px;
   transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
@@ -668,6 +658,12 @@ html[data-theme="dark"] .page-prices .mandi-editorial .editorial-source {
   }
   .weather-editorial .editorial-card { padding: 17px; }
   .weather-editorial .editorial-note { padding: 17px; }
+  .weather-editorial .editorial-note a {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 html[data-theme="dark"] .weather-editorial {

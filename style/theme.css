@@ -105,17 +105,19 @@ html[data-theme="dark"] .site-footer { border-color:var(--line); }
 html[data-theme="dark"] .brand,
 html[data-theme="dark"] .site-nav a,
 html[data-theme="dark"] .footer-nav a,
-html[data-theme="dark"] .footer-helpline,
 html[data-theme="dark"] .footer-source,
 html[data-theme="dark"] .footer-official-link { color:var(--forest); }
 html[data-theme="dark"] .brand-mark img { mix-blend-mode:normal; }
 html[data-theme="dark"] .site-nav a[aria-current="page"],
 html[data-theme="dark"] .site-nav a:hover,
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] {
-  background:var(--soft); color:var(--forest);
+  background:transparent; color:var(--forest);
 }
 html[data-theme="dark"] .lang-toggle button { color:var(--ink); }
+<<<<<<< HEAD
+=======
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] { background:var(--forest); color:#21170f; }
+>>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 html[data-theme="dark"] .theme-toggle { color:var(--ink); }
 html[data-theme="dark"] .menu-toggle { background:var(--surface); color:var(--ink); border-color:var(--line); }
 html[data-theme="dark"] .site-nav { background:var(--surface); }
@@ -170,11 +172,6 @@ html[data-theme="dark"] .recent-label { color:var(--ink); }
 html[data-theme="dark"] .page-home {
   background:#111a16;
   background-image:radial-gradient(ellipse at 78% 12%,rgba(35,91,61,.28),transparent 40%);
-}
-html[data-theme="dark"] .page-home .hero::before {
-  background:linear-gradient(0deg,rgba(17,26,22,.18),rgba(17,26,22,.9)),
-    url("../Images/Golden Hour Countryside Farm Panorama.webp") center bottom / cover no-repeat;
-  opacity:.3;
 }
 html[data-theme="dark"] .page-home .hero-copy h1,
 html[data-theme="dark"] .page-home .hero-copy h1::first-line { color:#e9f4ec; }
@@ -249,12 +246,6 @@ html[data-theme="dark"] .page-home {
   background-image:
     radial-gradient(ellipse at 82% 10%, rgba(35, 105, 68, .2), transparent 42%),
     linear-gradient(135deg, #151411 0%, #101c15 58%, #0c1711 100%);
-}
-html[data-theme="dark"] .page-home .hero::before {
-  background:
-    linear-gradient(180deg, rgba(8, 15, 11, .38) 0%, rgba(8, 15, 11, .88) 100%),
-    url("../Images/Golden Hour Countryside Farm Panorama.webp") center bottom / cover no-repeat;
-  opacity: .48;
 }
 html[data-theme="dark"] .page-home .hero-copy h1,
 html[data-theme="dark"] .page-home .hero-copy h1::first-line {
@@ -358,8 +349,13 @@ html[data-theme="dark"] .lang-toggle {
   border-color: #3b3730;
 }
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] {
+<<<<<<< HEAD
+  background: transparent;
+  color: #102219;
+=======
   background: #b7d59f;
   color: #21170f;
+>>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 }
 html[data-theme="dark"] .nav-backdrop.is-visible {
   background: rgba(0, 0, 0, .72);
@@ -394,7 +390,6 @@ html[data-theme="dark"] .site-footer .footer-bottom {
 @media (prefers-reduced-motion: no-preference) {
   html[data-theme] body,
   html[data-theme] .page-home,
-  html[data-theme] .hero::before,
   html[data-theme] .board-row,
   html[data-theme] .site-header,
   html[data-theme] .site-footer,
@@ -609,8 +604,10 @@ html[data-theme="dark"] .weather-error {
   color: #ffc0b7;
 }
 html[data-theme="light"] .site-footer .brand-mark {
-  border-radius: 10px;
-  background: #fff;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 html[data-theme="light"] .site-footer::before {
   display: none;
@@ -1088,9 +1085,6 @@ html[data-theme="dark"] .page-prices .mandi-hero-eyebrow {
 }
 html[data-theme="dark"] .page-prices .mandi-hero-eyebrow-icon {
   color: #8be2a7;
-}
-html[data-theme="dark"] .page-prices .mandi-hero-eyebrow::after {
-  background: rgba(138, 218, 160, .52);
 }
 html[data-theme="dark"] .page-prices .mandi-intro h1 {
   color: var(--mandi-hero-ink);
