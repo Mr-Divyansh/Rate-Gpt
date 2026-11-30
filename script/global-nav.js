@@ -483,8 +483,8 @@ hydrateIcons();
 // assets and never intercepts /api responses or user data.
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/service-worker.js").catch(() => {
-      // The website remains fully usable when service workers are unavailable.
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.error("Service worker registration failed", error);
     });
   }, { once: true });
 }

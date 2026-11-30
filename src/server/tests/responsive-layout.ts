@@ -218,10 +218,18 @@ async function main() {
     "Mandi hero matches the requested design while preserving selectors below it and stacking its photo responsively");
   check(/@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-intro\s*\{[^}]*padding:\s*32px 16px 72px;[\s\S]*?\.page-prices \.mandi-hero-highlights li\s*\{[^}]*font-size:\s*\.72rem;[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*height:\s*clamp\(188px, 44vw, 232px\);/s.test(pricesCss),
     "Mandi hero keeps the mobile header compact while enlarging benefit labels and its photo");
-  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v4"') &&
-    serviceWorker.includes('"/theme-init.js"') &&
+  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v5"') &&
+    serviceWorker.includes('const REQUIRED_PRECACHE_URLS = [') &&
+    serviceWorker.includes('const OPTIONAL_PRECACHE_URLS = [') &&
+    serviceWorker.includes('await cache.addAll(REQUIRED_PRECACHE_URLS)') &&
+    serviceWorker.includes('await cache.add(url)') &&
+    !serviceWorker.includes('"/style/base.css"') &&
+    !serviceWorker.includes('"/style/offline.css"') &&
     serviceWorker.includes('if (url.pathname.startsWith("/api/")) return;'),
-    "service worker refreshes the shell cache while continuing to bypass live APIs");
+    "service worker uses deployed shell assets, tolerates optional precache failures and bypasses live APIs");
+  check(globalNav.includes('navigator.serviceWorker.register("/service-worker.js").catch((error) => {') &&
+    globalNav.includes('console.error("Service worker registration failed", error);'),
+    "service-worker registration failures remain visible to developers");
 
   check(/<meta\s+name="viewport"\s+content="width=device-width,\s*initial-scale=1(?:\.0)?"/i.test(weather),
     "weather.html: responsive viewport metadata");

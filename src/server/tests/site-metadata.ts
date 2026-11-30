@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 
 const pages = [
   ["index.html", "https://rate-gpt.vercel.app/"],
@@ -23,6 +24,82 @@ function check(condition: boolean, label: string) {
     console.error(`  FAIL ${label}`);
     failed += 1;
   }
+}
+
+async function simulateServiceWorkerInstall(
+  source: string,
+  options: { failRequired?: boolean; failOptionalUrl?: string } = {},
+) {
+  const listeners = new Map<string, (...args: unknown[]) => void>();
+  const requiredUrls: string[] = [];
+  const addedOptionalUrls: string[] = [];
+  const warnings: string[] = [];
+  const errors: string[] = [];
+  let skippedWaiting = false;
+  let deletedCache = false;
+
+  const cache = {
+    addAll: async (urls: string[]) => {
+      requiredUrls.push(...urls);
+      if (options.failRequired) throw new Error("required precache failed");
+    },
+    add: async (url: string) => {
+      if (url === options.failOptionalUrl) throw new Error("optional precache failed");
+      addedOptionalUrls.push(url);
+    },
+  };
+  runInNewContext(source, {
+    self: {
+      addEventListener: (type: string, listener: (...args: unknown[]) => void) => listeners.set(type, listener),
+      skipWaiting: async () => { skippedWaiting = true; },
+    },
+    caches: {
+      open: async () => cache,
+      delete: async () => { deletedCache = true; return true; },
+    },
+    console: {
+      warn: (message: unknown, ...details: unknown[]) => warnings.push([message, ...details].map(String).join(" ")),
+      error: (message: unknown, ...details: unknown[]) => errors.push([message, ...details].map(String).join(" ")),
+    },
+  });
+
+  const installListener = listeners.get("install");
+  if (!installListener) throw new Error("Service worker did not register its install handler");
+  let installPromise: Promise<unknown> | undefined;
+  installListener({ waitUntil: (promise: Promise<unknown>) => { installPromise = promise; } });
+  if (!installPromise) throw new Error("Service worker install handler did not wait for installation");
+
+  let failure: unknown;
+  try {
+    await installPromise;
+  } catch (error) {
+    failure = error;
+  }
+  return { requiredUrls, addedOptionalUrls, warnings, errors, skippedWaiting, deletedCache, failure };
+}
+
+async function simulateServiceWorkerActivation(source: string) {
+  const listeners = new Map<string, (...args: unknown[]) => void>();
+  const deletedCaches: string[] = [];
+  let claimedClients = false;
+  runInNewContext(source, {
+    self: {
+      addEventListener: (type: string, listener: (...args: unknown[]) => void) => listeners.set(type, listener),
+      clients: { claim: async () => { claimedClients = true; } },
+    },
+    caches: {
+      keys: async () => ["rate-gpt-shell-v4", "rate-gpt-shell-v5", "unrelated-cache"],
+      delete: async (key: string) => { deletedCaches.push(key); return true; },
+    },
+  });
+
+  const activateListener = listeners.get("activate");
+  if (!activateListener) throw new Error("Service worker did not register its activate handler");
+  let activationPromise: Promise<unknown> | undefined;
+  activateListener({ waitUntil: (promise: Promise<unknown>) => { activationPromise = promise; } });
+  if (!activationPromise) throw new Error("Service worker activate handler did not wait for activation");
+  await activationPromise;
+  return { deletedCaches, claimedClients };
 }
 
 async function main() {
@@ -88,6 +165,54 @@ async function main() {
     siteCsp.includes("frame-ancestors 'none'") &&
     siteCsp.includes("default-src 'self'"),
     "CSP explicitly permits the trusted YouTube embed while keeping the site frame-protected");
+  const sourcesFor = (name: string) => siteCsp.split(";")
+    .map((directive) => directive.trim().split(/\s+/))
+    .find(([directive]) => directive === name)?.slice(1) ?? [];
+  const frameSources = sourcesFor("frame-src");
+  check([
+    "https://www.youtube-nocookie.com",
+    "https://www.youtube.com",
+    "https://googleads.g.doubleclick.net",
+    "https://ep2.adtrafficquality.google",
+    "https://www.google.com",
+  ].every((source) => frameSources.includes(source)) &&
+    !frameSources.includes("*") &&
+    !frameSources.some((source) => source.startsWith("https://*")),
+    "CSP allows only the observed YouTube and exact Google Ads frame origins");
+  check(sourcesFor("connect-src").includes("https://pagead2.googlesyndication.com"),
+    "CSP permits the observed AdSense ping without broadening other connection sources");
+  check(sourcesFor("img-src").includes("https://ep1.adtrafficquality.google"),
+    "CSP permits the observed Google Ads traffic-quality image from its exact origin");
+
+  const serviceWorker = await readFile("public/service-worker.js", "utf8");
+  const precacheLists = [...serviceWorker.matchAll(
+    /const (?:REQUIRED|OPTIONAL)_PRECACHE_URLS = \[([\s\S]*?)\];/g,
+  )];
+  const precacheUrls = precacheLists.flatMap(([, entries]) =>
+    [...entries.matchAll(/["'](\/[^"']+)["']/g)].map(([, url]) => url),
+  );
+  check(precacheUrls.length === 5 &&
+    ["/offline.html", "/offline.css", "/manifest.webmanifest", "/theme-init.js", "/Images/Logo.webp"]
+      .every((url) => precacheUrls.includes(url)) &&
+    precacheUrls.every((url) => existsSync(resolve("public", ...url.slice(1).split("/")))),
+    "every service-worker precache URL maps to a file Vercel publishes at that root path");
+
+  const optionalFailure = await simulateServiceWorkerInstall(serviceWorker, {
+    failOptionalUrl: "/manifest.webmanifest",
+  });
+  check(!optionalFailure.failure &&
+    optionalFailure.requiredUrls.includes("/offline.html") &&
+    optionalFailure.skippedWaiting &&
+    optionalFailure.warnings.some((warning) => warning.includes("/manifest.webmanifest")),
+    "an optional precache failure is reported without blocking service-worker installation");
+  const requiredFailure = await simulateServiceWorkerInstall(serviceWorker, { failRequired: true });
+  check(Boolean(requiredFailure.failure) && requiredFailure.deletedCache && !requiredFailure.skippedWaiting,
+    "a required offline-shell failure rejects installation and removes its incomplete cache");
+  const activation = await simulateServiceWorkerActivation(serviceWorker);
+  check(activation.deletedCaches.length === 1 &&
+    activation.deletedCaches[0] === "rate-gpt-shell-v4" &&
+    activation.claimedClients,
+    "activation deletes the previous Rate-GPT shell cache and claims clients without touching unrelated caches");
 
   const sitemap = await readFile("sitemap.xml", "utf8");
   const robots = await readFile("robots.txt", "utf8");
