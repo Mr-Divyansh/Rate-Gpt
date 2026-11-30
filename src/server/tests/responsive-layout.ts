@@ -94,7 +94,6 @@ async function main() {
     globalNav.includes(`"${page}"`)) &&
     !/decision-tools|farmer-dashboard/.test(globalNav),
     "shared navigation preserves the remaining pages and omits the retired tools");
-<<<<<<< HEAD
   check(/\.page-home \.hero\.wrap\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;[^}]*padding:\s*clamp\(/s.test(homeCss) &&
     homeCss.includes("background: var(--home-cream);") &&
     homeCss.includes('url("/Images/Golden Hour Countryside Farm Panorama.webp")') &&
@@ -104,12 +103,6 @@ async function main() {
     homeCss.includes("clip-path: ellipse(150% 180% at 50% -80%)") &&
     homeCss.includes("clip-path: ellipse(150% 140% at 50% -40%)"),
     "homepage background extends below the hero without clipping the farmer");
-=======
-  check(/\.page-home \.hero\.wrap\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;/s.test(homeCss) &&
-    !/\.page-home \.hero::(?:before|after)\s*\{|\.hero::(?:before|after)\s*\{/s.test(homeCss) &&
-    !/Golden Hour Countryside Farm Panorama\.webp/.test(homeCss),
-    "homepage uses the clean responsive hero without decorative panorama pseudo-elements");
->>>>>>> 80baf104e784e874178c905ab0baecb9a5558654
   check(home.includes('<header class="site-header"></header>') &&
     home.includes('/style/shared-navbar.css') &&
     home.includes('/script/global-nav.js') &&
