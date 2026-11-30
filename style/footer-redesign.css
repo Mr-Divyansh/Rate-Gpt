@@ -19,8 +19,6 @@ html[data-theme="light"] .site-footer {
   color: #edf6ef;
 }
 
-<<<<<<< HEAD
-=======
 /* Dark mode must override the branded light-theme footer surface. */
 html[data-theme="dark"] .site-footer {
   background:
@@ -41,7 +39,6 @@ html[data-theme="dark"] .site-footer {
   content: "";
 }
 
->>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 .site-footer .footer-landscape {
   position: absolute;
   z-index: 0;

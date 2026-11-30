@@ -942,11 +942,7 @@ html[data-theme="dark"] .site-footer .footer-help .footer-heading { color: var(-
 html[data-theme="dark"] .site-footer .footer-help-text { color: var(--muted); }
 html[data-theme="dark"] .site-footer .footer-helpline { color: #e7f4ea; }
 html[data-theme="dark"] .site-footer .footer-bottom {
-<<<<<<< HEAD
   border: 0;
-=======
-  border-color: var(--line);
->>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
   color: var(--muted);
 }
 
@@ -1014,13 +1010,8 @@ html[data-theme="dark"] .lang-toggle {
 }
 
 html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] {
-<<<<<<< HEAD
-  background: transparent;
-  color: #102219;
-=======
   background: var(--forest);
   color: #21170f;
->>>>>>> 776c1d5ae1df245b3760e90735fa0f7019830351
 }
 
 html[data-theme="dark"] .site-nav { background: #201e1a; }
