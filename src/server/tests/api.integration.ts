@@ -1,6 +1,7 @@
 import http from "http";
 import type { AddressInfo } from "net";
 import { createApiApp } from "../../../server.ts";
+import { normalizeAgmarknetStateName } from "../services/agmarknet2Service.js";
 
 const apiKey = "integration-only-upstream-key";
 const sourceRecords = [
@@ -391,7 +392,7 @@ async function main() {
       const statePayload = await stateResponse.json();
       const expectedDistricts = [...new Set(
         sourceRecords
-          .filter((record) => record.State === stateName)
+          .filter((record) => record.State === normalizeAgmarknetStateName(stateName))
           .map((record) => record.District),
       )].sort((left, right) => left.localeCompare(right));
       assert(
