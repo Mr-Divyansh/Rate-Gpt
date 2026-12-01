@@ -597,6 +597,15 @@ async function main() {
     weatherScript.includes('onLangChange(() =>'),
     "forecast labels and data refresh when the language changes");
 
+  const presentationCss = await readFile("style/presentation-refinement.css", "utf8");
+  check(/\.page-home \.board-row\s*\{[^}]*background:\s*#f7fbf7\s*!important;[^}]*color:\s*#173a2b\s*!important;/s.test(presentationCss) &&
+    /\.page-home \.board-row \.crop-name small\s*\{[^}]*color:\s*#465b4e\s*!important;/s.test(presentationCss) &&
+    /\.page-home \.board-row \.board-modal strong\s*\{[^}]*color:\s*#075b39\s*!important;/s.test(presentationCss),
+    "homepage live-price text maintains high contrast on the dark preview panel");
+  check(/\.page-home \.hero-copy \.lede\s*\{[^}]*color:\s*#344b3e;/s.test(presentationCss) &&
+    /\.page-home \.board-meta\s*\{[^}]*color:\s*#e5f1e8\s*!important;/s.test(presentationCss),
+    "homepage supporting text and live-preview metadata use readable contrast");
+
   check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
     !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),
     "homepage live mandi preview starts without an avoidable idle delay");
