@@ -177,11 +177,12 @@ async function main() {
     "theme toggle initializes its icon and accessible state and cannot collapse");
   check([home, prices, weather, contact, privacy, terms, about, notFound].every(html =>
       html.includes('/theme-init.js')) &&
-    themeInit.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&
-    globalNav.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&
-    globalNav.includes('systemTheme.addEventListener?.("change", followSystemTheme)') &&
-    globalNav.includes('localStorage.getItem(THEME_KEY) === null'),
-    "all pages initialize saved or system theme before paint and follow later system changes");
+    themeInit.includes('saved === "dark" || saved === "light"') &&
+    themeInit.includes(': "light";') &&
+    !themeInit.includes('prefers-color-scheme') &&
+    globalNav.includes('applyTheme("light", false);') &&
+    !globalNav.includes('followSystemTheme'),
+    "all pages initialize the saved theme before paint and default to light mode without following the system theme");
   check(contact.includes('name="access_key" value=""') &&
     !contact.includes("%VITE_WEB3FORMS_ACCESS_KEY%") &&
     /<title>Contact Rate-GPT<\/title>/.test(contact),
