@@ -538,8 +538,7 @@ async function main() {
     /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.page-prices \.finder-panel \.chip:hover[\s\S]*?transform:\s*none !important;/s.test(pricesCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-prices \.finder-panel\s*\{\s*grid-template-columns:\s*1fr;/s.test(pricesCss),
     "mandi finder distinguishes selection steps, pressed states, dark mode, motion preferences and mobile stacking");
-  const clearResultsBody = mandiScript.match(/function clearResults\(\)\s*\{([\s\S]*?)
-\}/)?.[1] ?? "";
+  const clearResultsBody = mandiScript.match(/function clearResults\(\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
   check(mandiScript.includes("saveLocation(entry)") &&
     mandiScript.includes(": loadLocation()") &&
     /function chooseState\([\s\S]*?persistLocation\(\);[\s\S]*?clearResults\(\);/.test(mandiScript) &&
