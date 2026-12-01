@@ -1,7 +1,7 @@
 /* Full-page guided spotlight for the Mandi Prices navigation item. */
 .page-home .mandi-nav-guide {
   position: fixed;
-  z-index: 110;
+  z-index: 1200;
   inset: 0;
   pointer-events: none;
 }
@@ -36,7 +36,7 @@
 
 .page-home .mandi-nav-guide__copy {
   position: fixed;
-  z-index: 82;
+  z-index: 1202;
   display: grid;
   gap: 8px;
   width: min(370px, calc(100vw - 32px));
@@ -103,7 +103,7 @@
 }
 .page-home .mandi-nav-guide__farmer {
   position: fixed;
-  z-index: 83;
+  z-index: 1203;
   display: block;
   width: 250px;
   height: 270px;
