@@ -597,7 +597,6 @@ async function main() {
     weatherScript.includes('onLangChange(() =>'),
     "forecast labels and data refresh when the language changes");
 
-  const homePreviewScript = await readFile("script/home-market-preview.js", "utf8");
   check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
     !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),
     "homepage live mandi preview starts without an avoidable idle delay");
