@@ -14,7 +14,8 @@ function check(condition: boolean, label: string) {
 }
 
 async function main() {
-  console.log("\nRate-GPT responsive layout regression checks");
+  console.log("
+Rate-GPT responsive layout regression checks");
 
   const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, homeEditorialCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit] = await Promise.all([
     readFile("index.html", "utf8"),
@@ -292,7 +293,11 @@ async function main() {
     mandiNavGuideScript.includes('action.href = "mandi-prices.html"') &&
     mandiNavGuideScript.includes("--spot-x") &&
     mandiNavGuideScript.includes("Click the highlighted Mandi prices tab") &&
-    mandiNavGuideScript.includes("onLangChange(syncLanguage)") &&\n    mandiNavGuideScript.includes("document.documentElement.append(guide)") &&\n    mandiNavGuideCss.includes("z-index: 1200;") &&\n    mandiNavGuideCss.includes("z-index: 1202;") &&\n    mandiNavGuideCss.includes("z-index: 1203;") &&
+    mandiNavGuideScript.includes("onLangChange(syncLanguage)") &&
+    mandiNavGuideScript.includes("document.documentElement.append(guide)") &&
+    mandiNavGuideCss.includes("z-index: 1200;") &&
+    mandiNavGuideCss.includes("z-index: 1202;") &&
+    mandiNavGuideCss.includes("z-index: 1203;") &&
     mandiNavGuideCss.includes("rgba(9, 22, 15, .68)") &&
     mandiNavGuideCss.includes("ellipse 86px 37px") &&
     !mandiNavGuideScript.includes("mandi-nav-guide__close") &&
@@ -408,7 +413,9 @@ async function main() {
     home.includes('data-src="https://www.youtube-nocookie.com/embed/AsImBHSFDtI?rel=0"') &&
     !home.includes('        src="https://www.youtube-nocookie.com/embed/AsImBHSFDtI?rel=0"') &&
     home.includes('title="Rate-GPT video demo"') &&
-    home.includes('data-src="https://www.youtube-nocookie.com/embed/w3tyUag43W8?rel=0"') &&\n    !home.includes("embed/AsImBHSFDtI") &&\n    home.includes('allowfullscreen') &&
+    home.includes('data-src="https://www.youtube-nocookie.com/embed/w3tyUag43W8?rel=0"') &&
+    !home.includes("embed/AsImBHSFDtI") &&
+    home.includes('allowfullscreen') &&
     home.includes('loading="lazy"') &&
     !home.includes("demo-video-placeholder"),
     "homepage demo dialog embeds the supplied YouTube walkthrough with accessible, lazy-loaded playback");
@@ -532,7 +539,8 @@ async function main() {
     /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.page-prices \.finder-panel \.chip:hover[\s\S]*?transform:\s*none !important;/s.test(pricesCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-prices \.finder-panel\s*\{\s*grid-template-columns:\s*1fr;/s.test(pricesCss),
     "mandi finder distinguishes selection steps, pressed states, dark mode, motion preferences and mobile stacking");
-  const clearResultsBody = mandiScript.match(/function clearResults\(\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+  const clearResultsBody = mandiScript.match(/function clearResults\(\)\s*\{([\s\S]*?)
+\}/)?.[1] ?? "";
   check(mandiScript.includes("saveLocation(entry)") &&
     mandiScript.includes(": loadLocation()") &&
     /function chooseState\([\s\S]*?persistLocation\(\);[\s\S]*?clearResults\(\);/.test(mandiScript) &&
@@ -626,7 +634,8 @@ async function main() {
     !home.includes("The video walkthrough will be available here soon."),
     "homepage demo dialog avoids presenting a stale upcoming-video message");
 
-  console.log(`\nResponsive layout checks: ${passed} passed, ${failed} failed`);
+  console.log(`
+Responsive layout checks: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;
 }
 
