@@ -142,20 +142,11 @@ try {
   if (savedTheme === "dark" || savedTheme === "light") {
     applyTheme(savedTheme, false);
   } else {
-    applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", false);
+    applyTheme("light", false);
   }
 } catch {
-  applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", false);
+  applyTheme("light", false);
 }
-const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-const followSystemTheme = (event) => {
-  try {
-    if (localStorage.getItem(THEME_KEY) === null) applyTheme(event.matches ? "dark" : "light", false);
-  } catch {
-    applyTheme(event.matches ? "dark" : "light", false);
-  }
-};
-systemTheme.addEventListener?.("change", followSystemTheme);
 function navLink([key, href]) {
   const a = document.createElement("a");
   a.href = href;
