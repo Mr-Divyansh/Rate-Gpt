@@ -5,7 +5,7 @@ Base path: `/api/v1`. All successful responses use `{ success: true, data, meta?
 ## Endpoints
 
 - `GET /health` — minimal process availability check.
-- `GET /meta/filters?state=&district=&market=` — state/UT selector names and source-observed districts, markets, and commodities. Dependent options are paged until the upstream total is reached or the application's documented offset boundary is reached. `data.coverage` and `meta.coverage` distinguish complete from partial discovery; `maxOffset` reports the application boundary.
+- `GET /meta/filters?state=&district=&market=` — canonical state/UT names and registered districts/markets from the Government of India AGMARKNET 2.0 administrative directory. These options are independent of whether a market has published a price row today. `data.coverage` and `meta.coverage` describe directory coverage; `maxOffset` reports the application boundary.
 - `GET /prices?state=&district=&market=&commodity=&date=&search=&limit=&offset=&sort=` — latest government-reported normalized records. `limit` is 1–100; `offset` is 0–1,000,000. Missing prices are `null`, never zero. `date` is an exact arrival date and future dates are rejected.
 - `GET /commodities/search?q=&limit=` — source-derived commodity names from an on-demand upstream response. A suggestion is not emitted merely because it exists in a local catalogue.
 - `GET /prices/compare?commodity=&date=` — a bounded live observation page for a required commodity and arrival date. It does not calculate price differences; consumers should compare only matching varieties and source units. `meta.comparisonMayBePartial` indicates upstream records remain.
