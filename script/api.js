@@ -83,6 +83,9 @@ export async function requestJson(path, options = {}) {
 
 export async function fetchFilters({ state = "", district = "" } = {}) {
   const query = new URLSearchParams();
+  // Bypass any edge-cached responses produced when selectors were derived
+  // from OGD price rows instead of the AGMARKNET administrative directory.
+  query.set("directoryVersion", "2");
   if (state) query.set("state", state);
   if (district) query.set("district", district);
   const cacheKey = query.toString() || "all";
