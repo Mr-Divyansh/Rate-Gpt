@@ -292,7 +292,7 @@ async function main() {
     mandiNavGuideScript.includes('action.href = "mandi-prices.html"') &&
     mandiNavGuideScript.includes("--spot-x") &&
     mandiNavGuideScript.includes("Click the highlighted Mandi prices tab") &&
-    mandiNavGuideScript.includes("onLangChange(syncLanguage)") &&
+    mandiNavGuideScript.includes("onLangChange(syncLanguage)") &&\n    mandiNavGuideScript.includes("document.documentElement.append(guide)") &&\n    mandiNavGuideCss.includes("z-index: 1200;") &&\n    mandiNavGuideCss.includes("z-index: 1202;") &&\n    mandiNavGuideCss.includes("z-index: 1203;") &&
     mandiNavGuideCss.includes("rgba(9, 22, 15, .68)") &&
     mandiNavGuideCss.includes("ellipse 86px 37px") &&
     !mandiNavGuideScript.includes("mandi-nav-guide__close") &&
@@ -408,7 +408,7 @@ async function main() {
     home.includes('data-src="https://www.youtube-nocookie.com/embed/AsImBHSFDtI?rel=0"') &&
     !home.includes('        src="https://www.youtube-nocookie.com/embed/AsImBHSFDtI?rel=0"') &&
     home.includes('title="Rate-GPT video demo"') &&
-    home.includes('allowfullscreen') &&
+    home.includes('data-src="https://www.youtube-nocookie.com/embed/w3tyUag43W8?rel=0"') &&\n    !home.includes("embed/AsImBHSFDtI") &&\n    home.includes('allowfullscreen') &&
     home.includes('loading="lazy"') &&
     !home.includes("demo-video-placeholder"),
     "homepage demo dialog embeds the supplied YouTube walkthrough with accessible, lazy-loaded playback");
