@@ -598,6 +598,16 @@ async function main() {
     "forecast labels and data refresh when the language changes");
 
   const presentationCss = await readFile("style/presentation-refinement.css", "utf8");
+  check(/\.page-home \.hero-farmer\s*\{[^}]*z-index:\s*1;/s.test(presentationCss) &&
+    /\.page-home \.board\s*\{[^}]*z-index:\s*4;/s.test(presentationCss),
+    "homepage farmer artwork stays behind live-price content and never obscures it");
+  check(/\.page-home \.home-editorial \.editorial-card::before\s*\{[^}]*counter\(rg-guide-card\)/s.test(presentationCss) &&
+    /\.page-home \.home-editorial \.editorial-card p\s*\{[^}]*line-height:\s*1\.68;/s.test(presentationCss),
+    "homepage education cards gain a clear visual sequence and readable supporting copy");
+  check(/\.page-home \.board-row \.crop-name strong\s*\{[^}]*text-overflow:\s*ellipsis;/s.test(presentationCss) &&
+    /@media \(max-width: 420px\)[\s\S]*?\.page-home \.board-row \.range\s*\{\s*display:\s*none;/s.test(presentationCss),
+    "homepage live-price rows remain scannable on narrow screens without text collisions");
+
   check(/\.page-home \.board-row\s*\{[^}]*background:\s*#f7fbf7\s*!important;[^}]*color:\s*#173a2b\s*!important;/s.test(presentationCss) &&
     /\.page-home \.board-row \.crop-name small\s*\{[^}]*color:\s*#465b4e\s*!important;/s.test(presentationCss) &&
     /\.page-home \.board-row \.board-modal strong\s*\{[^}]*color:\s*#075b39\s*!important;/s.test(presentationCss),
