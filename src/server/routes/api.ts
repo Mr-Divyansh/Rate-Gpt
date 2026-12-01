@@ -8,12 +8,12 @@
 import { Router, Request, Response } from "express";
 import { z } from "zod";
 import {
-  fetchLiveFilters,
   fetchLivePrices,
   GovernmentApiError,
   searchLiveCommodities,
 } from "../services/mandiDataService.js";
 import {
+  fetchAgmarknet2Filters,
   normalizeAgmarknetStateName,
   searchAgmarknet2Commodities,
 } from "../services/agmarknet2Service.js";
@@ -110,24 +110,19 @@ router.get("/meta/filters", async (req: Request, res: Response) => {
   }
 
   try {
-    // The prices endpoint reads observations from the OGD resource, not the
-    // AGMARKNET 2.0 monthly report. Build the mandi selector from that same
-    // OGD resource so the UI never offers directory-only markets that cannot
-    // be queried by the price endpoint. Normalize legacy state names (e.g.
-    // Kerala -> Keralam) exactly as the live prices route does.
-    const filterOptions = {
-      ...parsed.data,
-      state: parsed.data.state
-        ? normalizeAgmarknetStateName(parsed.data.state)
-        : undefined,
-    };
-    const data = await fetchLiveFilters(filterOptions);
-    // This endpoint contains only the public administrative directory (not prices or user data).
-    // Let Vercel edge cache it so cold starts do not repeatedly wait on AGMARKNET.
+    // Location selectors must come from the official AGMARKNET administrative
+    // directory, not from today's OGD price rows. A registered mandi can have
+    // no price observation on a given day; the prices endpoint remains the
+    // independent source of truth for whether a price is currently published.
+    // Keep canonical UI state names here (including combined UT names); only
+    // the OGD prices route normalizes legacy source spellings.
+    const data = await fetchAgmarknet2Filters(parsed.data);
+    // This response contains public administrative directory metadata only.
+    // Cache briefly at the edge; the service also maintains a bounded in-process cache.
     res.setHeader("Cache-Control", "public, s-maxage=900, stale-while-revalidate=3600, max-age=0");
     const source = "source" in data && typeof data.source === "string"
       ? data.source
-      : "Government of India OGD / AGMARKNET";
+      : "Government of India AGMARKNET 2.0";
     return sendSuccess(
       res,
       data,
