@@ -154,7 +154,8 @@ let nextDistrictId = 100;
 let nextMarketId = 1_000;
 let nextCommodityId = 1;
 for (const record of sourceRecords as any[]) {
-  const state_id = stateIds.get(record.State);
+  const canonicalState = record.State === "NCT of Delhi" ? "Delhi" : record.State;
+  const state_id = stateIds.get(canonicalState);
   if (!state_id) continue;
   const districtKey = `${record.State}| ${record.District}`;
   if (!districtDirectory.has(districtKey)) {
