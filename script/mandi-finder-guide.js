@@ -166,7 +166,7 @@ function startFinderTour() {
 
   function updateActionState() {
     if (step === 1) {
-      action.disabled = !stateSelect.value || districtSelect.disabled;
+      action.disabled = !stateSelect.value;
     } else if (step === 2) {
       const help = document.getElementById("mandiHelp")?.textContent || "";
       const loading = /loading|लोड/i.test(help);
