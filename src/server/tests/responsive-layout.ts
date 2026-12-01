@@ -14,8 +14,7 @@ function check(condition: boolean, label: string) {
 }
 
 async function main() {
-  console.log("
-Rate-GPT responsive layout regression checks");
+  console.log("\nRate-GPT responsive layout regression checks");
 
   const [home, prices, weather, contact, privacy, terms, about, baseCss, pricesCss, homeCss, homeEditorialCss, weatherCss, globalNavCss, sharedNavbarCss, themeCss, globalNav, mandiScript, weatherScript, onboardingScript, onboardingCss, mandiNavGuideScript, finderTourScript, finderTourCss, mandiNavGuideCss, homePreviewScript, i18n, serviceWorker, themeInit] = await Promise.all([
     readFile("index.html", "utf8"),
@@ -294,7 +293,7 @@ Rate-GPT responsive layout regression checks");
     mandiNavGuideScript.includes("--spot-x") &&
     mandiNavGuideScript.includes("Click the highlighted Mandi prices tab") &&
     mandiNavGuideScript.includes("onLangChange(syncLanguage)") &&
-    mandiNavGuideScript.includes("document.documentElement.append(guide)") &&
+    mandiNavGuideScript.includes("document.body.append(guide)") &&
     mandiNavGuideCss.includes("z-index: 1200;") &&
     mandiNavGuideCss.includes("z-index: 1202;") &&
     mandiNavGuideCss.includes("z-index: 1203;") &&
