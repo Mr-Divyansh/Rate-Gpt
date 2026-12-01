@@ -38,13 +38,6 @@ if (form) {
     event.preventDefault();
     const lang = getLang();
 
-    if (!WEB3FORMS_ACCESS_KEY) {
-      status.textContent = lang === "hi"
-        ? "संपर्क फ़ॉर्म अभी उपलब्ध नहीं है। कृपया बाद में कोशिश करें।"
-        : "The contact form is not configured yet. Please try again later.";
-      return;
-    }
-
     if (!email.value.trim() && !phone.value.trim()) {
       status.textContent = lang === "hi"
         ? "कृपया ईमेल या फोन नंबर दें।"
@@ -54,6 +47,14 @@ if (form) {
     }
 
     if (!form.reportValidity()) return;
+    if (!consent.checked) return;
+
+    if (!WEB3FORMS_ACCESS_KEY) {
+      status.textContent = lang === "hi"
+        ? "संपर्क फ़ॉर्म अभी उपलब्ध नहीं है। कृपया बाद में कोशिश करें।"
+        : "The contact form is not configured yet. Please try again later.";
+      return;
+    }
 
     submit.disabled = true;
     submit.textContent = lang === "hi" ? "भेजा जा रहा है…" : "Sending…";

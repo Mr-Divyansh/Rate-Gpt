@@ -53,15 +53,15 @@ if (
 
 /* ---------------- interactive product demo ---------------- */
 const demoDialog = $("demoDialog");
-const demoVideo = demoDialog?.querySelector(".demo-video-frame iframe");
+const demoVideo = demoDialog?.querySelector("#demoVideo");
 const openDemoVideo = () => {
-  if (demoVideo && !demoVideo.hasAttribute("src")) {
-    demoVideo.setAttribute("src", demoVideo.dataset.src);
-  }
+  demoVideo?.load();
 };
 const stopDemoVideo = () => {
-  // Removing the iframe source unloads the YouTube player and stops both video and audio.
-  demoVideo?.removeAttribute("src");
+  if (demoVideo) {
+    demoVideo.pause();
+    demoVideo.currentTime = 0;
+  }
 };
 $("watchDemo")?.addEventListener("click", () => {
   openDemoVideo();
