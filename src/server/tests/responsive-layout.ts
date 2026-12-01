@@ -115,8 +115,8 @@ async function main() {
     home.includes('/style/theme.css?v=home-hero-overlap-20261202') &&
     homeEditorialContainer.includes("max-width: 1220px;") &&
     !/border\s*:|border-radius\s*:|background\s*:|box-shadow\s*:/.test(homeEditorialContainer) &&
-    /@media \(min-width: 1101px\)[\s\S]*?\.page-home \.home-editorial\s*\{[^}]*margin-top:\s*clamp\(-80px,[^;]*;[^}]*background:\s*rgba\(248, 248, 239, \.96\);/s.test(homeEditorialCss) &&
-    /@media \\(min-width: 1101px\\)[\\s\\S]*?\\.page-home \\.home-editorial \\.editorial-heading\\s*\\{[^}]*margin:\\s*0 auto;[^}]*justify-items:\\s*center;[^}]*text-align:\\s*center;/s.test(homeEditorialCss) &&\n    homeEditorialCss.includes(".page-home .home-editorial .editorial-card") &&
+    /@media \(min-width: 1101px\)[\s\S]*?\.page-home \.home-editorial\s*\{[^}]*margin-top:\s*clamp\(-36px,[^;]*;[^}]*background:\s*rgba\(248, 248, 239, \.96\);/s.test(homeEditorialCss) &&
+    /@media \(min-width: 1101px\)[\s\S]*?\.page-home \.home-editorial \.editorial-heading\s*\{[^}]*margin:\s*0 auto;[^}]*justify-items:\s*center;[^}]*text-align:\s*center;/s.test(homeEditorialCss) &&\n    homeEditorialCss.includes(".page-home .home-editorial .editorial-card") &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(homeEditorialCss) &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-note\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
     /@media \(max-width: 620px\)[\s\S]*?\.page-home \.home-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
