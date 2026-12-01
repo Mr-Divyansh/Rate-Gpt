@@ -1,7 +1,7 @@
 /* Shared API access + remembered location. Endpoints are unchanged from the original build. */
 
 const FILTER_CACHE_TTL_MS = 15 * 60 * 1000;
-const FILTER_CACHE_PREFIX = "rategpt.filters.v1:";
+const FILTER_CACHE_PREFIX = "rategpt.filters.v2:";
 
 function readFilterCache(key) {
   try {
