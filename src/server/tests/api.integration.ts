@@ -142,6 +142,9 @@ const expectedStatesAndUnionTerritories = [
   "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan",
   "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
 ];
+const directoryOnlyState = "Arunachal Pradesh";
+const directoryOnlyDistrict = "Directory-only test district";
+const directoryOnlyMarket = "Directory-only test mandi";
 
 const stateIds = new Map(expectedStatesAndUnionTerritories.map((name, index) => [name, index + 1]));
 const districtDirectory = new Map<string, { id: number; state_id: number; district_name: string }>();
@@ -172,6 +175,20 @@ for (const record of sourceRecords as any[]) {
     });
   }
 }
+
+const arunachalStateId = stateIds.get(directoryOnlyState)!;
+const directoryOnlyDistrictId = nextDistrictId++;
+districtDirectory.set(`${directoryOnlyState}|${directoryOnlyDistrict}`, {
+  id: directoryOnlyDistrictId,
+  state_id: arunachalStateId,
+  district_name: directoryOnlyDistrict,
+});
+marketDirectory.set(`${directoryOnlyState}|${directoryOnlyDistrict}|${directoryOnlyMarket}`, {
+  id: nextMarketId++,
+  state_id: arunachalStateId,
+  district_id: directoryOnlyDistrictId,
+  mkt_name: directoryOnlyMarket,
+});
 
 const upstreamRequests: URL[] = [];
 const upstream = http.createServer((req, res) => {
@@ -382,18 +399,18 @@ async function main() {
       "state selector contains all 28 States and 8 Union Territories",
     );
 
-    // Exercise every official selector value against the same OGD resource
-    // used by the prices endpoint. Markets must be discovered from actual
-    // observations, not from a separate administrative directory.
+    // Exercise all state selectors against the official AGMARKNET directory.
+    // Directory entries remain selectable even when OGD has no price row for them.
     for (const stateName of expectedStatesAndUnionTerritories) {
       const stateResponse = await fetch(
         `${base}/api/v1/meta/filters?state=${encodeURIComponent(stateName)}`,
       );
       const statePayload = await stateResponse.json();
+      const stateId = stateIds.get(stateName);
       const expectedDistricts = [...new Set(
-        sourceRecords
-          .filter((record) => record.State === normalizeAgmarknetStateName(stateName))
-          .map((record) => record.District),
+        [...districtDirectory.values()]
+          .filter((district) => district.state_id === stateId)
+          .map((district) => district.district_name),
       )].sort((left, right) => left.localeCompare(right));
       assert(
         stateResponse.status === 200 &&
@@ -407,20 +424,44 @@ async function main() {
         `district discovery is state-scoped and complete for ${stateName}`,
       );
     }
-    const resourcePath = "/resource/9ef84268-d588-465a-a308-a864a43d0070";
-    const beforeCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(resourcePath)).length;
-    const repeatedFilters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`).then((response) => response.json());
-    const afterCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(resourcePath)).length;
-    assert(repeatedFilters.success && repeatedFilters.meta.filterCacheStatus === "temporary-cache" && afterCacheCheck === beforeCacheCheck, "repeated location filter requests reuse the cached OGD discovery result");
-    assert(filters.data.coverage.status === "complete" && filters.meta.coverage.pagesScanned === 1, "filter responses expose their actual scanned coverage");
+    const arunachalFilters = await fetch(
+      `${base}/api/v1/meta/filters?state=${encodeURIComponent(directoryOnlyState)}`,
+    ).then((response) => response.json());
     assert(
-      initialFilterRequest.pathname.endsWith("/resource/9ef84268-d588-465a-a308-a864a43d0070"),
-      "state and mandi options are discovered from the same OGD resource as prices",
+      arunachalFilters.success &&
+        arunachalFilters.data.districts.includes(directoryOnlyDistrict),
+      "administrative district remains selectable even when OGD has no current price observation",
+    );
+    const directoryOnlyMarkets = await fetch(
+      `${base}/api/v1/meta/filters?state=${encodeURIComponent(directoryOnlyState)}&district=${encodeURIComponent(directoryOnlyDistrict)}`,
+    ).then((response) => response.json());
+    assert(
+      directoryOnlyMarkets.success &&
+        directoryOnlyMarkets.data.markets.includes(directoryOnlyMarket),
+      "registered mandi remains selectable independently of current price records",
+    );
+    const directoryOnlyPrices = await fetch(
+      `${base}/api/v1/prices?state=${encodeURIComponent(directoryOnlyState)}&district=${encodeURIComponent(directoryOnlyDistrict)}&market=${encodeURIComponent(directoryOnlyMarket)}&limit=10`,
+    ).then((response) => response.json());
+    assert(
+      directoryOnlyPrices.success && Array.isArray(directoryOnlyPrices.data) &&
+        directoryOnlyPrices.data.length === 0,
+      "directory-only mandi returns an honest empty price result instead of fabricated observations",
+    );
+    const directoryPath = "/v1/daily-price-arrival/filters";
+    const beforeCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(directoryPath)).length;
+    const repeatedFilters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`).then((response) => response.json());
+    const afterCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(directoryPath)).length;
+    assert(repeatedFilters.success && repeatedFilters.meta.filterCacheStatus === "temporary-cache" && afterCacheCheck === beforeCacheCheck, "repeated location filter requests reuse the cached AGMARKNET directory");
+    assert(filters.data.coverage.status === "complete" && filters.meta.coverage.pagesScanned === 1, "filter responses expose administrative directory coverage");
+    assert(
+      initialFilterRequest.pathname.endsWith(directoryPath),
+      "state and mandi selectors are discovered from the official AGMARKNET administrative directory",
       `actual path: ${initialFilterRequest.pathname}`,
     );
     assert(
-      filters.meta.source === "Government of India OGD / AGMARKNET",
-      "filter metadata identifies the same source used for live price observations",
+      filters.meta.source === "Government of India AGMARKNET 2.0",
+      "filter metadata identifies the administrative directory source",
       `actual source: ${JSON.stringify(filters.meta.source)}`,
     );
 
