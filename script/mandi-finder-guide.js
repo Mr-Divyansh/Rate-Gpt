@@ -82,6 +82,12 @@ function startFinderTour() {
   farmer.height = 280;
   farmer.decoding = "async";
   farmer.fetchPriority = "high";
+  farmer.loading = "eager";
+  // Warm the completion artwork before the user reaches the final tutorial step.
+  const thanksArtwork = new Image();
+  thanksArtwork.fetchPriority = "high";
+  thanksArtwork.decoding = "async";
+  thanksArtwork.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png", import.meta.url).href;
 
   const stop = () => {
     if (destroyed) return;
