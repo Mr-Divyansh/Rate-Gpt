@@ -234,9 +234,10 @@ function renderBoard() {
   });
   $("boardLink").href = `mandi-prices.html?${params}`;
 
-  trend.hidden = false;
-  const spark = $("boardSpark");
-  if (history && history.length >= 2) {
+  const hasComparableHistory = Array.isArray(history) && history.length >= 2;
+  trend.hidden = !hasComparableHistory;
+  if (hasComparableHistory) {
+    const spark = $("boardSpark");
     $("boardTrendTitle").textContent = t("board.trend", {
       n: history.length,
       crop: cropNames(latest.commodity).primary,
@@ -244,11 +245,6 @@ function renderBoard() {
     spark.replaceChildren(createSparkline(history));
     $("boardTrendFrom").textContent = `${formatDate(history[0].date, { day: "numeric", month: "short" })} · ${formatPrice(history[0].value)}`;
     $("boardTrendTo").textContent = `${formatDate(history.at(-1).date, { day: "numeric", month: "short" })} · ${formatPrice(history.at(-1).value)}`;
-  } else {
-    $("boardTrendTitle").textContent = t("board.trendEmpty");
-    spark.replaceChildren();
-    $("boardTrendFrom").textContent = "";
-    $("boardTrendTo").textContent = "";
   }
 }
 
@@ -280,10 +276,7 @@ onLangChange(() => {
   hydrateIcons();
 });
 
- // Let the main page render before starting the non-critical mandi preview request.
-if ("requestIdleCallback" in window) {
-  window.requestIdleCallback(() => loadBoard(), { timeout: 1200 });
-} else {
-  window.setTimeout(loadBoard, 250);
-}
+// Start the existing live-price preview as soon as this deferred module executes.
+// The request is asynchronous, so it does not block the first page paint.
+loadBoard();
 
