@@ -2777,3 +2777,33 @@ html[data-theme="dark"] .page-prices .results-head .unit-field label {
     font-size: .76rem;
   }
 }
+
+
+/* Mandi results: keep the card list compact and easy to scan. */
+@media (max-width: 820px) {
+  .page-prices .mobile-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .page-prices .price-card {
+    min-width: 0;
+    gap: 10px;
+    padding: 12px;
+  }
+  .page-prices .crop-art {
+    min-height: 112px;
+    max-height: 140px;
+    overflow: hidden;
+  }
+  .page-prices .crop-art .crop-photo {
+    width: 100%;
+    height: 100%;
+    max-height: 140px;
+    object-fit: contain;
+  }
+}
+@media (max-width: 560px) {
+  .page-prices .mobile-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
