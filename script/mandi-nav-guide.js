@@ -198,9 +198,9 @@ export function startMandiNavGuide() {
   document.addEventListener("keydown", onEscape);
   copy.append(eyebrow, title, message, action);
   guide.append(backdrop, copy, farmer);
-  // Mount at the document root so the tutorial card and farmer sit above the mobile drawer.
-  // The spotlight cut-out still reveals the highlighted navigation item underneath.
-  document.documentElement.append(guide);
+  // Mount inside body so the page-home scoped styles apply, while the guide's fixed
+  // stacking layer remains above the shared mobile drawer (z-index 210).
+  document.body.append(guide);
   syncLanguage();
   window.addEventListener("resize", schedulePositionGuide);
   window.addEventListener("orientationchange", schedulePositionGuide);
