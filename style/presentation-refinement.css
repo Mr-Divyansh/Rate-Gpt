@@ -203,3 +203,35 @@ html[data-theme="dark"] .page-about :where(.step-card, .journey-point, .source-c
     transition: none !important;
   }
 }
+
+
+/* Final competition-presentation pass: keep the live preview useful on every screen. */
+.page-home .hero-copy h1 { text-wrap: balance; }
+.page-home .board[aria-busy="true"] .board-rows { opacity: .82; }
+.page-home .board-status {
+  max-width: 62ch;
+  margin: 10px 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.page-home .board-status .btn {
+  margin-top: 10px;
+  min-height: 40px;
+  border: 1px solid currentColor;
+}
+.page-prices .results-head,
+.page-prices .toolbar { min-width: 0; }
+.page-prices .price-card :where(h3, p, small, span) { overflow-wrap: anywhere; }
+.page-weather .weather-intro p,
+.page-about .about-hero-copy .about-lede { max-width: 62ch; }
+@media (max-width: 760px) {
+  .page-home .board-foot { display: flex; justify-content: flex-start; padding-top: 10px; }
+  .page-home .board-foot a { min-height: 42px; }
+  .page-home .board-status { font-size: .88rem; }
+  .page-prices .results-head { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-home .board,
+  .page-home .board-row,
+  .page-prices .price-card { scroll-behavior: auto; }
+}
