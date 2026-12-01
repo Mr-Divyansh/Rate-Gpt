@@ -275,3 +275,154 @@ html[data-theme="dark"] .page-about :where(.step-card, .journey-point, .source-c
 html[data-theme="dark"] .page-home .hero-copy h1 { color: #f0f6ef; }
 html[data-theme="dark"] .page-home .hero-copy .lede,
 html[data-theme="dark"] .page-home .hero-copy .fine { color: #e0eae1; }
+
+
+/* Competition polish: protect the hero message and make the existing product proof unmistakable. */
+.page-home .hero-farmer {
+  z-index: 1;
+  right: 25%;
+  width: min(52vw, 710px);
+  opacity: .96;
+}
+.page-home .hero-copy { z-index: 2; }
+.page-home .board {
+  z-index: 4;
+  width: 100%;
+  border: 1px solid rgba(232, 246, 233, .22);
+}
+.page-home .board-head h2 {
+  font-weight: 850;
+  letter-spacing: -.025em;
+}
+.page-home .board-meta {
+  max-width: 52ch;
+  overflow-wrap: anywhere;
+}
+.page-home .board-rows { gap: 7px; }
+.page-home .board-row {
+  grid-template-columns: minmax(0, 1fr) minmax(76px, .58fr) auto;
+  gap: clamp(8px, 1.1vw, 14px);
+  min-height: 64px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  box-shadow: 0 2px 8px rgba(7, 45, 27, .08);
+}
+.page-home .board-row .crop-name { min-width: 0; }
+.page-home .board-row .crop-name strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-home .board-row .crop-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-home .board-row .board-modal {
+  min-width: 76px;
+  text-align: right;
+}
+.page-home .board-row .board-modal strong {
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  font-variant-numeric: tabular-nums;
+}
+.page-home .board-foot {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(233, 246, 235, .18);
+}
+.page-home .home-editorial .editorial-heading {
+  position: relative;
+  gap: 13px;
+  padding-bottom: 5px;
+}
+.page-home .home-editorial .editorial-kicker {
+  letter-spacing: .09em;
+}
+.page-home .home-editorial .editorial-heading h2 {
+  max-width: 20ch;
+  font-size: clamp(2rem, 3.6vw, 3.15rem);
+  line-height: 1.06;
+}
+.page-home .home-editorial .editorial-grid {
+  counter-reset: rg-guide-card;
+  gap: clamp(12px, 1.6vw, 18px);
+}
+.page-home .home-editorial .editorial-card {
+  position: relative;
+  overflow: hidden;
+  align-content: start;
+  min-height: 205px;
+  padding: 24px 22px 22px;
+  border: 1px solid #d8e5d9;
+  border-top: 3px solid #24764e;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(17, 58, 36, .075);
+  counter-increment: rg-guide-card;
+}
+.page-home .home-editorial .editorial-card::before {
+  content: "0" counter(rg-guide-card);
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  margin-bottom: 3px;
+  border: 1px solid #d5e7d7;
+  border-radius: 11px;
+  background: #edf6ed;
+  color: #17613f;
+  font-size: .78rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.page-home .home-editorial .editorial-card h3 {
+  color: #153b29;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+.page-home .home-editorial .editorial-card p {
+  color: #4d6054;
+  font-size: .96rem;
+  line-height: 1.68;
+}
+.page-home .home-editorial .editorial-note {
+  border-left-width: 5px;
+  box-shadow: 0 8px 22px rgba(17, 58, 36, .055);
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card::before {
+  background: rgba(52, 111, 76, .2);
+  border-color: rgba(142, 190, 153, .24);
+  color: #b8e5c3;
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card h3,
+html[data-theme="dark"] .page-home .home-editorial .editorial-card p {
+  color: var(--ink);
+}
+@media (max-width: 1100px) {
+  .page-home .hero-farmer { z-index: 1; }
+  .page-home .board { z-index: 4; }
+}
+@media (max-width: 760px) {
+  .page-home .board-row {
+    grid-template-columns: minmax(0, 1fr) minmax(54px, .45fr) auto;
+    min-height: 58px;
+    padding: 9px 10px;
+  }
+  .page-home .home-editorial .editorial-card {
+    min-height: 0;
+    padding: 20px;
+  }
+}
+@media (max-width: 420px) {
+  .page-home .board-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .page-home .board-row .range { display: none; }
+  .page-home .board-row .board-modal { min-width: 72px; }
+}
