@@ -1,0 +1,205 @@
+/* Focused presentation refinement: strengthen existing content without adding features. */
+:root {
+  --rg-present-radius: 20px;
+  --rg-present-shadow: 0 14px 38px rgba(22, 59, 39, .075);
+  --rg-present-shadow-hover: 0 20px 46px rgba(22, 59, 39, .12);
+}
+
+/* Clearer hierarchy and more confident first impression. */
+.page-home .hero-copy { max-width: 620px; }
+.page-home .hero-copy h1 {
+  max-width: 13ch;
+  font-size: clamp(2.65rem, 5.1vw, 4.65rem);
+  line-height: .99;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.page-home .hero-copy .lede {
+  max-width: 49ch;
+  font-size: clamp(1rem, 1.25vw, 1.14rem);
+  line-height: 1.7;
+}
+.page-home .hero-kicker {
+  border: 1px solid rgba(35, 112, 73, .16);
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 4px 14px rgba(24, 72, 47, .045);
+}
+.page-home .hero-actions .btn-primary {
+  min-height: 52px;
+  padding-inline: 23px;
+  box-shadow: 0 10px 24px rgba(24, 105, 67, .2);
+}
+.page-home .hero-secondary {
+  min-height: 52px;
+  border: 1px solid var(--line, #dce5dc);
+  background: rgba(255, 255, 255, .76);
+}
+.page-home .hero-copy .fine {
+  max-width: 48ch;
+  line-height: 1.55;
+}
+
+/* Make the existing live-price preview read like a considered product surface. */
+.page-home .board {
+  border: 1px solid rgba(255, 255, 255, .16) !important;
+  border-radius: 24px;
+  box-shadow: 0 24px 64px rgba(12, 47, 29, .2);
+}
+.page-home .board-head { padding-bottom: 16px; }
+.page-home .board-meta { line-height: 1.5; }
+.page-home .board-row {
+  min-height: 62px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .075);
+}
+.page-home .board-row .crop-name strong { letter-spacing: -.01em; }
+.page-home .board-row .crop-name small { line-height: 1.4; }
+.page-home .board-row .board-modal strong,
+.page-home .board-modal strong { font-variant-numeric: tabular-nums; }
+.page-home .board-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-weight: 750;
+}
+.page-home .home-editorial .editorial-heading {
+  max-width: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+.page-home .home-editorial .editorial-heading h2 {
+  text-wrap: balance;
+  letter-spacing: -.025em;
+}
+.page-home .home-editorial .editorial-card {
+  min-height: 100%;
+  padding: clamp(18px, 2.2vw, 26px);
+  border-radius: var(--rg-present-radius);
+  box-shadow: var(--rg-present-shadow);
+}
+.page-home .home-editorial .editorial-card h3 { line-height: 1.2; }
+.page-home .home-editorial .editorial-card p { line-height: 1.68; }
+
+/* Keep the mandi finder and its reported results visually connected and scannable. */
+.page-prices .mandi-intro {
+  border-radius: 24px;
+}
+.page-prices .finder-panel {
+  border: 1px solid var(--line, #dce5dc);
+  border-radius: 22px;
+  box-shadow: var(--rg-present-shadow);
+}
+.page-prices .finder-panel :where(input, select) {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.page-prices .results-head {
+  align-items: center;
+  gap: 14px 24px;
+}
+.page-prices .results-head h2 {
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.page-prices .price-card {
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(23, 62, 42, .065);
+}
+.page-prices .price-card .modal-price strong {
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-variant-numeric: tabular-nums;
+}
+.page-prices .price-card-meta { line-height: 1.5; }
+.page-prices .editorial-card {
+  border-radius: 18px;
+  box-shadow: var(--rg-present-shadow);
+}
+.page-prices .editorial-card p { line-height: 1.68; }
+
+/* Existing weather and about content share the same calm, readable surface language. */
+.page-weather .weather-search-card,
+.page-about :where(.step-card, .journey-point, .source-card, .limits-card) {
+  border-radius: var(--rg-present-radius);
+  box-shadow: var(--rg-present-shadow);
+}
+.page-weather .weather-search-card {
+  border: 1px solid var(--line, #dce5dc);
+}
+.page-weather .weather-search-control :where(input, button) {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.page-weather .weather-forecast-section h3,
+.page-about .section-heading h2 {
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.page-about .step-card { padding: clamp(18px, 2vw, 26px); }
+.page-about .step-card p,
+.page-about .journey-point p { line-height: 1.65; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-home .home-editorial .editorial-card,
+  .page-prices .price-card,
+  .page-prices .editorial-card,
+  .page-weather .weather-search-card,
+  .page-about :where(.step-card, .journey-point) {
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+  }
+  .page-home .home-editorial .editorial-card:hover,
+  .page-prices .price-card:hover,
+  .page-prices .editorial-card:hover,
+  .page-about .step-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--rg-present-shadow-hover);
+  }
+}
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(41, 133, 88, .55);
+  outline-offset: 3px;
+}
+html[data-theme="dark"] .page-home .hero-kicker,
+html[data-theme="dark"] .page-home .hero-secondary {
+  color: var(--ink);
+  background: rgba(34, 43, 35, .92);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .page-home .board-row {
+  border-color: rgba(214, 235, 218, .12);
+  background: rgba(255, 255, 255, .055);
+}
+html[data-theme="dark"] .page-prices .finder-panel,
+html[data-theme="dark"] .page-weather .weather-search-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card,
+html[data-theme="dark"] .page-prices .price-card,
+html[data-theme="dark"] .page-prices .editorial-card,
+html[data-theme="dark"] .page-about :where(.step-card, .journey-point, .source-card, .limits-card) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+@media (max-width: 760px) {
+  .page-home .hero-copy h1 {
+    max-width: 14ch;
+    font-size: clamp(2.25rem, 10vw, 3.25rem);
+  }
+  .page-home .hero-actions .btn { min-height: 48px; }
+  .page-home .board { border-radius: 19px; }
+  .page-home .board-row { min-height: 54px; }
+  .page-prices .finder-panel { border-radius: 18px; }
+  .page-prices .price-card { border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-home .home-editorial .editorial-card,
+  .page-prices .price-card,
+  .page-prices .editorial-card,
+  .page-weather .weather-search-card,
+  .page-about :where(.step-card, .journey-point) {
+    transition: none !important;
+  }
+}
