@@ -235,3 +235,43 @@ html[data-theme="dark"] .page-about :where(.step-card, .journey-point, .source-c
   .page-home .board-row,
   .page-prices .price-card { scroll-behavior: auto; }
 }
+
+
+/* Homepage contrast correction: live-price rows must stay readable over the forest panel. */
+.page-home .board-row {
+  background: #f7fbf7 !important;
+  color: #173a2b !important;
+  border: 1px solid rgba(255, 255, 255, .72) !important;
+  opacity: 1;
+}
+.page-home .board-row .crop-name strong {
+  color: #173a2b !important;
+  font-weight: 800;
+}
+.page-home .board-row .crop-name small {
+  color: #465b4e !important;
+}
+.page-home .board-row .board-modal strong {
+  color: #075b39 !important;
+  font-weight: 850;
+}
+.page-home .board-row .board-modal small {
+  color: #365c46 !important;
+}
+.page-home .board-meta {
+  color: #e5f1e8 !important;
+  font-weight: 550;
+}
+.page-home .board-head h2,
+.page-home .board-trend,
+.page-home .board-foot a,
+.page-home .board-status {
+  color: #f4f8f2 !important;
+}
+.page-home .board[aria-busy="true"] .board-rows { opacity: 1; }
+.page-home .hero-copy h1 { color: #102d22; }
+.page-home .hero-copy .lede { color: #344b3e; }
+.page-home .hero-copy .fine { color: #294637; }
+html[data-theme="dark"] .page-home .hero-copy h1 { color: #f0f6ef; }
+html[data-theme="dark"] .page-home .hero-copy .lede,
+html[data-theme="dark"] .page-home .hero-copy .fine { color: #e0eae1; }
