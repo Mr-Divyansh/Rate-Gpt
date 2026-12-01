@@ -597,6 +597,16 @@ async function main() {
     weatherScript.includes('onLangChange(() =>'),
     "forecast labels and data refresh when the language changes");
 
+  const homePreviewScript = await readFile("script/home-market-preview.js", "utf8");
+  check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
+    !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),
+    "homepage live mandi preview starts without an avoidable idle delay");
+  check(/const hasComparableHistory = Array\.isArray\(history\) && history\.length >= 2;[\s\S]*?trend\.hidden = !hasComparableHistory;/.test(homePreviewScript),
+    "homepage hides the trend panel when no real historical series is available");
+  check(home.includes("open the live mandi price explorer") &&
+    !home.includes("The video walkthrough will be available here soon."),
+    "homepage demo dialog avoids presenting a stale upcoming-video message");
+
   console.log(`\nResponsive layout checks: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;
 }
