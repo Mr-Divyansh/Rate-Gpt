@@ -427,10 +427,11 @@ html[data-theme="dark"] .page-home .home-editorial .editorial-card p {
   .page-home .board-row .board-modal { min-width: 72px; }
 }
 
-/* Desktop-only farmer/market-board layering refinement. Mobile and tablet stay unchanged. */
+/* Desktop-only layering: keep the mandi board behind the foreground farmer.
+   Mobile and tablet layouts remain unchanged. */
 @media (min-width: 1101px) {
   .page-home .hero-farmer {
-    z-index: 1;
+    z-index: 5;
     right: 19%;
     bottom: -7%;
     width: min(38vw, 520px);
@@ -441,6 +442,6 @@ html[data-theme="dark"] .page-home .home-editorial .editorial-card p {
 
   .page-home .board {
     position: relative;
-    z-index: 4;
+    z-index: 1;
   }
 }
