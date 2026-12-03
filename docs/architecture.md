@@ -13,7 +13,7 @@ Browser ← normalized current page ← timeout, retry, validation, and deduplic
 
 ## Storage and caching policy
 
-Rate-GPT has no database or persistent price-storage layer. It does not use SQLite, PostgreSQL, Neon, Redis, files, scheduled price imports, or a stale-price fallback. Price records are requested from the official upstream service on demand and are never written to a Rate-GPT database.
+Rate-GPT stores daily snapshots in MongoDB. The `mandi_price_history` collection stores normalized government observations with a snapshot date, fetch timestamp and expiry timestamp. A unique `{ snapshotDate, recordKey }` index makes repeated batches idempotent. A MongoDB TTL index on `expiresAt` with `expireAfterSeconds: 0` automatically removes snapshots 15 days after collection. TTL deletion is asynchronous, so expired documents may remain briefly while MongoDB runs its background monitor. The `mandi_sync_runs` collection persists the current daily offset and progress; `mandi_sync_locks` prevents overlapping workers.
 
 To reduce repeated public catalogue and price requests, Vercel edge caching is configured per read-only endpoint:
 
@@ -25,10 +25,21 @@ To reduce repeated public catalogue and price requests, Vercel edge caching is c
 | `/api/v1/commodities/search` | 5 minutes | `max-age=0` |
 | Contact, health, sync status, and other default API responses | No shared cache | `no-store` |
 
-The service also keeps a bounded process-memory cache for filter metadata only. The AGMARKNET directory cache is 15 minutes; the OGD metadata fallback cache is bounded separately. Neither cache contains price records. A short edge-cached price response is temporary CDN delivery caching, not persistent price storage or historical trend storage.
+The service also keeps a bounded process-memory cache for filter metadata only. The AGMARKNET directory cache is 15 minutes; the OGD metadata fallback cache is bounded separately. The public live-price route remains on-demand and short edge-cached. Historical trend reads come from the MongoDB snapshots.
 
 ## Pagination and ordering
 
 The application forwards the requested `limit` and `offset` to OGD, caps pages at 100 records, and advances from the upstream raw offset even when a response contains duplicate or invalid rows. The upstream-reported `total` is a source count; it can be greater than the number of normalized rows shown on a page.
 
 AGMARKNET's current index does not support arrival-date sorting. Rate-GPT sorts the validated records within the returned page before rendering a date sort. It does not claim that this is a globally sorted historical catalogue. Market comparison is likewise one bounded live page, and the historical trend route returns HTTP 410 because no multi-day history is retained.
+
+
+## MongoDB national history worker
+
+- Configure `MONGODB_URI` and optional `MONGODB_DATABASE` in Vercel Production and Preview environments. Keep the URI private; never commit it or send it in chat.
+- Configure the same high-entropy `CRON_SECRET` in Vercel and the GitHub repository Actions secret `RATE_GPT_CRON_SECRET`.
+- The GitHub Actions workflow calls `POST /api/v1/internal/mandi-sync` every 10 minutes. Each invocation processes at most 20 pages (100 records per page), stores its offset in MongoDB, and resumes on a later invocation. This avoids trying to fetch the entire national feed in one serverless execution.
+- GitHub scheduled workflows run from the repository's default branch. The schedule becomes active only after this feature branch is reviewed and merged; it is not active from a preview deployment.
+- The worker uses the existing server-side `DATA_GOV_API_KEY` configured in Vercel. It does not expose that key to GitHub Actions or the browser.
+- The worker is bounded by the upstream API's 1,000,000 offset limit. If the upstream reports more rows beyond that boundary, the run is marked `partial`; it does not claim complete all-India coverage.
+- Historical rows are available only from the first successful collection onward. No unsupported backfill is fabricated.
