@@ -12,8 +12,8 @@ import {
 } from "./mandiHistoryUtils.js";
 
 const PAGE_SIZE = 100;
-const MAX_PAGES_PER_BATCH = 20;
-const SYNC_BUDGET_MS = 230_000;
+const MAX_PAGES_PER_BATCH = 10;
+const SYNC_BUDGET_MS = 45_000;
 const LOCK_MS = 4 * 60 * 1000;
 
 type HistoryDocument = MandiRecord & {
