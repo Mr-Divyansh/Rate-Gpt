@@ -381,11 +381,11 @@ async function main() {
       discoveryResponse.status === 200 &&
         discovery.success &&
         discovery.data.openapi.endsWith("/openapi.json") &&
-        discovery.data.priceStorage === "disabled" &&
+        discovery.data.priceStorage === "mongodb-15-day-ttl" &&
         discovery.data.commitSha === "integration-test-commit" &&
         discovery.data.endpoints?.contact === "/api/v1/contact" &&
         discovery.data.endpoints?.trend === "/api/v1/prices/trend",
-      "API root provides machine-readable discovery for all public endpoints, including contact and disabled historical trends",
+      "API root provides machine-readable discovery for all public endpoints, including contact and MongoDB historical trends",
     );
 
     const filters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`)
@@ -600,12 +600,12 @@ async function main() {
     const historicalTrend = await fetch(
       `${base}/api/v1/prices/trend?commodity=Apple&market=Pune%20Market`,
     );
-    assert(historicalTrend.status === 410, "historical trends are explicitly disabled when no history is retained");
+    assert(historicalTrend.status === 503, "historical trend reads report unavailable storage when MongoDB is not configured");
 
     const status = await fetch(`${base}/api/v1/sync-status`).then((r) => r.json());
     assert(status.data.mode === "on-demand" && !status.data.bulkSyncEnabled, "sync status confirms bulk sync is disabled");
     assert(status.data.schedulerEnabled === false, "sync status confirms no scheduler");
-    assert(status.data.priceStorage === "disabled", "sync status confirms price storage is disabled");
+    assert(status.data.priceStorage === "mongodb-15-day-ttl" && status.data.storageConfigured === false, "sync status reports MongoDB history as not yet configured");
     assert(status.data.lastFetchedAt === null && status.data.upstreamUpdatedAt === null, "sync status does not invent fetch or upstream update timestamps");
     assert(typeof status.data.timestamp === "string" && Number.isFinite(Date.parse(status.data.timestamp)), "sync status exposes a valid response timestamp");
 
