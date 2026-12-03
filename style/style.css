@@ -677,6 +677,8 @@
 .page-home .board-status { padding: 15px 22px; color: #526159; }
 .page-home .board-status .btn { border-color: #cbd9cf; color: #174d38; }
 .page-home .board-foot {
+  display: flex;
+  justify-content: flex-end;
   margin: 0;
   padding: 13px 21px;
   border: 0;
