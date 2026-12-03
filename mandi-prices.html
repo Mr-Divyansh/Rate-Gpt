@@ -203,6 +203,28 @@
       <p class="export-status" id="exportStatus" role="status" aria-live="polite"></p>
       <div class="error" id="priceError" role="alert" hidden></div>
       <p class="next-sync" id="nextSyncAt"></p>
+
+      <section class="history-explorer" aria-labelledby="historyTitle">
+        <div class="history-explorer-head"><div>
+          <p class="history-eyebrow" data-i18n="history.eyebrow">15-day price history</p>
+          <h2 id="historyTitle" data-i18n="history.title">Explore recent mandi records</h2>
+          <p class="history-description" data-i18n="history.description">Rate-GPT retains up to 15 days of collected price snapshots. History builds as daily collection runs; records from before collection began cannot be recreated unless the government source provides them.</p>
+        </div></div>
+        <form id="historySearchForm" class="history-filters">
+          <div class="field"><label for="historyState" data-i18n="field.state">State</label><input id="historyState" name="state" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.statePlaceholder" placeholder="e.g. Himachal Pradesh"></div>
+          <div class="field"><label for="historyDistrict" data-i18n="field.district">District</label><input id="historyDistrict" name="district" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.districtPlaceholder" placeholder="e.g. Kangra"></div>
+          <div class="field"><label for="historyMarket" data-i18n="history.market">Mandi</label><input id="historyMarket" name="market" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.marketPlaceholder" placeholder="e.g. Palampur"></div>
+          <div class="field"><label for="historyCommodity" data-i18n="history.crop">Crop</label><input id="historyCommodity" name="commodity" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.cropPlaceholder" placeholder="e.g. Apple"></div>
+          <button class="btn btn-primary" type="submit" data-i18n="history.search">Search 15-day history</button>
+        </form>
+        <p class="history-status" id="historyStatus" role="status" aria-live="polite" data-i18n="history.prompt">Choose filters and search to view stored historical records.</p>
+        <div class="history-table-wrap" id="historyTableWrap" hidden>
+          <table class="history-table"><caption class="sr-only" data-i18n="history.caption">Historical mandi price records retained for up to 15 days</caption>
+            <thead><tr><th scope="col" data-i18n="col.arrival">Arrival date</th><th scope="col" data-i18n="col.crop">Crop</th><th scope="col" data-i18n="history.market">Mandi</th><th scope="col" data-i18n="field.district">District</th><th scope="col" data-i18n="col.range">Min – Max</th><th scope="col" data-i18n="col.modal">Modal price</th></tr></thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
 
