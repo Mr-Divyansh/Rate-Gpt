@@ -2807,3 +2807,21 @@ html[data-theme="dark"] .page-prices .results-head .unit-field label {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Rolling 15-day history explorer */
+.history-explorer{display:grid;gap:16px;margin-top:24px;padding:clamp(18px,3vw,28px);border:1px solid #dce7dc;border-radius:14px;background:#fff;box-shadow:var(--shadow-soft)}
+.history-explorer-head{display:flex;justify-content:space-between;gap:16px}
+.history-eyebrow{margin:0 0 5px;color:#17613f;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.history-explorer h2{color:#173c2c;font-size:clamp(1.25rem,2.5vw,1.65rem)}
+.history-description{max-width:78ch;margin-top:7px;color:#58665e;line-height:1.55}
+.history-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.history-filters .btn{min-height:44px;white-space:nowrap}
+.history-status{margin:0;color:var(--muted);font-size:.92rem}
+.history-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.history-table{width:100%;min-width:760px;border-collapse:collapse}
+.history-table th,.history-table td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.history-table th{background:#f0f4ef;color:#45564b;font-size:.84rem}
+.history-table tbody tr:last-child td{border-bottom:0}
+@media(max-width:900px){.history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.history-filters{grid-template-columns:1fr}.history-filters .btn{width:100%}}
