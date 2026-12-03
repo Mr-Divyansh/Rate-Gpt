@@ -197,7 +197,7 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
           sourceTotal: null,
           startedAt: new Date(),
         },
-        $set: { updatedAt: new Date() },
+        $set: { updatedAt: new Date(), status: "running" },
       },
       { upsert: true },
     );
