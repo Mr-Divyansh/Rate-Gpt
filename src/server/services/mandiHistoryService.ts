@@ -9,6 +9,7 @@ import {
   historyExpiryDate,
   HISTORY_RETENTION_DAYS,
   indiaDateKey,
+  isTerminalSyncStatus,
 } from "./mandiHistoryUtils.js";
 
 const PAGE_SIZE = 100;
@@ -191,6 +192,9 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
   }
 
   try {
+    // Initialize only on insert. Do not put the same path in $setOnInsert and
+    // $set (MongoDB rejects conflicting update paths), and never reset a
+    // completed/partial daily run to "running" on the next scheduled call.
     await runs.updateOne(
       { _id: syncDate },
       {
@@ -203,15 +207,15 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
           recordsSaved: 0,
           sourceTotal: null,
           startedAt: new Date(),
+          updatedAt: new Date(),
         },
-        $set: { updatedAt: new Date(), status: "running" },
       },
       { upsert: true },
     );
     let run = await runs.findOne({ _id: syncDate });
     if (!run) throw new Error("Could not initialize the daily sync record.");
 
-    if (run.status === "complete" || run.status === "partial") {
+    if (isTerminalSyncStatus(run.status)) {
       return {
         status: "already-complete",
         syncDate,
@@ -223,6 +227,16 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
           ? "Today's national mandi snapshot is already complete."
           : "Today's sync reached the upstream pagination limit; saved data is marked partial.",
       };
+    }
+
+    // Failed runs may safely resume from their last persisted offset.
+    if (run.status === "failed") {
+      await runs.updateOne(
+        { _id: syncDate, status: "failed" },
+        { $set: { status: "running", updatedAt: new Date() } },
+      );
+      run = await runs.findOne({ _id: syncDate });
+      if (!run) throw new Error("Could not reload the daily sync record.");
     }
 
     const deadline = Date.now() + SYNC_BUDGET_MS;

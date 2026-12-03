@@ -33,13 +33,12 @@ The application forwards the requested `limit` and `offset` to OGD, caps pages a
 
 AGMARKNET's current index does not support arrival-date sorting. Rate-GPT sorts the validated records within the returned page before rendering a date sort. It does not claim that this is a globally sorted historical catalogue. Market comparison is likewise one bounded live page, and the historical trend route returns HTTP 410 because no multi-day history is retained.
 
-
 ## MongoDB national history worker
 
 - Configure `MONGODB_URI` and optional `MONGODB_DATABASE` in Vercel Production and Preview environments. Keep the URI private; never commit it or send it in chat.
 - Configure the same high-entropy `CRON_SECRET` in Vercel and the GitHub repository Actions secret `RATE_GPT_CRON_SECRET`.
-- The GitHub Actions workflow calls `POST /api/v1/internal/mandi-sync` every 10 minutes. Each invocation processes at most 20 pages (100 records per page), stores its offset in MongoDB, and resumes on a later invocation. This avoids trying to fetch the entire national feed in one serverless execution.
-- GitHub scheduled workflows run from the repository's default branch. The schedule becomes active only after this feature branch is reviewed and merged; it is not active from a preview deployment.
+- The GitHub Actions workflow calls `POST /api/v1/internal/mandi-sync` every 10 minutes. Each invocation processes at most 10 pages (100 records per page), stores its offset in MongoDB, and resumes on a later invocation. Each serverless batch is time-bounded and does not attempt to fetch the entire national feed in one execution.
+- GitHub scheduled workflows run from the repository's default branch. The schedule becomes active only after this feature branch is reviewed and merged; it is not activated by a preview branch.
 - The worker uses the existing server-side `DATA_GOV_API_KEY` configured in Vercel. It does not expose that key to GitHub Actions or the browser.
 - The worker is bounded by the upstream API's 1,000,000 offset limit. If the upstream reports more rows beyond that boundary, the run is marked `partial`; it does not claim complete all-India coverage.
 - Historical rows are available only from the first successful collection onward. No unsupported backfill is fabricated.

@@ -49,3 +49,9 @@ export function historyDateFromDays(days: number, now = new Date()): string {
   start.setUTCDate(start.getUTCDate() - Math.max(0, days - 1));
   return start.toISOString().slice(0, 10);
 }
+
+
+/** Terminal daily sync states must never be reset by a later scheduled invocation. */
+export function isTerminalSyncStatus(status: string): boolean {
+  return status === "complete" || status === "partial";
+}
