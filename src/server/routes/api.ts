@@ -511,7 +511,7 @@ router.post("/contact", async (req: Request, res: Response) => {
 
 router.post("/internal/mandi-sync", async (req: Request, res: Response) => {
   const configuredSecret = process.env.CRON_SECRET?.trim() ?? "";
-  const suppliedSecret = req.header("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const suppliedSecret = req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const expected = Buffer.from(configuredSecret);
   const supplied = Buffer.from(suppliedSecret);
   if (!configuredSecret || expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
