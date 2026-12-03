@@ -603,10 +603,10 @@ async function main() {
     assert(historicalTrend.status === 503, "historical trend reads report unavailable storage when MongoDB is not configured");
 
     const status = await fetch(`${base}/api/v1/sync-status`).then((r) => r.json());
-    assert(status.data.mode === "on-demand" && !status.data.bulkSyncEnabled, "sync status confirms bulk sync is disabled");
+    assert(status.data.mode === "live-on-demand" && status.data.bulkSyncEnabled, "sync status reports the rolling history mode even before MongoDB is configured");
     assert(status.data.schedulerEnabled === false, "sync status confirms no scheduler");
     assert(status.data.priceStorage === "mongodb-15-day-ttl" && status.data.storageConfigured === false, "sync status reports MongoDB history as not yet configured");
-    assert(status.data.lastFetchedAt === null && status.data.upstreamUpdatedAt === null, "sync status does not invent fetch or upstream update timestamps");
+    assert(status.data.latestSync === null, "sync status does not invent a sync record before the first collection");
     assert(typeof status.data.timestamp === "string" && Number.isFinite(Date.parse(status.data.timestamp)), "sync status exposes a valid response timestamp");
 
     const invalid = await fetch(`${base}/api/v1/prices?offset=-1`);
