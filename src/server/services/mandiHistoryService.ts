@@ -1,0 +1,369 @@
+import { MongoClient, type Collection, type Db } from "mongodb";
+import {
+  fetchLivePrices,
+  type MandiRecord,
+} from "./mandiDataService.js";
+import {
+  buildMandiRecordKey,
+  historyDateFromDays,
+  historyExpiryDate,
+  HISTORY_RETENTION_DAYS,
+  indiaDateKey,
+} from "./mandiHistoryUtils.js";
+
+const PAGE_SIZE = 100;
+const MAX_PAGES_PER_BATCH = 20;
+const SYNC_BUDGET_MS = 230_000;
+const LOCK_MS = 4 * 60 * 1000;
+
+type HistoryDocument = MandiRecord & {
+  _id: string;
+  recordKey: string;
+  snapshotDate: string;
+  fetchedAt: Date;
+  expiresAt: Date;
+};
+
+type SyncRun = {
+  _id: string;
+  syncDate: string;
+  status: "running" | "complete" | "partial" | "failed";
+  nextOffset: number;
+  pagesFetched: number;
+  recordsSeen: number;
+  recordsSaved: number;
+  sourceTotal: number | null;
+  startedAt: Date;
+  updatedAt: Date;
+  completedAt?: Date;
+  lastError?: string;
+};
+
+type SyncResult = {
+  status: SyncRun["status"] | "already-complete" | "busy";
+  syncDate: string;
+  nextOffset: number;
+  pagesFetched: number;
+  recordsSaved: number;
+  sourceTotal: number | null;
+  message: string;
+};
+
+type HistoryFilters = {
+  state?: string;
+  district?: string;
+  market?: string;
+  commodity?: string;
+  days?: number;
+  limit?: number;
+};
+
+let clientPromise: Promise<MongoClient> | null = null;
+let indexesReady: Promise<void> | null = null;
+
+function getMongoUri(): string {
+  const uri = process.env.MONGODB_URI?.trim();
+  if (!uri) throw new Error("MongoDB is not configured. Set MONGODB_URI.");
+  return uri;
+}
+
+async function getDatabase(): Promise<Db> {
+  if (!clientPromise) {
+    const client = new MongoClient(getMongoUri(), {
+      maxPoolSize: 5,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 10_000,
+      connectTimeoutMS: 10_000,
+      retryWrites: true,
+    });
+    clientPromise = client.connect().catch((error) => {
+      clientPromise = null;
+      throw error;
+    });
+  }
+  const client = await clientPromise;
+  const databaseName = process.env.MONGODB_DATABASE?.trim();
+  return databaseName ? client.db(databaseName) : client.db();
+}
+
+async function getCollections() {
+  const db = await getDatabase();
+  const history = db.collection<HistoryDocument>(
+    process.env.MONGODB_HISTORY_COLLECTION?.trim() || "mandi_price_history",
+  );
+  const runs = db.collection<SyncRun>(
+    process.env.MONGODB_SYNC_COLLECTION?.trim() || "mandi_sync_runs",
+  );
+  const locks = db.collection(
+    process.env.MONGODB_LOCK_COLLECTION?.trim() || "mandi_sync_locks",
+  );
+
+  if (!indexesReady) {
+    indexesReady = Promise.all([
+      history.createIndex(
+        { snapshotDate: 1, recordKey: 1 },
+        { unique: true, name: "uniq_snapshot_record" },
+      ),
+      history.createIndex(
+        { expiresAt: 1 },
+        { expireAfterSeconds: 0, name: "ttl_15_day_history" },
+      ),
+      history.createIndex(
+        { commodity: 1, state: 1, snapshotDate: -1 },
+        { name: "history_commodity_state_date" },
+      ),
+      history.createIndex(
+        { state: 1, district: 1, market: 1, commodity: 1, snapshotDate: -1 },
+        { name: "history_market_filters_date" },
+      ),
+      runs.createIndex({ syncDate: -1 }, { name: "sync_date_desc" }),
+      locks.createIndex({ lockUntil: 1 }, { name: "sync_lock_expiry" }),
+    ]).then(() => undefined).catch((error) => {
+      indexesReady = null;
+      throw error;
+    });
+  }
+  await indexesReady;
+  return { db, history, runs, locks };
+}
+
+function toHistoryDocument(
+  record: MandiRecord,
+  snapshotDate: string,
+  fetchedAt: Date,
+): HistoryDocument {
+  const recordKey = buildMandiRecordKey(record);
+  return {
+    ...record,
+    _id: `${snapshotDate}:${recordKey}`,
+    recordKey,
+    snapshotDate,
+    fetchedAt,
+    expiresAt: historyExpiryDate(fetchedAt),
+  };
+}
+
+async function acquireLock(locks: Awaited<ReturnType<typeof getCollections>>["locks"]) {
+  const now = new Date();
+  const token = `${now.getTime()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    const result = await locks.findOneAndUpdate(
+      {
+        _id: "national-mandi-sync",
+        $or: [
+          { lockUntil: { $lte: now } },
+          { lockUntil: { $exists: false } },
+        ],
+      },
+      {
+        $set: { token, lockUntil: new Date(now.getTime() + LOCK_MS), acquiredAt: now },
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+    return result?.token === token ? token : null;
+  } catch (error) {
+    if ((error as { code?: number })?.code === 11000) return null;
+    throw error;
+  }
+}
+
+export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
+  const { history, runs, locks } = await getCollections();
+  const syncDate = indiaDateKey();
+  const token = await acquireLock(locks);
+  if (!token) {
+    return {
+      status: "busy",
+      syncDate,
+      nextOffset: 0,
+      pagesFetched: 0,
+      recordsSaved: 0,
+      sourceTotal: null,
+      message: "Another national mandi sync batch is already running.",
+    };
+  }
+
+  try {
+    await runs.updateOne(
+      { _id: syncDate },
+      {
+        $setOnInsert: {
+          syncDate,
+          status: "running",
+          nextOffset: 0,
+          pagesFetched: 0,
+          recordsSeen: 0,
+          recordsSaved: 0,
+          sourceTotal: null,
+          startedAt: new Date(),
+        },
+        $set: { updatedAt: new Date() },
+      },
+      { upsert: true },
+    );
+    let run = await runs.findOne({ _id: syncDate });
+    if (!run) throw new Error("Could not initialize the daily sync record.");
+
+    if (run.status === "complete" || run.status === "partial") {
+      return {
+        status: "already-complete",
+        syncDate,
+        nextOffset: run.nextOffset,
+        pagesFetched: run.pagesFetched,
+        recordsSaved: run.recordsSaved,
+        sourceTotal: run.sourceTotal,
+        message: run.status === "complete"
+          ? "Today's national mandi snapshot is already complete."
+          : "Today's sync reached the upstream pagination limit; saved data is marked partial.",
+      };
+    }
+
+    const deadline = Date.now() + SYNC_BUDGET_MS;
+    let pagesThisBatch = 0;
+    let savedThisBatch = 0;
+
+    while (pagesThisBatch < MAX_PAGES_PER_BATCH && Date.now() < deadline) {
+      const offset = run.nextOffset;
+      const page = await fetchLivePrices({ limit: PAGE_SIZE, offset });
+      const fetchedAt = new Date();
+      const documents = page.records.map((record) =>
+        toHistoryDocument(record, syncDate, fetchedAt),
+      );
+
+      if (documents.length) {
+        const operations = documents.map((document) => ({
+          updateOne: {
+            filter: { snapshotDate: syncDate, recordKey: document.recordKey },
+            update: { $set: document },
+            upsert: true,
+          },
+        }));
+        const write = await history.bulkWrite(operations, { ordered: false });
+        savedThisBatch += write.upsertedCount + write.modifiedCount;
+      }
+
+      const nextOffset = page.meta.nextOffset;
+      if (nextOffset <= offset) {
+        throw new Error("Government API pagination did not advance.");
+      }
+
+      const hasMore = page.meta.upstreamHasNext && !page.meta.truncated;
+      const reachedLimit = page.meta.truncated || nextOffset >= 1_000_000;
+      const nextStatus: SyncRun["status"] = reachedLimit
+        ? "partial"
+        : hasMore
+          ? "running"
+          : "complete";
+
+      await runs.updateOne(
+        { _id: syncDate },
+        {
+          $set: {
+            nextOffset,
+            sourceTotal: page.meta.total,
+            status: nextStatus,
+            updatedAt: new Date(),
+            ...(nextStatus === "complete" || nextStatus === "partial"
+              ? { completedAt: new Date() }
+              : {}),
+          },
+          $inc: {
+            pagesFetched: 1,
+            recordsSeen: page.records.length,
+            recordsSaved: documents.length,
+          },
+          $unset: { lastError: "" },
+        },
+      );
+
+      pagesThisBatch += 1;
+      run = (await runs.findOne({ _id: syncDate }))!;
+      if (nextStatus === "complete" || nextStatus === "partial") break;
+    }
+
+    return {
+      status: run.status,
+      syncDate,
+      nextOffset: run.nextOffset,
+      pagesFetched: pagesThisBatch,
+      recordsSaved: savedThisBatch,
+      sourceTotal: run.sourceTotal,
+      message: run.status === "complete"
+        ? "National mandi snapshot completed successfully."
+        : run.status === "partial"
+          ? "Sync stopped at the supported upstream pagination limit; coverage is partial."
+          : "Batch saved. The next scheduled invocation will resume from the saved offset.",
+    };
+  } catch (error) {
+    await runs.updateOne(
+      { _id: syncDate },
+      {
+        $set: {
+          status: "failed",
+          updatedAt: new Date(),
+          lastError: error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error",
+        },
+      },
+    );
+    throw error;
+  } finally {
+    await locks.updateOne(
+      { _id: "national-mandi-sync", token },
+      { $set: { lockUntil: new Date(0) }, $unset: { token: "" } },
+    );
+  }
+}
+
+export async function getMandiPriceHistory(filters: HistoryFilters = {}) {
+  const { history } = await getCollections();
+  const days = Math.min(Math.max(Math.trunc(filters.days ?? HISTORY_RETENTION_DAYS), 1), HISTORY_RETENTION_DAYS);
+  const fromDate = historyDateFromDays(days);
+  const query: Record<string, unknown> = {
+    snapshotDate: { $gte: fromDate },
+  };
+  for (const field of ["state", "district", "market", "commodity"] as const) {
+    const value = filters[field]?.trim();
+    if (value) query[field] = value;
+  }
+  const limit = Math.min(Math.max(Math.trunc(filters.limit ?? 500), 1), 5_000);
+  const [records, total] = await Promise.all([
+    history.find(query, { projection: { _id: 0, recordKey: 0, expiresAt: 0 } })
+      .sort({ snapshotDate: -1, arrival_date: -1, state: 1, market: 1 })
+      .limit(limit)
+      .toArray(),
+    history.countDocuments(query),
+  ]);
+  return {
+    records,
+    total,
+    days,
+    fromDate,
+    toDate: indiaDateKey(),
+    retentionDays: HISTORY_RETENTION_DAYS,
+  };
+}
+
+export async function getMandiHistorySyncStatus() {
+  const { runs, history } = await getCollections();
+  const [latest, storedRecords] = await Promise.all([
+    runs.findOne({}, { sort: { syncDate: -1 } }),
+    history.estimatedDocumentCount(),
+  ]);
+  return {
+    storage: "mongodb",
+    retentionDays: HISTORY_RETENTION_DAYS,
+    storedRecords,
+    latestSync: latest ? {
+      date: latest.syncDate,
+      status: latest.status,
+      nextOffset: latest.nextOffset,
+      pagesFetched: latest.pagesFetched,
+      recordsSeen: latest.recordsSeen,
+      recordsSaved: latest.recordsSaved,
+      sourceTotal: latest.sourceTotal,
+      updatedAt: latest.updatedAt.toISOString(),
+      completedAt: latest.completedAt?.toISOString() ?? null,
+      lastError: latest.lastError ?? null,
+    } : null,
+  };
+}
