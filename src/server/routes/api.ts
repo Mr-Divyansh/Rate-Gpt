@@ -537,7 +537,7 @@ router.get("/sync-status", async (_req: Request, res: Response) => {
   if (!configured) {
     return sendSuccess(res, {
       mode: "live-on-demand",
-      schedulerEnabled: true,
+      schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
       bulkSyncEnabled: true,
       priceStorage: "mongodb-15-day-ttl",
       storageConfigured: false,
