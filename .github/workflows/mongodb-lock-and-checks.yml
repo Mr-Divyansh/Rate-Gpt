@@ -1,0 +1,34 @@
+name: MongoDB history checks
+
+on:
+  push:
+    branches:
+      - main
+      - feat/mongodb-15-day-history
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Type-check
+        run: npm run lint
+      - name: Run deterministic tests
+        run: npm test
+      - name: Run API integration tests
+        run: npm run test:integration
+      - name: Build production frontend assets
+        run: npm run build
