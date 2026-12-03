@@ -161,7 +161,9 @@ export async function fetchPrices(params, { signal } = {}) {
 
 export async function fetchSyncStatus() {
   const { data } = await requestJson("/api/v1/sync-status");
-  if (!data || typeof data.freshnessStatus !== "string") {
+  // The sync-status endpoint reports database retention/sync state, not
+  // live-price freshness. Validate the fields that endpoint actually returns.
+  if (!data || typeof data.storageConfigured !== "boolean" || data.retentionDays !== 15) {
     throw new Error("The sync status response has an invalid format.");
   }
   return data;
