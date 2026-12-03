@@ -24,7 +24,7 @@ type HistoryDocument = MandiRecord & {
   expiresAt: Date;
 };
 
-type SyncRun = {
+type SyncLock = {\n  _id: string;\n  token?: string;\n  lockUntil?: Date;\n  acquiredAt?: Date;\n};\n\ntype SyncRun = {
   _id: string;
   syncDate: string;
   status: "running" | "complete" | "partial" | "failed";
