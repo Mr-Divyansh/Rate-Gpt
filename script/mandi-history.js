@@ -24,7 +24,7 @@ form?.addEventListener("submit", async (event) => {
     const body = await response.json().catch(() => null);
     if (!response.ok || body?.success !== true || !Array.isArray(body.data)) throw new Error("Historical API request failed");
     if (body.data.length === 0) { statusNode.textContent = message("empty"); return; }
-    for (const record of body.data) { const row = document.createElement("tr"); appendCell(row, record.arrival_date); appendCell(row, record.commodity); appendCell(row, record.market); appendCell(row, record.district); appendCell(row, formatPrice(record.min_price) + " – " + formatPrice(record.max_price)); appendCell(row, formatPrice(record.modal_price)); tableBody.append(row); }
+    for (const record of body.data) { const row = document.createElement("tr"); appendCell(row, record.snapshotDate); appendCell(row, record.arrival_date); appendCell(row, record.commodity); appendCell(row, record.market); appendCell(row, record.district); appendCell(row, record.state); appendCell(row, formatPrice(record.min_price) + " – " + formatPrice(record.max_price)); appendCell(row, formatPrice(record.modal_price)); appendCell(row, record.source_unit); tableBody.append(row); }
     const meta = body.meta ?? {};
     statusNode.textContent = message("loaded", meta.total ?? body.data.length, meta.fromDate ?? "", meta.toDate ?? "");
     tableWrap.hidden = false;
