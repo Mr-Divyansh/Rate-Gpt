@@ -1,4 +1,4 @@
-import { MongoClient, type Collection, type Db } from "mongodb";
+import { MongoClient, type Db, type Filter } from "mongodb";
 import {
   fetchLivePrices,
   type MandiRecord,
@@ -231,13 +231,16 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
       );
 
       if (documents.length) {
-        const operations = documents.map((document) => ({
-          updateOne: {
-            filter: { snapshotDate: syncDate, recordKey: document.recordKey },
-            update: { $set: document },
-            upsert: true,
-          },
-        }));
+        const operations = documents.map((document) => {
+          const { _id, ...fields } = document;
+          return {
+            updateOne: {
+              filter: { _id },
+              update: { $set: fields },
+              upsert: true,
+            },
+          };
+        });
         const write = await history.bulkWrite(operations, { ordered: false });
         savedThisBatch += write.upsertedCount + write.modifiedCount;
       }
@@ -327,7 +330,7 @@ export async function getMandiPriceHistory(filters: HistoryFilters = {}) {
   }
   const limit = Math.min(Math.max(Math.trunc(filters.limit ?? 500), 1), 5_000);
   const [records, total] = await Promise.all([
-    history.find(query, { projection: { _id: 0, recordKey: 0, expiresAt: 0 } })
+    history.find(query as Filter<HistoryDocument>, { projection: { _id: 0, recordKey: 0, expiresAt: 0 } })
       .sort({ snapshotDate: -1, arrival_date: -1, state: 1, market: 1 })
       .limit(limit)
       .toArray(),
