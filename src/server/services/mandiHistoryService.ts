@@ -94,7 +94,7 @@ async function getCollections() {
   const runs = db.collection<SyncRun>(
     process.env.MONGODB_SYNC_COLLECTION?.trim() || "mandi_sync_runs",
   );
-  const locks = db.collection(
+  const locks = db.collection<SyncLock>(
     process.env.MONGODB_LOCK_COLLECTION?.trim() || "mandi_sync_locks",
   );
 
