@@ -4,6 +4,7 @@ import {
   historyExpiryDate,
   HISTORY_RETENTION_DAYS,
   indiaDateKey,
+  isTerminalSyncStatus,
 } from "../services/mandiHistoryUtils.js";
 
 const now = new Date("2026-12-03T06:30:00.000Z");
@@ -23,6 +24,10 @@ function assert(condition: boolean, message: string) {
 }
 
 assert(HISTORY_RETENTION_DAYS === 15, "history retention is fixed to 15 days");
+assert(isTerminalSyncStatus("complete"), "completed daily syncs remain terminal");
+assert(isTerminalSyncStatus("partial"), "partial daily syncs remain terminal");
+assert(!isTerminalSyncStatus("running"), "running daily syncs are resumable");
+assert(!isTerminalSyncStatus("failed"), "failed daily syncs are retryable");
 assert(indiaDateKey(now) === "2026-12-03", "snapshot date uses India timezone");
 assert(historyDateFromDays(15, now) === "2026-11-19", "15-day query includes today and previous 14 dates");
 assert(
