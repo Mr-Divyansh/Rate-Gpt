@@ -2,32 +2,146 @@ const form = document.getElementById("historySearchForm");
 const statusNode = document.getElementById("historyStatus");
 const tableWrap = document.getElementById("historyTableWrap");
 const tableBody = document.getElementById("historyTableBody");
+const datePicker = document.getElementById("historyDatePicker");
+const dateChips = document.getElementById("historyDateChips");
+const presentButton = document.getElementById("viewPresent");
 const messages = {
-  en: { loading: "Loading historical records…", empty: "No matching historical records are stored yet. Daily history becomes available as collection runs.", failed: "Historical prices are temporarily unavailable. Please try again later.", loaded: (count, from, to) => `Showing ${count.toLocaleString("en-IN")} stored records · ${from} to ${to}` },
-  hi: { loading: "पुराने रिकॉर्ड लोड हो रहे हैं…", empty: "अभी मेल खाते पुराने रिकॉर्ड उपलब्ध नहीं हैं। दैनिक संग्रह चलने पर इतिहास उपलब्ध होगा।", failed: "पुराने भाव अभी उपलब्ध नहीं हैं। कृपया बाद में फिर कोशिश करें।", loaded: (count, from, to) => `${count.toLocaleString("en-IN")} रिकॉर्ड दिखाए जा रहे हैं · ${from} से ${to} तक` },
+  en: {
+    loading: "Loading saved prices for this date…",
+    empty: "No saved snapshot exists for this date yet. Daily history appears as collection runs successfully.",
+    failed: "Historical prices are temporarily unavailable. The history service could not be reached.",
+    loaded: (count, date) => `Showing ${count.toLocaleString("en-IN")} saved records for ${date}`,
+    today: "Today", ago: (n) => n === 1 ? "1 day ago" : `${n} days ago`,
+    choose: "Choose a day", present: "Present prices are shown in the live table above."
+  },
+  hi: {
+    loading: "इस तारीख के सेव किए गए भाव लोड हो रहे हैं…",
+    empty: "इस तारीख का सेव किया हुआ स्नैपशॉट अभी उपलब्ध नहीं है। सफल दैनिक संग्रह के बाद इतिहास दिखेगा।",
+    failed: "पुराने भाव अभी उपलब्ध नहीं हैं। हिस्ट्री सर्विस से कनेक्शन नहीं हो पाया।",
+    loaded: (count, date) => `${date} के ${count.toLocaleString("en-IN")} सेव रिकॉर्ड दिखाए जा रहे हैं`,
+    today: "आज", ago: (n) => `${n} दिन पहले`,
+    choose: "तारीख चुनें", present: "ऊपर लाइव टेबल में आज के वर्तमान भाव दिखाए जा रहे हैं।"
+  },
 };
-const message = (key, ...args) => { const lang = document.documentElement.lang === "hi" ? "hi" : "en"; const value = messages[lang][key]; return typeof value === "function" ? value(...args) : value; };
+const lang = () => document.documentElement.lang === "hi" ? "hi" : "en";
+const message = (key, ...args) => { const value = messages[lang()][key]; return typeof value === "function" ? value(...args) : value; };
 const formatPrice = (value) => { if (value === null || value === undefined || value === "") return "—"; const number = Number(value); return Number.isFinite(number) ? number.toLocaleString("en-IN") : String(value); };
 const appendCell = (row, value) => { const cell = document.createElement("td"); cell.textContent = value === null || value === undefined || value === "" ? "—" : String(value); row.append(cell); };
-form?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const submit = form.querySelector('button[type="submit"]');
-  submit.disabled = true;
-  statusNode.textContent = message("loading");
-  tableWrap.hidden = true;
+const localDateKey = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+const dateFromKey = (key) => { const [year, month, day] = key.split("-").map(Number); return new Date(year, month - 1, day); };
+const dateLabel = (key) => new Intl.DateTimeFormat(lang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }).format(dateFromKey(key));
+let selectedDate = localDateKey(new Date());
+let cachedRecords = null;
+let requestInFlight = false;
+const dates = Array.from({ length: 15 }, (_, index) => {
+  const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - index);
+  return { key: localDateKey(date), date, daysAgo: index };
+});
+if (datePicker) {
+  datePicker.max = dates[0].key;
+  datePicker.min = dates[14].key;
+  datePicker.value = selectedDate;
+}
+function renderDateChips() {
+  if (!dateChips) return;
+  dateChips.replaceChildren();
+  for (const item of dates) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "history-date-chip";
+    button.dataset.date = item.key;
+    button.setAttribute("aria-pressed", String(item.key === selectedDate));
+    const dayNumber = document.createElement("span");
+    dayNumber.className = "day-number";
+    dayNumber.textContent = new Intl.DateTimeFormat(lang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric" }).format(item.date);
+    const caption = document.createElement("span");
+    caption.className = "day-caption";
+    caption.textContent = item.daysAgo === 0 ? message("today") : message("ago", item.daysAgo);
+    const week = document.createElement("span");
+    week.className = "day-week";
+    week.textContent = new Intl.DateTimeFormat(lang() === "hi" ? "hi-IN" : "en-IN", { weekday: "short" }).format(item.date);
+    button.append(dayNumber, caption, week);
+    button.addEventListener("click", () => selectDate(item.key));
+    dateChips.append(button);
+  }
+}
+function renderRecords(records) {
   tableBody.replaceChildren();
+  for (const record of records) {
+    const row = document.createElement("tr");
+    appendCell(row, record.snapshotDate);
+    appendCell(row, record.arrival_date);
+    appendCell(row, record.commodity);
+    appendCell(row, record.market);
+    appendCell(row, record.district);
+    appendCell(row, record.state);
+    appendCell(row, formatPrice(record.min_price) + " – " + formatPrice(record.max_price));
+    appendCell(row, formatPrice(record.modal_price));
+    appendCell(row, record.source_unit);
+    tableBody.append(row);
+  }
+  tableWrap.hidden = records.length === 0;
+}
+function setStatus(text, state = "") {
+  statusNode.textContent = text;
+  statusNode.dataset.state = state;
+}
+async function loadHistory() {
+  if (requestInFlight) return;
+  requestInFlight = true;
+  setStatus(message("loading"));
+  tableWrap.hidden = true;
   try {
-    const params = new URLSearchParams({ days: "15", limit: "500" });
+    const params = new URLSearchParams({ days: "15", limit: "5000" });
     const values = new FormData(form);
-    for (const name of ["state", "district", "market", "commodity"]) { const value = values.get(name)?.toString().trim(); if (value) params.set(name, value); }
+    for (const name of ["state", "district", "market", "commodity"]) {
+      const value = values.get(name)?.toString().trim();
+      if (value) params.set(name, value);
+    }
     const response = await fetch("/api/v1/prices/trend?" + params.toString(), { headers: { Accept: "application/json" }, cache: "no-store" });
     const body = await response.json().catch(() => null);
     if (!response.ok || body?.success !== true || !Array.isArray(body.data)) throw new Error("Historical API request failed");
-    if (body.data.length === 0) { statusNode.textContent = message("empty"); return; }
-    for (const record of body.data) { const row = document.createElement("tr"); appendCell(row, record.snapshotDate); appendCell(row, record.arrival_date); appendCell(row, record.commodity); appendCell(row, record.market); appendCell(row, record.district); appendCell(row, record.state); appendCell(row, formatPrice(record.min_price) + " – " + formatPrice(record.max_price)); appendCell(row, formatPrice(record.modal_price)); appendCell(row, record.source_unit); tableBody.append(row); }
-    const meta = body.meta ?? {};
-    statusNode.textContent = message("loaded", meta.total ?? body.data.length, meta.fromDate ?? "", meta.toDate ?? "");
-    tableWrap.hidden = false;
-  } catch { statusNode.textContent = message("failed"); }
-  finally { submit.disabled = false; }
+    cachedRecords = body.data;
+    const records = cachedRecords.filter((record) => record.snapshotDate === selectedDate);
+    renderRecords(records);
+    setStatus(records.length ? message("loaded", records.length, dateLabel(selectedDate)) : message("empty"), records.length ? "success" : "empty");
+  } catch {
+    cachedRecords = null;
+    setStatus(message("failed"), "error");
+  } finally {
+    requestInFlight = false;
+  }
+}
+function selectDate(key) {
+  if (!dates.some((item) => item.key === key)) return;
+  selectedDate = key;
+  if (datePicker) datePicker.value = key;
+  renderDateChips();
+  if (cachedRecords) {
+    const records = cachedRecords.filter((record) => record.snapshotDate === selectedDate);
+    renderRecords(records);
+    setStatus(records.length ? message("loaded", records.length, dateLabel(selectedDate)) : message("empty"), records.length ? "success" : "empty");
+  } else {
+    loadHistory();
+  }
+}
+form?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  cachedRecords = null;
+  await loadHistory();
 });
+datePicker?.addEventListener("change", () => selectDate(datePicker.value));
+presentButton?.addEventListener("click", () => {
+  const liveRefresh = document.getElementById("refreshPrices");
+  if (liveRefresh && !liveRefresh.disabled) liveRefresh.click();
+  document.getElementById("pricesHeading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  setStatus(message("present"));
+  tableWrap.hidden = true;
+  renderDateChips();
+});
+renderDateChips();
