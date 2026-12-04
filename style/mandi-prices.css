@@ -2851,3 +2851,9 @@ html[data-theme="dark"] .page-prices .history-date-chip{border-color:#3c5743;bac
 html[data-theme="dark"] .page-prices .history-date-chip[aria-pressed="true"]{background:linear-gradient(160deg,#27835b,#176343);color:#fff}
 @media(max-width:1000px){.page-prices .history-date-chips{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-width:560px){.page-prices .history-date-inline{align-items:stretch;flex-wrap:wrap}.page-prices .history-date-inline label{width:100%}.page-prices .history-date-inline input{flex:1 1 150px}.page-prices .history-present-btn{flex:0 0 auto}.page-prices .history-date-chips{grid-template-columns:repeat(5,minmax(0,1fr))}.page-prices .history-date-chip{min-height:58px}}
+
+/* Keep the date picker immediately to the left of the crop search / Ctrl+K hint. */
+@media(min-width:641px){
+  .page-prices .toolbar{grid-template-columns:minmax(250px,auto) minmax(0,1fr) minmax(0,180px) auto}
+  .page-prices .history-date-inline{grid-column:auto;min-width:250px}
+}
