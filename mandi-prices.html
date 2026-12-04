@@ -151,6 +151,11 @@
       </header>
 
       <div class="toolbar">
+        <div class="history-date-inline" aria-label="Historical date selector">
+          <label for="historyDatePicker" data-i18n="history.dateLabel">View prices for</label>
+          <input id="historyDatePicker" type="date" aria-label="Choose a historical snapshot date">
+          <button class="btn history-present-btn" id="viewPresent" type="button" data-i18n="history.viewPresent">View present</button>
+        </div>
         <div class="field search-field">
           <label class="sr-only" for="cropSearch" data-i18n="results.search">Search crops</label>
           <span class="search-wrap">
@@ -210,6 +215,10 @@
           <h2 id="historyTitle" data-i18n="history.title">Explore recent mandi records</h2>
           <p class="history-description" data-i18n="history.description">Rate-GPT retains up to 15 days of collected price snapshots. History builds as daily collection runs; records from before collection began cannot be recreated unless the government source provides them.</p>
         </div></div>
+        <div class="history-date-panel">
+          <div class="history-date-panel-head"><span data-i18n="history.chooseDay">Choose a day</span><span class="history-retention-pill" data-i18n="history.retention">Last 15 days</span></div>
+          <div class="history-date-chips" id="historyDateChips" role="group" aria-label="Choose one of the last 15 days"></div>
+        </div>
         <form id="historySearchForm" class="history-filters">
           <div class="field"><label for="historyState" data-i18n="field.state">State</label><input id="historyState" name="state" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.statePlaceholder" placeholder="e.g. Himachal Pradesh"></div>
           <div class="field"><label for="historyDistrict" data-i18n="field.district">District</label><input id="historyDistrict" name="district" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.districtPlaceholder" placeholder="e.g. Kangra"></div>
