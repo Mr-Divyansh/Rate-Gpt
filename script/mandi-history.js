@@ -137,6 +137,8 @@ form?.addEventListener("submit", async (event) => {
 });
 datePicker?.addEventListener("change", () => selectDate(datePicker.value));
 presentButton?.addEventListener("click", () => {
+  selectedDate = dates[0].key;
+  if (datePicker) datePicker.value = selectedDate;
   const liveRefresh = document.getElementById("refreshPrices");
   if (liveRefresh && !liveRefresh.disabled) liveRefresh.click();
   document.getElementById("pricesHeading")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -144,4 +146,5 @@ presentButton?.addEventListener("click", () => {
   tableWrap.hidden = true;
   renderDateChips();
 });
+document.addEventListener("langchange", renderDateChips);
 renderDateChips();
