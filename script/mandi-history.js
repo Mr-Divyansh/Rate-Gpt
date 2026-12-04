@@ -9,7 +9,9 @@ const messages = {
   en: {
     loading: "Loading saved prices for this date…",
     empty: "No saved snapshot exists for this date yet. Daily history appears as collection runs successfully.",
-    failed: "Historical prices are temporarily unavailable. The history service could not be reached.",
+    failed: "Historical prices are temporarily unavailable. MongoDB is not reachable from the production API. Please retry shortly.",
+    timeout: "The history request timed out. The server is not responding; please retry.",
+    retry: "Retry",
     loaded: (count, date) => `Showing ${count.toLocaleString("en-IN")} saved records for ${date}`,
     today: "Today", ago: (n) => n === 1 ? "1 day ago" : `${n} days ago`,
     choose: "Choose a day", present: "Present prices are shown in the live table above."
@@ -17,7 +19,9 @@ const messages = {
   hi: {
     loading: "इस तारीख के सेव किए गए भाव लोड हो रहे हैं…",
     empty: "इस तारीख का सेव किया हुआ स्नैपशॉट अभी उपलब्ध नहीं है। सफल दैनिक संग्रह के बाद इतिहास दिखेगा।",
-    failed: "पुराने भाव अभी उपलब्ध नहीं हैं। हिस्ट्री सर्विस से कनेक्शन नहीं हो पाया।",
+    failed: "पुराने भाव अभी उपलब्ध नहीं हैं। Production API का MongoDB से कनेक्शन नहीं हो पा रहा है। थोड़ी देर बाद फिर कोशिश करें।",
+    timeout: "हिस्ट्री रिक्वेस्ट का समय समाप्त हो गया। सर्वर जवाब नहीं दे रहा है; फिर कोशिश करें।",
+    retry: "फिर कोशिश करें",
     loaded: (count, date) => `${date} के ${count.toLocaleString("en-IN")} सेव रिकॉर्ड दिखाए जा रहे हैं`,
     today: "आज", ago: (n) => `${n} दिन पहले`,
     choose: "तारीख चुनें", present: "ऊपर लाइव टेबल में आज के वर्तमान भाव दिखाए जा रहे हैं।"
@@ -88,8 +92,16 @@ function renderRecords(records) {
   tableWrap.hidden = records.length === 0;
 }
 function setStatus(text, state = "") {
-  statusNode.textContent = text;
+  statusNode.replaceChildren(document.createTextNode(text));
   statusNode.dataset.state = state;
+  if (state === "error") {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn history-retry-btn";
+    retry.textContent = message("retry");
+    retry.addEventListener("click", () => { cachedRecords = null; loadHistory(); });
+    statusNode.append(" ", retry);
+  }
 }
 async function loadHistory() {
   if (requestInFlight) return;
@@ -103,16 +115,20 @@ async function loadHistory() {
       const value = values.get(name)?.toString().trim();
       if (value) params.set(name, value);
     }
-    const response = await fetch("/api/v1/prices/trend?" + params.toString(), { headers: { Accept: "application/json" }, cache: "no-store" });
+    const response = await fetch("/api/v1/prices/trend?" + params.toString(), { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(15_000) });
     const body = await response.json().catch(() => null);
-    if (!response.ok || body?.success !== true || !Array.isArray(body.data)) throw new Error("Historical API request failed");
+    if (!response.ok || body?.success !== true || !Array.isArray(body.data)) {
+      const error = new Error("Historical API request failed");
+      error.status = response.status;
+      throw error;
+    }
     cachedRecords = body.data;
     const records = cachedRecords.filter((record) => record.snapshotDate === selectedDate);
     renderRecords(records);
     setStatus(records.length ? message("loaded", records.length, dateLabel(selectedDate)) : message("empty"), records.length ? "success" : "empty");
-  } catch {
+  } catch (error) {
     cachedRecords = null;
-    setStatus(message("failed"), "error");
+    setStatus(error?.name === "TimeoutError" || error?.name === "AbortError" ? message("timeout") : message("failed"), "error");
   } finally {
     requestInFlight = false;
   }
