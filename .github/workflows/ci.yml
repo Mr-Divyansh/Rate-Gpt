@@ -28,7 +28,7 @@ jobs:
           curl --fail --silent --show-error --location "https://codeload.github.com/${SOURCE_REPOSITORY}/tar.gz/${SOURCE_SHA}" | tar --extract --gzip --strip-components=1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (Node.js 24 runtime)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v7.1.0 (Node.js 24 runtime)
         with:
           node-version: 22
           cache: npm
