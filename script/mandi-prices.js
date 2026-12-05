@@ -1139,6 +1139,13 @@ async function init() {
     : loadLocation();
   if (initial && state.states.includes(initial.state)) {
     await chooseState(initial.state, initial);
+    // Deep links must always finish with a direct live-price request after the
+    // state → district → mandi directory hydration chain. This guards against
+    // stale selector caches or a cancelled first request leaving a selected
+    // mandi heading with an empty table even though the live API has records.
+    if (state.market && !state.error) {
+      await loadPrices();
+    }
   }
 }
 
