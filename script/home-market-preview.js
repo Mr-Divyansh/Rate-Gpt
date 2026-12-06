@@ -155,10 +155,10 @@ function boardRow(record, axis) {
   crop.append(strong);
   const second = [
     names.secondary,
-    record.variety,
+    typeof record.variety === "string" && record.variety.trim() && !/^other$/i.test(record.variety.trim()) ? record.variety.trim() : "",
     record.market,
     record.district,
-    record.source_unit || t("results.unitUnavailable"),
+    typeof record.source_unit === "string" && record.source_unit.trim() && !/not provided by source/i.test(record.source_unit) ? record.source_unit.trim() : "",
   ].filter(Boolean).join(" · ");
   if (second) {
     const small = document.createElement("small");
@@ -221,7 +221,7 @@ function renderBoard() {
 
   $("boardLink").hidden = false;
   const { latest, rows: records, history } = board;
-  title.textContent = t("board.titleNone");
+  title.textContent = t("board.titleIndia");
   $("boardMeta").textContent = t("board.meta", {
     district: latest.district,
     state: latest.state,

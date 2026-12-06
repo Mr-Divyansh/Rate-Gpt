@@ -100,7 +100,7 @@ if (root) {
         render(latestData);
         showStatus(t("about.contributions.error"), true);
       } else {
-        showStatus(t("about.contributions.error"), true);
+        root.hidden = true;
       }
     } finally {
       refresh.disabled = false;

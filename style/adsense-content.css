@@ -723,3 +723,9 @@ html[data-theme="dark"] .weather-editorial .editorial-note a:hover {
 .ad-unit:has(.adsbygoogle[data-ad-slot=""]) {
   display: none !important;
 }
+
+
+/* Hide reserved ad slots until AdSense confirms that an ad actually filled them. */
+.ad-unit:has(.adsbygoogle:not([data-ad-status="filled"])) {
+  display: none;
+}
