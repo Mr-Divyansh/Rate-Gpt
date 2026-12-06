@@ -553,7 +553,7 @@ router.get("/sync-status", async (_req: Request, res: Response) => {
     return sendSuccess(res, {
       mode: "live-plus-daily-snapshots",
       schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
-      bulkSyncEnabled: true,
+      bulkSyncEnabled: Boolean(process.env.CRON_SECRET?.trim()),
       priceStorage: "mongodb-15-day-ttl",
       storageConfigured: true,
       storageAvailable: true,
