@@ -275,7 +275,7 @@ router.get("/prices/trend", async (req: Request, res: Response) => {
       "Historical mandi prices retrieved",
     );
   } catch (error: any) {
-    console.error("[Route /prices/trend] MongoDB history read failed", {
+    console.warn("[Route /prices/trend] MongoDB history storage is unavailable", {
       name: error?.name,
       code: error?.code,
     });
