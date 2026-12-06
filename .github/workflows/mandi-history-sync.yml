@@ -25,7 +25,26 @@ jobs:
             echo "::error::Add RATE_GPT_CRON_SECRET in GitHub Actions secrets."
             exit 1
           fi
+      - name: Check production history storage readiness
+        id: readiness
+        run: |
+          set -euo pipefail
+          if ! status="$(curl --fail --silent --show-error --max-time 20 https://rate-gpt.vercel.app/api/v1/sync-status)"; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Rate-GPT history status endpoint is unavailable; this scheduled batch will be skipped."
+            echo "History sync skipped: production status endpoint unavailable." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if echo "$status" | jq -e '.success == true and .data.storageConfigured == true and .data.storageAvailable == true and .data.schedulerEnabled == true' >/dev/null; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "MongoDB history storage is reachable and scheduled sync is enabled."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::MongoDB history storage is not reachable/configured or the scheduler is disabled; skipping this batch without opening the database publicly."
+            echo "History sync skipped: Atlas connectivity or scheduler configuration is not ready." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Run one resumable national mandi batch
+        if: steps.readiness.outputs.ready == 'true'
         env:
           CRON_SECRET: ${{ secrets.RATE_GPT_CRON_SECRET }}
         run: |
