@@ -3,7 +3,7 @@
   "info": {
     "title": "Rate-GPT Mandi Prices API",
     "version": "1.0.0",
-    "description": "Public API for on-demand government-reported Indian mandi price observations. Price records are fetched live from Government of India OGD / AGMARKNET and are not persisted by Rate-GPT. Published arrival observations are not guaranteed real-time trading quotes. The contact endpoint accepts consented messages and forwards them server-to-server."
+    "description": "Public API for government-reported Indian mandi price observations. Live prices are fetched on demand from Government of India OGD / AGMARKNET. A separate protected sync stores daily snapshots in MongoDB with a 15-day TTL; the trend endpoint is available only when storage is reachable and collected snapshots exist. Published arrival observations are not guaranteed real-time trading quotes. The contact endpoint accepts consented messages and forwards them server-to-server."
   },
   "servers": [
     {
@@ -215,22 +215,84 @@
     },
     "/sync-status": {
       "get": {
-        "summary": "Describe live-only data mode",
+        "summary": "Report MongoDB history configuration and readiness",
         "responses": {
           "200": {
-            "description": "Data mode and freshness explanation"
+            "description": "Reports storageConfigured, storageAvailable, schedulerEnabled, retentionDays and latest sync status without exposing credentials."
           }
         }
       }
     },
     "/prices/trend": {
       "get": {
-        "summary": "Historical trends (not available)",
+        "summary": "Read rolling 15-day stored price snapshots",
         "responses": {
-          "410": {
-            "description": "Historical storage is disabled"
+          "200": {
+            "description": "Stored snapshots with snapshot date, source arrival date, price values, unit and fetch timestamp."
+          },
+          "400": {
+            "description": "Invalid history filters or date range."
+          },
+          "503": {
+            "description": "Historical storage is not configured or cannot currently be reached."
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commodity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 15
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000,
+              "default": 500
+            }
+          }
+        ]
       }
     },
     "/contact": {

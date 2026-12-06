@@ -11,6 +11,16 @@ Use `.env.example` as the template. Keep `.env` local. Variables prefixed with `
 | `WEB3FORMS_ACCESS_KEY` | Only for optional server proxy | Used only by `POST /api/v1/contact`. Web3Forms requires a Pro plan and the Vercel server IP on its safelist for server-side submissions. The public contact page does not use this proxy. |
 | `VITE_WEATHERAPI_KEY` | Optional | Public browser-side WeatherAPI key compiled into the Weather page. Vite `VITE_` values are visible to every visitor; restrict this key through WeatherAPI controls and never use it for a server-side secret. There is no source-code fallback. Configure the public key in the Vercel environment for each deployment target that should offer weather; without it, the page reports that weather is not configured. |
 | `PORT` | No | Local server port; defaults to 3000. |
+| `MONGODB_URI` | Yes for 15-day history | Server-only MongoDB Atlas connection URI. Never expose it in a `VITE_` variable. |
+| `MONGODB_DATABASE` | No | History database name; defaults to `rate_gpt`. |
+| `CRON_SECRET` | Yes for scheduled history sync | Server-only bearer secret protecting `POST /api/v1/internal/mandi-sync`. Store the same value in GitHub Actions as `RATE_GPT_CRON_SECRET`. |
 | `NODE_ENV` | No | Use `production` in production. |
 
-No database URL, storage path, sync secret, cron secret, or Neon configuration is used by this application.
+
+
+
+## MongoDB network readiness
+
+The presence of `MONGODB_URI` only means that storage is configured; it does not prove that the production function can connect. The `/api/v1/sync-status` endpoint exposes both `storageConfigured` and `storageAvailable`. If Atlas rejects the deployment's outbound IP, the API remains available for live prices but 15-day history and scheduled snapshots remain unavailable.
+
+Do not add `0.0.0.0/0` to the Atlas IP access list as a workaround. Use a supported static-egress option or a separately hosted worker/API with a fixed IP that can be allowlisted.

@@ -3,6 +3,7 @@ const TIMEOUT_MS = 15_000;
 const expectedCommitSha = process.env.RATE_GPT_EXPECTED_COMMIT_SHA;
 let passed = 0;
 let failed = 0;
+let warnings = 0;
 
 function indiaTodayIsoDate(): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -27,6 +28,11 @@ function check(condition: boolean, label: string): void {
   }
 }
 
+function warn(label: string): void {
+  warnings += 1;
+  console.warn(`WARN ${label}`);
+}
+
 async function request(path: string): Promise<Response> {
   return fetch(new URL(path, BASE_URL), {
     headers: { Accept: "application/json, text/html" },
@@ -48,9 +54,10 @@ async function main(): Promise<void> {
     discovery.response.status === 200 &&
       discovery.body?.success === true &&
       discovery.body?.data?.openapi === "https://rate-gpt.vercel.app/openapi.json" &&
-      discovery.body?.data?.priceStorage === "disabled" &&
+      discovery.body?.data?.priceStorage === "mongodb-15-day-ttl" &&
+      discovery.body?.data?.priceDataMode === "live-plus-daily-snapshots" &&
       (!expectedCommitSha || discovery.body?.data?.commitSha === expectedCommitSha),
-    "AI-readable API discovery endpoint advertises OpenAPI, live-only mode and the expected deployed commit",
+    "AI-readable API discovery endpoint advertises the configured 15-day snapshot architecture and expected deployed commit",
   );
 
   const openapi = await request("/openapi.json");
@@ -76,13 +83,28 @@ async function main(): Promise<void> {
   check(health.body?.success === true && health.body?.data?.status === "ok", "health response has the documented success envelope");
 
   const sync = await json("/api/v1/sync-status");
-  check(sync.response.status === 200 && sync.body?.success === true, "on-demand status endpoint is available");
+  check(sync.response.status === 200 && sync.body?.success === true, "history storage status endpoint is available");
   check(
-    sync.body?.data?.mode === "on-demand" &&
-      sync.body?.data?.priceStorage === "disabled" &&
-      sync.body?.data?.schedulerEnabled === false,
-    "production reports live-only mode without persistent price storage",
+    sync.body?.data?.priceStorage === "mongodb-15-day-ttl" &&
+      sync.body?.data?.storageConfigured === true &&
+      typeof sync.body?.data?.storageAvailable === "boolean" &&
+      typeof sync.body?.data?.schedulerEnabled === "boolean",
+    "production reports configured history storage and explicit availability/scheduler state",
   );
+  if (sync.body?.data?.storageAvailable === false) {
+    warn("MongoDB history storage is configured but unreachable; 15-day history remains unavailable until Atlas networking is fixed.");
+  } else if (sync.body?.data?.storageAvailable === true && Number(sync.body?.data?.storedRecords ?? 0) === 0) {
+    warn("MongoDB is reachable, but no daily snapshot records have been collected yet.");
+  }
+
+  const trend = await json("/api/v1/prices/trend?days=15&limit=1");
+  if (trend.response.status === 200 && trend.body?.success === true && Array.isArray(trend.body?.data)) {
+    check(true, "15-day history endpoint returns a valid records array");
+  } else if (trend.response.status === 503 && trend.body?.error?.code === "HISTORY_UNAVAILABLE") {
+    warn("15-day history endpoint is correctly reporting temporary storage unavailability.");
+  } else {
+    check(false, "15-day history endpoint returns records or the documented temporary-unavailable response");
+  }
 
   const filters = await json("/api/v1/meta/filters");
   check(filters.response.status === 200 && filters.body?.success === true, "government location catalogue endpoint is available");
@@ -271,7 +293,7 @@ async function main(): Promise<void> {
       (imageFailures.length ? ": " + imageFailures.join(", ") : ""),
   );
 
-  console.log(`\nProduction smoke checks: ${passed} passed, ${failed} failed`);
+  console.log(`\nProduction smoke checks: ${passed} passed, ${warnings} warnings, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;
 }
 
