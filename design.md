@@ -79,8 +79,7 @@ uses a table; mobile uses stacked cards. All images carry real or empty (`alt=""
 alt text as appropriate; none are missing it.
 
 ## 9. Data & security notes relevant to design
-- `priceStorage: disabled` — prices are always fetched on demand, never cached/served
-  stale, by product decision (not just an implementation detail).
+- Live price observations are fetched on demand; a separate MongoDB service stores daily snapshots for a rolling 15-day history window. Historical data is served only when the database is reachable and a snapshot exists.
 - The WeatherAPI key is intentionally used client-side (the CSP allows direct calls to
   `api.weatherapi.com`), but must come only from `VITE_WEATHERAPI_KEY` at build time —
   never hardcoded in source, even as a fallback.
