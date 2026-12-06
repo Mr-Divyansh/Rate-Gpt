@@ -154,7 +154,9 @@ This document is the implementation checklist, not evidence that a feature is al
 - Added tests for calculation helpers, units, pagination/filter hooks, bilingual keys, PWA boundaries, voice entry and dashboard storage limits; included the new checks in npm test.
 
 ### Remaining work and verification gates
-- Historical mandi price analytics and price alerts remain blocked on an approved persistent data store / ingestion strategy. The current government endpoint does not provide the historical date-range service required by the roadmap; no historical values or alerts are fabricated.
+- Implemented a rolling 15-day MongoDB snapshot service with idempotent record keys, resumable national pagination, a sync lock, daily run status, and TTL retention. The scheduled GitHub Actions workflow calls the protected Vercel sync endpoint.
+- Historical analytics are not yet accepted as production-complete: the Vercel Hobby deployment currently cannot reach Atlas because its dynamic outbound IP is not in the cluster allowlist. The production API reports history storage as unavailable, and no chart data is available until a secure fixed-egress/networking solution is approved and verified.
+- Price alerts remain unimplemented. The current government endpoint does not provide reliable historical date-range retrieval; no historical values or alerts are fabricated.
 - A real hosted AI assistant remains unimplemented. It requires approved server-side model configuration, rate limits, privacy handling, prompt-injection defenses and grounded fallback.
 - The dashboard is local to one browser/device; it is not an account-backed cross-device profile.
 - Voice input is speech-to-text for the crop field, not a full spoken conversational assistant.
