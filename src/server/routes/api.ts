@@ -536,11 +536,12 @@ router.get("/sync-status", async (_req: Request, res: Response) => {
   const configured = Boolean(process.env.MONGODB_URI?.trim());
   if (!configured) {
     return sendSuccess(res, {
-      mode: "live-on-demand",
-      schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
-      bulkSyncEnabled: true,
+      mode: "live-only",
+      schedulerEnabled: false,
+      bulkSyncEnabled: false,
       priceStorage: "mongodb-15-day-ttl",
       storageConfigured: false,
+      storageAvailable: false,
       retentionDays: 15,
       latestSync: null,
       source: "Government of India OGD / AGMARKNET",
@@ -551,20 +552,35 @@ router.get("/sync-status", async (_req: Request, res: Response) => {
     const status = await getMandiHistorySyncStatus();
     return sendSuccess(res, {
       mode: "live-plus-daily-snapshots",
-      schedulerEnabled: true,
+      schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
       bulkSyncEnabled: true,
       priceStorage: "mongodb-15-day-ttl",
       storageConfigured: true,
+      storageAvailable: true,
       ...status,
       source: "Government of India OGD / AGMARKNET",
       timestamp: new Date().toISOString(),
     });
   } catch (error: any) {
-    console.error("[Route /sync-status] MongoDB status failed", {
+    // Keep operational status observable even when Atlas rejects the
+    // connection (for example, when the deployment egress IP is not allowed).
+    // Do not report history as available until a real database query succeeds.
+    console.warn("[Route /sync-status] MongoDB history storage is unreachable", {
       name: error?.name,
       code: error?.code,
     });
-    return sendError(res, "SYNC_STATUS_UNAVAILABLE", "MongoDB sync status is temporarily unavailable.", 503);
+    return sendSuccess(res, {
+      mode: "live-only-degraded",
+      schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
+      bulkSyncEnabled: false,
+      priceStorage: "mongodb-15-day-ttl",
+      storageConfigured: true,
+      storageAvailable: false,
+      retentionDays: 15,
+      latestSync: null,
+      source: "Government of India OGD / AGMARKNET",
+      timestamp: new Date().toISOString(),
+    }, undefined, "Live prices are available; historical storage is temporarily unreachable.");
   }
 });
 export default router;
