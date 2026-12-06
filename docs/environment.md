@@ -16,7 +16,7 @@ Use `.env.example` as the template. Keep `.env` local. Variables prefixed with `
 | `CRON_SECRET` | Yes for scheduled history sync | Server-only bearer secret protecting `POST /api/v1/internal/mandi-sync`. Store the same value in GitHub Actions as `RATE_GPT_CRON_SECRET`. |
 | `NODE_ENV` | No | Use `production` in production. |
 
-No database URL, storage path, sync secret, cron secret, or Neon configuration is used by this application.
+
 
 
 ## MongoDB network readiness
