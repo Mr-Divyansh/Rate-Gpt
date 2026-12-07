@@ -1,0 +1,3 @@
+[submodule "Rate-Gpt"]
+	path = Rate-Gpt
+	url = https://github.com/Mr-Divyansh/Rate-Gpt.git
