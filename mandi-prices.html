@@ -56,13 +56,13 @@
               <path d="M3 20h18M5.5 17v-5m5 5V8m5 9v-7m5 7V4M4 9l5-3 4 2 7-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </span>
-          <span data-i18n="prices.eyebrow">Real-Time Market Data</span>
+          <span data-i18n="prices.eyebrow">Government-Reported Market Data</span>
         </p>
         <h1 id="pricesHeroTitle">
           <span data-i18n="prices.title">Mandi Prices</span>
-          <span class="mandi-hero-live" data-i18n="prices.live">Live &amp; Updated</span>
+          <span class="mandi-hero-live" data-i18n="prices.live">Latest Reported Data</span>
         </h1>
-        <p class="lede" data-i18n="prices.lede">Get the latest mandi prices for crops and vegetables across India.</p>
+        <p class="lede" data-i18n="prices.lede">Browse government-reported crop and vegetable prices across available mandis in India.</p>
         <ul class="mandi-hero-highlights" aria-label="Rate-GPT benefits">
           <li>
             <span class="mandi-hero-highlight-icon" aria-hidden="true">
@@ -70,7 +70,7 @@
                 <path d="m13.4 2.5-8 11h5.4l-.3 8 8.1-11.2h-5.3l.1-7.8Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </span>
-            <span data-i18n="prices.benefitPrices">Real-Time Prices</span>
+            <span data-i18n="prices.benefitPrices">Latest Reported Prices</span>
           </li>
           <li>
             <span class="mandi-hero-highlight-icon" aria-hidden="true">
@@ -147,14 +147,14 @@
           <h2 id="pricesHeading" data-i18n="results.titleNone">Crop prices</h2>
           <p class="count" id="resultCount" aria-live="polite"></p>
         </div>
-        <div class="field unit-field"><label for="priceUnit">Price unit</label><select id="priceUnit" name="priceUnit"><option value="quintal">₹ / Quintal</option><option value="kg">₹ / KG</option></select></div>
+        <div class="field unit-field"><label for="priceUnit" data-i18n="results.unit">Price unit</label><select id="priceUnit" name="priceUnit"><option value="quintal">₹ / Quintal</option><option value="kg">₹ / KG</option></select></div>
       </header>
 
       <div class="toolbar">
-        <div class="history-date-inline" aria-label="Historical date selector">
-          <label for="historyDatePicker" data-i18n="history.dateLabel">View prices for</label>
-          <input id="historyDatePicker" type="date" aria-label="Choose a historical snapshot date">
-          <button class="btn history-present-btn" id="viewPresent" type="button" data-i18n="history.viewPresent">View present</button>
+        <div class="history-date-inline" role="group" aria-labelledby="historyDateLabel">
+          <label id="historyDateLabel" for="historyDatePicker" data-i18n="history.dateLabel">View prices for</label>
+          <input id="historyDatePicker" type="date">
+          <button class="btn history-present-btn" id="viewPresent" type="button" data-i18n="history.viewPresent">Show latest prices</button>
         </div>
         <div class="field search-field">
           <label class="sr-only" for="cropSearch" data-i18n="results.search">Search crops</label>
@@ -173,7 +173,7 @@
             <option value="commodity_asc" data-i18n="sort.commodity_asc">Crop name A–Z</option>
           </select>
         </div>
-        <button class="btn" id="clearFilters" type="button" disabled data-i18n="results.reset">Reset</button>
+        <button class="btn" id="clearFilters" type="button" disabled data-i18n="results.reset">Clear crop filters</button>
       </div>
 
       <p class="sr-only" id="priceMessage" role="status"></p>
@@ -198,10 +198,10 @@
       <div class="results-foot">
         <span id="showingText" aria-live="polite"></span>
         <div class="results-actions">
-          <button class="btn" id="loadPrevious" type="button" hidden>Previous</button>
-          <button class="btn" id="loadMore" type="button" hidden data-i18n="results.more">Show more</button>
+          <button class="btn" id="loadPrevious" type="button" hidden data-i18n="results.previous">Load previous records</button>
+          <button class="btn" id="loadMore" type="button" hidden data-i18n="results.more">Show more records</button>
           <button class="btn btn-primary" id="exportCsv" type="button" disabled data-i18n="results.export">Export all matching CSV</button>
-        <button class="btn" id="refreshPrices" type="button" disabled data-i18n="results.refresh">Refresh</button>
+        <button class="btn" id="refreshPrices" type="button" disabled data-i18n="results.refresh">Refresh prices</button>
         </div>
       </div>
       <p class="pagination-notice" id="paginationNotice" role="status" hidden></p>

@@ -72,18 +72,19 @@
                 <label for="contactEmail" data-en="Email address" data-hi="ईमेल पता">
                   Email address
                 </label>
-                <input id="contactEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
+                <input id="contactEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" aria-describedby="contactMethodHint">
               </div>
               <div class="form-field">
                 <label for="contactPhone" data-en="Phone number" data-hi="फोन नंबर">
                   Phone number
                 </label>
-                <input id="contactPhone" name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+91">
+                <input id="contactPhone" name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+91" aria-describedby="contactMethodHint">
               </div>
             </div>
-            <p class="field-hint" data-en="At least one of email or phone is required." data-hi="ईमेल या फोन में से कम-से-कम एक देना ज़रूरी है।">
-              At least one of email or phone is required.
+            <p class="field-hint" id="contactMethodHint" data-en="Add an email address or phone number so we know how to reply." data-hi="जवाब देने के लिए ईमेल पता या फोन नंबर दें।">
+              Add an email address or phone number so we know how to reply.
             </p>
+            <p class="field-error" id="contactMethodError" role="alert" aria-atomic="true" hidden></p>
             <div class="form-field">
               <label for="contactMessage" data-en="How can we help?" data-hi="हम आपकी क्या मदद कर सकते हैं?">
                 How can we help?
@@ -97,7 +98,7 @@
               </label>
             </div>
             <button class="btn btn-primary submit-button" id="contactSubmit" type="submit" data-en="Send message" data-hi="संदेश भेजें">Send message</button>
-            <p class="form-status" id="formStatus" role="status" aria-live="polite">
+            <p class="form-status" id="formStatus" role="status" aria-live="polite" aria-atomic="true">
             </p>
             <p class="privacy-hint" data-en="Your message is processed by Web3Forms to deliver it to the project team. Do not include passwords, OTPs, bank details or other sensitive information." data-hi="आपका संदेश प्रोजेक्ट टीम तक पहुँचाने के लिए Web3Forms द्वारा प्रोसेस किया जाता है। पासवर्ड, OTP, बैंक विवरण या अन्य संवेदनशील जानकारी न भेजें।">
               Your message is processed by Web3Forms to deliver it to the project team. Do not include passwords, OTPs, bank details or other sensitive information.
