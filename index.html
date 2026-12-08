@@ -9,12 +9,13 @@
   <!-- Microsoft Clarity is loaded from a same-origin file to comply with CSP. -->
   <script src="/script/clarity.js" defer></script>
   <meta name="theme-color" content="#F7F7F0">
+  <meta name="author" content="Rate-GPT project team">
   <script src="/theme-init.js"></script>
   <!-- Google AdSense -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134" crossorigin="anonymous"></script>
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="description" content="Explore government-reported mandi prices by crop and location. Compare minimum, maximum and modal rates with arrival dates and clear data context.">
-  <title>Rate-GPT | Government Mandi Prices</title>
+  <meta name="description" content="Rate-GPT helps Indian farmers compare government-reported mandi prices. Founded by Mr. Divyansh (Founder & Lead Developer) with Mr. Abhay (Co-Founder).">
+  <title>Rate-GPT | Indian Mandi Prices & Project Founders</title>
   <link rel="preload" as="image" href="/Images/Indian Farmer Using Rate-GPT Tablet.webp" fetchpriority="high">
   <!-- Preload the small onboarding character artwork so every tutorial step is ready before it is shown. -->
   <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png" fetchpriority="high">
@@ -35,7 +36,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Rate-GPT">
     <meta property="og:title" content="Rate-GPT | Government Mandi Prices">
-    <meta property="og:description" content="Explore government-reported mandi prices by crop and location. Compare minimum, maximum and modal rates with arrival dates and clear data context.">
+    <meta property="og:description" content="Explore Indian mandi prices with Rate-GPT, founded by Mr. Divyansh (Founder & Lead Developer) and co-founded by Mr. Abhay.">
     <meta property="og:url" content="https://rate-gpt.vercel.app/">
     <meta property="og:image" content="https://rate-gpt.vercel.app/Images/link-image.png?v=20261122">
     <meta property="og:image:secure_url" content="https://rate-gpt.vercel.app/Images/link-image.png?v=20261122">
@@ -43,15 +44,49 @@
     <meta property="og:image:alt" content="Rate-GPT — Government Mandi Prices">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Rate-GPT | Government Mandi Prices">
-    <meta name="twitter:description" content="Explore government-reported mandi prices by crop and location. Compare minimum, maximum and modal rates with arrival dates and clear data context.">
+    <meta name="twitter:description" content="Explore Indian mandi prices with Rate-GPT, founded by Mr. Divyansh (Founder & Lead Developer) and co-founded by Mr. Abhay.">
     <meta name="twitter:image" content="https://rate-gpt.vercel.app/Images/link-image.png?v=20261122">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "Rate-GPT",
-        "url": "https://rate-gpt.vercel.app/",
-        "description": "Explore government-reported mandi prices by crop and location with clear arrival-date context."
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://rate-gpt.vercel.app/#organization",
+            "name": "Rate-GPT",
+            "url": "https://rate-gpt.vercel.app/",
+            "description": "Rate-GPT is an India-focused mandi price discovery platform for exploring government-reported agricultural market prices.",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://rate-gpt.vercel.app/Images/Logo.webp"
+            },
+            "founder": {
+              "@type": "Person",
+              "@id": "https://rate-gpt.vercel.app/about.html#divyansh",
+              "name": "Mr. Divyansh",
+              "jobTitle": "Founder & Lead Developer",
+              "url": "https://github.com/Mr-Divyansh",
+              "sameAs": ["https://github.com/Mr-Divyansh"]
+            },
+            "member": {
+              "@type": "Person",
+              "@id": "https://rate-gpt.vercel.app/about.html#abhay",
+              "name": "Mr. Abhay",
+              "jobTitle": "Co-Founder",
+              "url": "https://github.com/AbhayWebWorld",
+              "sameAs": ["https://github.com/AbhayWebWorld"]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://rate-gpt.vercel.app/#website",
+            "name": "Rate-GPT",
+            "url": "https://rate-gpt.vercel.app/",
+            "description": "Explore government-reported mandi prices by crop and location, and compare minimum, maximum and modal rates with arrival dates.",
+            "publisher": {"@id": "https://rate-gpt.vercel.app/#organization"},
+            "inLanguage": ["en", "hi"]
+          }
+        ]
       }
     </script>
     <link rel="stylesheet" href="/style/shared-navbar.css?v=shared-header-polish-20261129-v3">
