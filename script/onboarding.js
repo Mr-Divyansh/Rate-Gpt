@@ -1,6 +1,8 @@
 import { startMandiNavGuide } from "./mandi-nav-guide.js";
 
 export function showFirstVisitWelcome() {
+  if (document.getElementById("onboardingDialog")?.open) return;
+
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = new URL("../style/onboarding.css", import.meta.url).href;
@@ -8,12 +10,16 @@ export function showFirstVisitWelcome() {
 
   const hi = document.documentElement.lang.toLowerCase().startsWith("hi");
   let shouldStartWebsiteGuide = false;
-  const markWelcomeSeen = () => {
-    try { window.localStorage.setItem("rateGptWelcomeSeen", "1"); window.localStorage.setItem("rateGptDeviceVisited", "1"); } catch { /* Storage may be unavailable. */ }
-  };
   const dialog = document.createElement("dialog");
+  dialog.id = "onboardingDialog";
   dialog.className = "onboarding-dialog";
   dialog.setAttribute("aria-labelledby", "onboardingTitle");
+  dialog.setAttribute("aria-describedby", "onboardingDescription");
+  const opener = document.activeElement;
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+  }, { once: true });
 
   // This is the farmer-benefits introduction shown before any detailed tour.
   // Keep the copy focused on real farmer decisions Rate-GPT can support:
@@ -36,7 +42,7 @@ export function showFirstVisitWelcome() {
           </div>
           <p class="onboarding-eyebrow">${hi ? "किसानों की रोज़मर्रा की चुनौतियाँ" : "REAL CHALLENGES. CLEARER MARKET INFORMATION."}</p>
           <h2 id="onboardingTitle">${hi ? "फसल बेचने से पहले सही मंडी का भाव जानें" : "Know your mandi options before you sell"}</h2>
-          <p class="onboarding-message">${hi
+          <p class="onboarding-message" id="onboardingDescription">${hi
             ? "किसानों के सामने अक्सर एक बड़ा सवाल होता है — मेरी फसल का सही भाव कहाँ मिल सकता है? हर मंडी का भाव पता करना और उनकी तुलना करना आसान नहीं होता। Rate-GPT यह जानकारी एक जगह समझने में मदद करता है।"
             : "One big question for farmers is: where can I find a better price for my crop? Checking different mandis and comparing their rates is not always easy. Rate-GPT brings useful market information together so you can compare your options."}</p>
           <ul class="onboarding-benefits">
@@ -81,7 +87,7 @@ export function showFirstVisitWelcome() {
           </div>
           <p class="onboarding-eyebrow">${hi ? "अब मंडी की जानकारी हुई आसान" : "HERE'S HOW RATE-GPT HELPS"}</p>
           <h2 id="onboardingTitle">${hi ? "Rate-GPT से मुझे सही जानकारी मिलने लगी" : "Rate-GPT helped me make sense of mandi prices"}</h2>
-          <p class="onboarding-message">${hi
+          <p class="onboarding-message" id="onboardingDescription">${hi
             ? "फिर मैंने Rate-GPT इस्तेमाल किया। अब मुझे अलग-अलग मंडियों के उपलब्ध भाव एक जगह देखने और उनकी तुलना करने में मदद मिलती है।"
             : "Then I tried Rate-GPT. It helped me explore available prices across different mandis, compare my options and understand the market before deciding where to sell."}</p>
           <ul class="onboarding-benefits onboarding-solution-points">
@@ -101,7 +107,6 @@ export function showFirstVisitWelcome() {
       // Only visitors who chose View tutorial get the guided Mandi Prices spotlight.
       // Skipping the tutorial still closes the introduction without launching it.
       continueButton.addEventListener("click", () => {
-        markWelcomeSeen();
         dialog.close();
         if (shouldStartWebsiteGuide) startMandiNavGuide();
       });
@@ -116,15 +121,15 @@ export function showFirstVisitWelcome() {
       </div>
       <div class="onboarding-copy">
         <p class="onboarding-eyebrow">${hi ? "RATE-GPT में आपका स्वागत है" : "WELCOME TO RATE-GPT"}</p>
-        <h2 id="onboardingTitle">${hi ? "नमस्ते! पहली बार आए हैं?" : "Hello! First time here?"}</h2>
-        <p class="onboarding-message">${hi
-          ? "क्या आप Rate-GPT इस्तेमाल करना सीखना चाहेंगे? हमारा Farmer Assistant आपको मंडी भाव देखने और वेबसाइट की सुविधाएँ समझने में मदद करेगा।"
+        <h2 id="onboardingTitle">${hi ? "Rate-GPT पर नए हैं?" : "New to Rate-GPT?"}</h2>
+        <p class="onboarding-message" id="onboardingDescription">${hi
+          ? "क्या आप Rate-GPT का छोटा-सा टूर देखना चाहेंगे? Farmer Assistant आपको मंडी भाव खोजने और वेबसाइट की सुविधाएँ समझने में मदद करेगा।"
           : "Would you like a quick tour? Your Farmer Assistant can show you how to explore mandi prices and use Rate-GPT with ease."}</p>
         <div class="onboarding-actions">
-          <button class="btn btn-primary onboarding-view" type="button">${hi ? "ट्यूटोरियल देखें" : "View tutorial"}</button>
-          <button class="btn onboarding-skip" type="button">${hi ? "ट्यूटोरियल छोड़ें" : "Skip tutorial"}</button>
+          <button class="btn btn-primary onboarding-view" type="button">${hi ? "छोटी-सी गाइड देखें" : "Take a quick tour"}</button>
+          <button class="btn onboarding-skip" type="button">${hi ? "अभी नहीं" : "Not now"}</button>
         </div>
-        <p class="onboarding-note">${hi ? "आप बाद में भी मदद ले सकते हैं।" : "You can explore Rate-GPT at your own pace."}</p>
+        <p class="onboarding-note">${hi ? "आप होमपेज पर लौटकर कभी भी “छोटी-सी गाइड देखें” चुन सकते हैं, या Rate-GPT को अपने तरीके से देख सकते हैं।" : "You can always return to the homepage and choose “Take a quick tour”, or explore Rate-GPT on your own."}</p>
       </div>
     </div>
   `;
@@ -133,13 +138,10 @@ export function showFirstVisitWelcome() {
   dialog.querySelector(".onboarding-skip").addEventListener("click", () => {
     // Skip means skip the entire introduction and every follow-up spotlight.
     shouldStartWebsiteGuide = false;
-    markWelcomeSeen();
     dialog.close();
-    dialog.remove();
   });
-  // The welcome/benefits introduction is not the interactive website tutorial.
-  // Keep it free of a close control; Escape must not dismiss it unexpectedly.
-  dialog.addEventListener("cancel", event => event.preventDefault());
+  // Native dialog Escape handling is intentional: visitors can dismiss the tour
+  // at any point and focus returns to the control that opened it.
 
   // The old "Let's explore mandi prices" Step 1 screen is intentionally
   // removed from the active flow for now. The detailed navigation tutorial
