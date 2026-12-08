@@ -269,18 +269,21 @@ async function main() {
 
   check(onboardingScript.includes("onboarding-continue") &&
     /class="btn btn-primary onboarding-continue" type="button"/.test(onboardingScript) &&
-    /dialog\.querySelector\("\.onboarding-skip"\)\.addEventListener\("click",[\s\S]*?shouldStartWebsiteGuide = false;[\s\S]*?markWelcomeSeen\(\);[\s\S]*?dialog\.close\(\);[\s\S]*?dialog\.remove\(\);/.test(onboardingScript) &&
-    /markWelcomeSeen\(\);[\s\S]*?dialog\.close\(\);[\s\S]*?if \(shouldStartWebsiteGuide\) startMandiNavGuide\(\)/.test(onboardingScript) &&
-    onboardingScript.includes('window.localStorage.setItem("rateGptWelcomeSeen", "1")') &&
-    !onboardingScript.includes('href="mandi-prices.html"') &&
-    !onboardingScript.includes("onboarding-farmer-cta") &&
-    !onboardingScript.includes("onboarding-finish") &&
-    !onboardingScript.includes("onboarding-close") &&
-    !onboardingScript.includes("showMandiPricesGuide") &&
-    !onboardingScript.includes("hero-mandi-guide") &&
-    onboardingCss.includes("display: none !important") &&
-    onboardingCss.includes("Final step: centered farmer artwork"),
-    "final intro step centers the farmer, removes the speech bubble and closes the dialog on Continue");
+    onboardingScript.includes('prompt.className = "onboarding-prompt"') &&
+    onboardingScript.includes("if (openImmediately)") &&
+    onboardingScript.includes('aria-controls="rateGptWelcomeDialog"') &&
+    onboardingScript.includes('"Take a quick tour"') &&
+    onboardingScript.includes('"You can always find help in the menu."') &&
+    /dialog\.addEventListener\("close",[\s\S]*?dialog\.remove\(\)/.test(onboardingScript) &&
+    onboardingScript.includes("dialog.showModal();") &&
+    !/dialog\.addEventListener\("cancel",\s*event\s*=>\s*event\.preventDefault/.test(onboardingScript) &&
+    onboardingCss.includes(".onboarding-prompt") &&
+    onboardingCss.includes("@media (prefers-reduced-motion: reduce)"),
+    "first-visit onboarding is an optional inline prompt; the accessible dialog opens only on request and can be dismissed");
+  check(home.includes("Prices reflect completed mandi sales, not guaranteed buyer offers.") &&
+    i18n.includes('"home.fine": "Prices use the unit reported by the government source and reflect completed mandi sales, not guaranteed buyer offers."') &&
+    i18n.includes('"home.fine": "भाव सरकारी स्रोत में बताई गई इकाई में हैं और पूरी हो चुकी मंडी बिक्री के रिकॉर्ड हैं, खरीदारों के पक्के ऑफर नहीं।"'),
+    "homepage price disclaimer clearly distinguishes completed sales from guaranteed buyer offers");
   check(home.includes('/script/mandi-nav-guide.js') &&
     onboardingScript.includes('import { startMandiNavGuide } from "./mandi-nav-guide.js"') &&
     onboardingScript.includes("shouldStartWebsiteGuide = true") &&
@@ -421,7 +424,7 @@ async function main() {
     homePreviewScript.includes('demoVideo?.removeAttribute("src")'),
     "closing the demo dialog unloads the YouTube iframe and reopening it restores playback");
   check(homePreviewScript.includes('import { showFirstVisitWelcome } from "./onboarding.js"') &&
-    /\$\("demoTutorialAgain"\)\?\.addEventListener\("click",\s*\(\)\s*=>\s*\{[\s\S]*?demoDialog\.close\(\)[\s\S]*?showFirstVisitWelcome\(\)/.test(homePreviewScript) &&
+    /\$\("demoTutorialAgain"\)\?\.addEventListener\("click",\s*\(\)\s*=>\s*\{[\s\S]*?demoDialog\.close\(\)[\s\S]*?showFirstVisitWelcome\(\{ openImmediately: true \}\)/.test(homePreviewScript) &&
     !homePreviewScript.includes("DEMO_VIDEO_SRC"),
     "View tutorial again closes the demo dialog and restarts the complete Namaste welcome flow");
   check(i18n.includes('"demo.viewTutorialAgain": "View tutorial again"') &&

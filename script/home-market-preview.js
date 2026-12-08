@@ -69,9 +69,9 @@ $("watchDemo")?.addEventListener("click", () => {
 });
 demoDialog?.addEventListener("close", stopDemoVideo);
 $("demoTutorialAgain")?.addEventListener("click", () => {
-  // Restart the complete introduction from the Namaste welcome screen.
+  // A replay is an explicit request, so open the introduction immediately.
   if (demoDialog?.open) demoDialog.close();
-  showFirstVisitWelcome();
+  showFirstVisitWelcome({ openImmediately: true });
 });
 $("demoClose")?.addEventListener("click", () => demoDialog?.close());
 demoDialog?.addEventListener("click", (event) => {
