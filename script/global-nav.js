@@ -290,8 +290,8 @@ function renderFooter(footer) {
   badgeList.className = "footer-badges";
   for (const [key, iconName] of [
     ["footer.badgeFarmers", "sprout"],
-    ["footer.badgeTrusted", "shield"],
-    ["footer.badgeRealtime", "bolt"],
+    ["footer.badgeTrusted", "landmark"],
+    ["footer.badgeRealtime", "database"],
   ]) {
     const badge = document.createElement("li");
     badge.append(icon(iconName, 15));
