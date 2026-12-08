@@ -209,7 +209,7 @@ async function main() {
     contact.includes('role="status" aria-live="polite" aria-atomic="true"') &&
     contactScript.includes('field.setAttribute("aria-invalid", "true")') &&
     contactScript.includes('field.setAttribute("aria-describedby", "contactMethodHint contactMethodError")') &&
-    contactScript.includes('email.addEventListener("input"') &&
+    contactScript.includes('email?.addEventListener("input"') &&
     contactLegalCss.includes("width: 24px;") &&
     contactLegalCss.includes("height: 24px;"),
     "contact validation is tied to both contact fields, announced as an error, cleared as users type, and has a 24px consent target");
