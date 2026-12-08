@@ -177,6 +177,7 @@ try {
     homePage.on("pageerror", (error) => homePageErrors.push(error.message));
     await homePage.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 45_000 });
     await homePage.waitForSelector("[data-theme-toggle]", { timeout: 15_000 });
+    await homePage.waitForSelector("#startQuickTour", { timeout: 15_000 });
     await homePage.waitForSelector("footer.site-footer", { timeout: 15_000 });
 
     const homeVisuals = await homePage.evaluate(() => {
@@ -195,6 +196,7 @@ try {
         footerBackground: getComputedStyle(footer).backgroundImage,
         visiblePlaceholderAds: placeholderAds.length,
         horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
+        welcomeDialogOpen: Boolean(document.querySelector("#onboardingDialog")?.open),
         theme: document.documentElement.dataset.theme,
       };
     });
@@ -204,7 +206,8 @@ try {
     assert.ok(homeVisuals.footerBackground.includes("linear-gradient"), viewport.name + ": footer must use the branded gradient");
     assert.equal(homeVisuals.visiblePlaceholderAds, 0, viewport.name + ": unconfigured ad placeholders must stay hidden");
     assert.equal(homeVisuals.horizontalOverflow, false, viewport.name + ": homepage must fit the viewport");
-    pass(viewport.name + ": homepage dashboard, footer and ad-placeholder styles");
+    assert.equal(homeVisuals.welcomeDialogOpen, false, viewport.name + ": the welcome dialog must not interrupt the first page view");
+    pass(viewport.name + ": homepage dashboard, footer, ads, responsive width and non-intrusive onboarding");
 
     const initialTheme = homeVisuals.theme;
     await homePage.locator("[data-theme-toggle]").click();
@@ -219,6 +222,25 @@ try {
       viewport.name + ": footer theme must update when the animated theme toggle is used",
     );
     pass(viewport.name + ": animated theme toggle switches the homepage footer theme");
+
+    const quickTourButton = homePage.locator("#startQuickTour");
+    await quickTourButton.click();
+    const onboardingDialog = homePage.locator("#onboardingDialog");
+    await onboardingDialog.waitFor({ state: "visible", timeout: 5_000 });
+    assert.equal(await onboardingDialog.getAttribute("aria-labelledby"), "onboardingTitle");
+    assert.equal(await onboardingDialog.getAttribute("aria-describedby"), "onboardingDescription");
+    assert.match(await onboardingDialog.locator(".onboarding-view").innerText(), /Take a quick tour/);
+    pass(viewport.name + ": quick-tour action opens a labelled, described onboarding dialog");
+
+    await homePage.keyboard.press("Escape");
+    await onboardingDialog.waitFor({ state: "detached", timeout: 5_000 });
+    assert.equal(
+      await quickTourButton.evaluate((element) => document.activeElement === element),
+      true,
+      viewport.name + ": Escape must dismiss onboarding and restore focus to its opener",
+    );
+    pass(viewport.name + ": Escape dismisses onboarding and restores keyboard focus");
+
     assert.deepEqual(homePageErrors, [], viewport.name + ": homepage must not emit uncaught browser JavaScript errors");
     await homePage.close();
   }
