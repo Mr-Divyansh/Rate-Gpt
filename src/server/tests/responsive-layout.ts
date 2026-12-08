@@ -269,9 +269,17 @@ async function main() {
 
   check(onboardingScript.includes("onboarding-continue") &&
     /class="btn btn-primary onboarding-continue" type="button"/.test(onboardingScript) &&
-    /dialog\.querySelector\("\.onboarding-skip"\)\.addEventListener\("click",[\s\S]*?shouldStartWebsiteGuide = false;[\s\S]*?markWelcomeSeen\(\);[\s\S]*?dialog\.close\(\);[\s\S]*?dialog\.remove\(\);/.test(onboardingScript) &&
-    /markWelcomeSeen\(\);[\s\S]*?dialog\.close\(\);[\s\S]*?if \(shouldStartWebsiteGuide\) startMandiNavGuide\(\)/.test(onboardingScript) &&
-    onboardingScript.includes('window.localStorage.setItem("rateGptWelcomeSeen", "1")') &&
+    onboardingScript.includes('dialog.id = "onboardingDialog"') &&
+    onboardingScript.includes('dialog.setAttribute("aria-labelledby", "onboardingTitle")') &&
+    onboardingScript.includes('dialog.setAttribute("aria-describedby", "onboardingDescription")') &&
+    onboardingScript.includes('dialog.addEventListener("close", () => {') &&
+    onboardingScript.includes("dialog.remove();") &&
+    onboardingScript.includes("opener.focus();") &&
+    /dialog\.querySelector\("\.onboarding-skip"\)\.addEventListener\("click",[\s\S]*?dialog\.close\(\);/.test(onboardingScript) &&
+    /dialog\.close\(\);[\s\S]*?if \(shouldStartWebsiteGuide\) startMandiNavGuide\(\)/.test(onboardingScript) &&
+    onboardingScript.includes("Take a quick tour") &&
+    onboardingScript.includes("You can always return to the homepage") &&
+    !onboardingScript.includes("event.preventDefault()") &&
     !onboardingScript.includes('href="mandi-prices.html"') &&
     !onboardingScript.includes("onboarding-farmer-cta") &&
     !onboardingScript.includes("onboarding-finish") &&
@@ -279,8 +287,10 @@ async function main() {
     !onboardingScript.includes("showMandiPricesGuide") &&
     !onboardingScript.includes("hero-mandi-guide") &&
     onboardingCss.includes("display: none !important") &&
-    onboardingCss.includes("Final step: centered farmer artwork"),
-    "final intro step centers the farmer, removes the speech bubble and closes the dialog on Continue");
+    onboardingCss.includes("Final step: centered farmer artwork") &&
+    onboardingCss.includes("font-weight: 600;") &&
+    onboardingCss.includes("box-shadow: none;"),
+    "onboarding is opt-in, accessible by name and description, keyboard-dismissible, and gives the secondary action less visual weight");
   check(home.includes('/script/mandi-nav-guide.js') &&
     onboardingScript.includes('import { startMandiNavGuide } from "./mandi-nav-guide.js"') &&
     onboardingScript.includes("shouldStartWebsiteGuide = true") &&
@@ -388,14 +398,15 @@ async function main() {
   check(!globalNav.includes("function demoMenu()") &&
     !globalNav.includes("demo-menu-trigger") &&
     globalNav.includes("actions.append(languageToggle(), themeToggle(), toggle)") &&
-    globalNav.includes('const DEVICE_VISIT_KEY = "rateGptDeviceVisited"') &&
-    globalNav.includes('window.localStorage.getItem(DEVICE_VISIT_KEY) === "1"') &&
-    globalNav.includes('window.localStorage.getItem("rateGptWelcomeSeen") === "1"') &&
-    globalNav.includes('window.localStorage.getItem("rategpt.lang") !== null') &&
-    globalNav.includes("if (!hasVisitedSite && currentPage === \"index.html\"") &&
-    globalNav.includes("showFirstVisitWelcome();") &&
-    onboardingScript.includes('window.localStorage.setItem("rateGptDeviceVisited", "1")'),
-    "welcome onboarding appears only on a new browser profile's first site visit and stays dismissed on returning devices");
+    !globalNav.includes("showFirstVisitWelcome") &&
+    !globalNav.includes("rateGptDeviceVisited") &&
+    home.includes('id="startQuickTour"') &&
+    home.includes('data-i18n="home.takeTour"') &&
+    homePreviewScript.includes('$("startQuickTour")?.addEventListener("click", () => showFirstVisitWelcome())') &&
+    i18n.includes('"home.takeTour": "Take a quick tour"') &&
+    i18n.includes('"home.fine": "Prices reflect completed mandi sales, not guaranteed buyer offers."') &&
+    i18n.includes('"home.fine": "सरकारी स्रोत के रिकॉर्ड पूरी हो चुकी मंडी बिक्री दिखाते हैं, खरीदार की पक्की पेशकश नहीं।"'),
+    "homepage onboarding stays closed until the accessible quick-tour action is selected, with clearer English and Hindi copy");
   check(home.includes('href="style/mandi-nav-guide.css"') &&
     mandiNavGuideCss.includes(".mandi-nav-guide") &&
     onboardingCss.includes(".onboarding-farmer-cta") &&
