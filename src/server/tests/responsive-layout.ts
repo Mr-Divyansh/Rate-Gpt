@@ -53,6 +53,7 @@ async function main() {
     readFile("script/about-contributions.js", "utf8"),
   ]);
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
+  const contactScript = await readFile("script/contact.js", "utf8");
   const [notFound, notFoundCss] = await Promise.all([
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
@@ -202,6 +203,16 @@ async function main() {
     /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.form-field label\s*\{[^}]*color:\s*#dce9df;/s.test(themeCss) &&
     /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.field-hint\s*\{[^}]*background:\s*#1b2b20;/s.test(themeCss),
     "contact form card groups fields, clarifies its contact-method hint and strengthens the mobile action");
+  check(contact.includes('id="contactMethodHint"') &&
+    contact.includes('id="contactMethodError" role="alert"') &&
+    contact.includes('aria-describedby="contactMethodHint"') &&
+    contact.includes('role="status" aria-live="polite" aria-atomic="true"') &&
+    contactScript.includes('field.setAttribute("aria-invalid", "true")') &&
+    contactScript.includes('field.setAttribute("aria-describedby", "contactMethodHint contactMethodError")') &&
+    contactScript.includes('email.addEventListener("input"') &&
+    contactCss.includes("width: 24px;") &&
+    contactCss.includes("height: 24px;"),
+    "contact validation is tied to both contact fields, announced as an error, cleared as users type, and has a 24px consent target");
   check(/\.page-shell:not\(\.legal-page\) \.help-card \.helpline-number\s*\{[^}]*background:\s*#f4ce78;[^}]*color:\s*#173c2c;/s.test(contactLegalCss) &&
     /\.page-shell:not\(\.legal-page\) \.help-card \.text-link\s*\{[^}]*border:\s*1px solid[^}]*background:/s.test(contactLegalCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.help-card\s*\{\s*position:\s*static;/s.test(contactLegalCss) &&
@@ -216,10 +227,12 @@ async function main() {
     /@media \(max-width: 760px\)[\s\S]*?\.page-home \.hero-farmer\s*\{[^}]*position:\s*relative;[\s\S]*?grid-row:\s*2;[\s\S]*?opacity:\s*1;/s.test(homeCss),
     "tablet and mobile hero artwork stacks without obscuring copy or the mandi panel");
   const pricesHero = prices.match(/<section class="page-head mandi-intro wrap"[\s\S]*?<\/section>/)?.[0] ?? "";
-  check(pricesHero.includes("Real-Time Market Data") &&
+  check(pricesHero.includes("Government-Reported Market Data") &&
     pricesHero.includes("Mandi Prices") &&
-    pricesHero.includes("Live &amp; Updated") &&
-    pricesHero.includes("Real-Time Prices") &&
+    pricesHero.includes("Latest Reported Data") &&
+    pricesHero.includes("Latest Reported Prices") &&
+    !pricesHero.includes("Real-Time") &&
+    !pricesHero.includes("Live &amp; Updated") &&
     pricesHero.includes("Market Trends") &&
     pricesHero.includes("Better Decisions") &&
     pricesHero.includes("/Images/Farmer%20Overlooking%20a%20Bustling%20Mandi.png") &&
@@ -230,6 +243,16 @@ async function main() {
     prices.includes('id="districtSelect"') &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*position:\s*relative;[\s\S]*?height:/s.test(pricesCss),
     "Mandi hero matches the requested design while preserving selectors below it and stacking its photo responsively");
+  check(prices.includes('role="group" aria-labelledby="historyDateLabel"') &&
+    prices.includes('id="historyDateLabel"') &&
+    prices.includes('data-i18n="results.unit">Price unit') &&
+    prices.includes('data-i18n="results.reset">Clear crop filters') &&
+    prices.includes('data-i18n="results.previous">Load previous records') &&
+    prices.includes('data-i18n="results.more">Show more records') &&
+    prices.includes('data-i18n="results.refresh">Refresh prices') &&
+    i18n.includes('"history.viewPresent": "Show latest prices"') &&
+    i18n.includes('"results.reset": "Clear crop filters"'),
+    "Mandi result controls use explicit action labels and the date selector is a named group");
   check(/@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-intro\s*\{[^}]*padding:\s*32px 16px 72px;[\s\S]*?\.page-prices \.mandi-hero-highlights li\s*\{[^}]*font-size:\s*\.72rem;[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*height:\s*clamp\(188px, 44vw, 232px\);/s.test(pricesCss),
     "Mandi hero keeps the mobile header compact while enlarging benefit labels and its photo");
   check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v5"') &&
@@ -284,6 +307,12 @@ async function main() {
     i18n.includes('"home.fine": "Prices use the unit reported by the government source and reflect completed mandi sales, not guaranteed buyer offers."') &&
     i18n.includes('"home.fine": "भाव सरकारी स्रोत में बताई गई इकाई में हैं और पूरी हो चुकी मंडी बिक्री के रिकॉर्ड हैं, खरीदारों के पक्के ऑफर नहीं।"'),
     "homepage price disclaimer clearly distinguishes completed sales from guaranteed buyer offers");
+  check(i18n.includes('"footer.blurb": "Explore the latest government-reported mandi records, compare rates and make informed decisions for your crops."') &&
+    i18n.includes('"footer.badgeTrusted": "Government source"') &&
+    i18n.includes('"footer.badgeRealtime": "On-demand data"') &&
+    i18n.includes('"footer.blurb": "सरकारी स्रोत से मिले नवीनतम दर्ज मंडी भाव देखें, कीमतों की तुलना करें और अपनी फ़सल के लिए सोच-समझकर फैसला लें।"') &&
+    globalNav.includes('["footer.badgeTrusted", "landmark"]') && globalNav.includes('["footer.badgeRealtime", "database"]'),
+    "footer claims match on-demand government records in both languages");
   check(home.includes('/script/mandi-nav-guide.js') &&
     onboardingScript.includes('import { startMandiNavGuide } from "./mandi-nav-guide.js"') &&
     onboardingScript.includes("shouldStartWebsiteGuide = true") &&
