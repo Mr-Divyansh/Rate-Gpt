@@ -435,11 +435,11 @@ async function main() {
     /\$\("demoTutorialAgain"\)\?\.addEventListener\("click",\s*\(\)\s*=>\s*\{[\s\S]*?demoDialog\.close\(\)[\s\S]*?showFirstVisitWelcome\(\)/.test(homePreviewScript) &&
     !homePreviewScript.includes("DEMO_VIDEO_SRC"),
     "View tutorial again closes the demo dialog and restarts the complete Namaste welcome flow");
-  check(i18n.includes('"demo.viewTutorialAgain": "View tutorial again"') &&
-    i18n.includes('"demo.viewTutorialAgain": "ट्यूटोरियल फिर से देखें"') &&
+  check(i18n.includes('"demo.viewTutorialAgain": "Take a quick tour"') &&
+    i18n.includes('"demo.viewTutorialAgain": "छोटी-सी गाइड देखें"') &&
     i18n.includes('"demo.exploreLivePrices": "Explore live prices"') &&
     i18n.includes('"demo.exploreLivePrices": "लाइव मंडी भाव देखें"'),
-    "demo dialog actions have English and Hindi translations");
+    "demo dialog actions have clear English and Hindi translations");
   check(homeCss.includes(".demo-video-placeholder") &&
     homeCss.includes(".demo-tutorial-again") &&
     homeCss.includes("background: transparent") &&
