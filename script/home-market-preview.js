@@ -68,6 +68,7 @@ $("watchDemo")?.addEventListener("click", () => {
   demoDialog?.showModal();
 });
 demoDialog?.addEventListener("close", stopDemoVideo);
+$("startQuickTour")?.addEventListener("click", () => showFirstVisitWelcome());
 $("demoTutorialAgain")?.addEventListener("click", () => {
   // Restart the complete introduction from the Namaste welcome screen.
   if (demoDialog?.open) demoDialog.close();
