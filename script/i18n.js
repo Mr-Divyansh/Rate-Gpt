@@ -310,19 +310,20 @@ const STRINGS = {
     "about.contributions.source": "View GitHub contributor graph",
     "about.contributions.error": "Live contribution data is unavailable right now. Please try again later.",
     "about.contributions.updated": "Updated {time} · Source: GitHub",
-    "about.member1.name": "Divyansh",
-    "about.member2.name": "Abhay",
+    "about.member1.name": "Mr. Divyansh",
+    "about.member2.name": "Mr. Abhay",
 
     "about.team.kicker": "The people behind the project",
     "about.team.title": "Built by a small team",
     "about.team.repo": "View project on GitHub",
-    "about.member.role": "Project contributor",
+    "about.member1.role": "Founder & Lead Developer",
+    "about.member2.role": "Co-Founder",
     "about.member1.name": "Divyansh",
-    "about.member1.bio": "A BCA student, full-stack developer, founder of D Web Studio and creator behind DG2BOSS, focused on product direction and building the Rate-GPT experience.",
-    "about.member1.focus": "Product direction · Full-stack development · D Web Studio · DG2BOSS",
+    "about.member1.bio": "Founder and Lead Developer of Rate-GPT, responsible for the product vision, technical direction and development of the platform.",
+    "about.member1.focus": "Founder · Product vision · Technical leadership · Full-stack development",
     "about.member2.name": "Abhay",
-    "about.member2.bio": "A project teammate contributing to collaborative development, implementation and ongoing improvements to Rate-GPT.",
-    "about.member2.focus": "Collaborative development · Implementation · Improvements"
+    "about.member2.bio": "Co-Founder of Rate-GPT, contributing to the project’s development, implementation and continued improvement.",
+    "about.member2.focus": "Co-founder · Collaborative development · Implementation · Improvements"
   },
   hi: {
     "nav.skip": "मुख्य सामग्री पर जाएँ",
@@ -633,18 +634,19 @@ const STRINGS = {
     "about.contributions.source": "GitHub contributor graph देखें",
     "about.contributions.error": "अभी लाइव योगदान डेटा उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।",
     "about.contributions.updated": "अपडेट: {time} · स्रोत: GitHub",
-    "about.member1.name": "दिव्यांश",
-    "about.member2.name": "अभय",
+    "about.member1.name": "श्री दिव्यांश",
+    "about.member2.name": "श्री अभय",
 "about.team.kicker": "इस प्रोजेक्ट के पीछे की टीम",
     "about.team.title": "एक छोटी टीम द्वारा निर्मित",
     "about.team.repo": "GitHub पर प्रोजेक्ट देखें",
-    "about.member.role": "प्रोजेक्ट सहयोगी",
+    "about.member1.role": "संस्थापक और मुख्य डेवलपर",
+    "about.member2.role": "सह-संस्थापक",
     "about.member1.name": "दिव्यांश",
-    "about.member1.bio": "BCA के छात्र, फुल-स्टैक डेवलपर, D Web Studio के संस्थापक और DG2BOSS नाम से क्रिएटर। Rate-GPT की दिशा और प्रोडक्ट अनुभव पर काम करते हैं।",
-    "about.member1.focus": "प्रोडक्ट दिशा · फुल-स्टैक डेवलपमेंट · D Web Studio · DG2BOSS",
+    "about.member1.bio": "Rate-GPT के संस्थापक और मुख्य डेवलपर। प्लेटफ़ॉर्म की प्रोडक्ट सोच, तकनीकी दिशा और विकास की ज़िम्मेदारी संभालते हैं।",
+    "about.member1.focus": "संस्थापक · प्रोडक्ट विज़न · तकनीकी नेतृत्व · फुल-स्टैक डेवलपमेंट",
     "about.member2.name": "अभय",
-    "about.member2.bio": "Rate-GPT के विकास, इम्प्लीमेंटेशन और लगातार सुधार में टीम के साथ मिलकर योगदान।",
-    "about.member2.focus": "टीम के साथ विकास · इम्प्लीमेंटेशन · सुधार"
+    "about.member2.bio": "Rate-GPT के सह-संस्थापक। प्रोजेक्ट के विकास, इम्प्लीमेंटेशन और लगातार सुधार में योगदान देते हैं।",
+    "about.member2.focus": "सह-संस्थापक · सहयोगी विकास · इम्प्लीमेंटेशन · सुधार"
   }
 };
 

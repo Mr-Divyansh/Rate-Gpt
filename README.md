@@ -2,6 +2,13 @@
 
 Rate-GPT is a mandi-price discovery website for Indian farmers, traders, students, and researchers. It retrieves available records on demand from the Government of India Open Government Data (OGD) / AGMARKNET resource and presents the source's minimum, maximum, modal, and arrival-date values clearly.
 
+## Project leadership
+
+- **Founder & Lead Developer:** Mr. Divyansh — leads Rate-GPT's product vision, technical direction and platform development. [GitHub](https://github.com/Mr-Divyansh)
+- **Co-Founder:** Mr. Abhay — contributes to project development, implementation and continued improvement. [GitHub](https://github.com/AbhayWebWorld)
+
+Official team information: https://rate-gpt.vercel.app/about.html. These titles describe project roles; repository contribution statistics are a separate measure of recorded GitHub activity.
+
 Rate-GPT is not a price-prediction service. A successful fetch means the source was queried; it does not mean the observation is a real-time trading quote. Always check the arrival date and confirm a current offer with the relevant mandi.
 
 ## Architecture
