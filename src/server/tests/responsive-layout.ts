@@ -210,8 +210,8 @@ async function main() {
     contactScript.includes('field.setAttribute("aria-invalid", "true")') &&
     contactScript.includes('field.setAttribute("aria-describedby", "contactMethodHint contactMethodError")') &&
     contactScript.includes('email.addEventListener("input"') &&
-    contactCss.includes("width: 24px;") &&
-    contactCss.includes("height: 24px;"),
+    contactLegalCss.includes("width: 24px;") &&
+    contactLegalCss.includes("height: 24px;"),
     "contact validation is tied to both contact fields, announced as an error, cleared as users type, and has a 24px consent target");
   check(/\.page-shell:not\(\.legal-page\) \.help-card \.helpline-number\s*\{[^}]*background:\s*#f4ce78;[^}]*color:\s*#173c2c;/s.test(contactLegalCss) &&
     /\.page-shell:not\(\.legal-page\) \.help-card \.text-link\s*\{[^}]*border:\s*1px solid[^}]*background:/s.test(contactLegalCss) &&
