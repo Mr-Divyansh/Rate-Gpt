@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="style/style.css?v=home-hero-overlap-20261202">
   <link rel="stylesheet" href="/style/adsense-content.css?v=home-editorial-spacing-center-20261202">
   <link rel="stylesheet" href="style/mandi-nav-guide.css">
-  <!-- The homepage welcome dialog is shown immediately; fetch its small stylesheet early. -->
+  <!-- Keep the optional homepage quick-tour stylesheet ready without opening a dialog on page load. -->
   <link rel="preload" as="style" href="/style/onboarding.css">
     <link rel="canonical" href="https://rate-gpt.vercel.app/">
     <meta property="og:type" content="website">
@@ -84,7 +84,11 @@
             <span data-i18n="home.watchDemo">Watch demo video</span>
           </button>
         </div>
-        <p class="fine"><span class="trust-mark" aria-hidden="true">✓</span><span data-i18n="home.fine">Prices are in ₹ per quintal. They are recorded sales, not offers.</span></p>
+        <button class="hero-tour-link" id="startQuickTour" type="button" aria-haspopup="dialog" aria-controls="onboardingDialog">
+          <span data-i18n="home.takeTour">Take a quick tour</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <p class="fine"><span class="trust-mark" aria-hidden="true">✓</span><span data-i18n="home.fine">Prices reflect completed mandi sales, not guaranteed buyer offers.</span></p>
       </div>
 
       <img class="hero-farmer" src="/Images/Indian Farmer Using Rate-GPT Tablet.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async">
