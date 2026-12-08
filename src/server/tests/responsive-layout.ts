@@ -311,7 +311,7 @@ async function main() {
     i18n.includes('"footer.badgeTrusted": "Government source"') &&
     i18n.includes('"footer.badgeRealtime": "On-demand data"') &&
     i18n.includes('"footer.blurb": "सरकारी स्रोत से मिले नवीनतम दर्ज मंडी भाव देखें, कीमतों की तुलना करें और अपनी फ़सल के लिए सोच-समझकर फैसला लें।"') &&
-    globalNav.includes('["footer.badgeTrusted", "landmark"]') && globalNav.includes('["footer.badgeRealtime", "database"]'),
+    globalNav.includes('["footer.badgeTrusted", "info"]') && globalNav.includes('["footer.badgeRealtime", "clock"]'),
     "footer claims match on-demand government records in both languages");
   check(home.includes('/script/mandi-nav-guide.js') &&
     onboardingScript.includes('import { startMandiNavGuide } from "./mandi-nav-guide.js"') &&
