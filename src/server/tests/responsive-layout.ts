@@ -458,8 +458,8 @@ async function main() {
     "View tutorial again closes the demo dialog and restarts the complete Namaste welcome flow");
   check(i18n.includes('"demo.viewTutorialAgain": "View tutorial again"') &&
     i18n.includes('"demo.viewTutorialAgain": "ट्यूटोरियल फिर से देखें"') &&
-    i18n.includes('"demo.exploreLivePrices": "Explore live prices"') &&
-    i18n.includes('"demo.exploreLivePrices": "लाइव मंडी भाव देखें"'),
+    i18n.includes('"demo.exploreLivePrices": "Explore latest prices"') &&
+    i18n.includes('"demo.exploreLivePrices": "नवीनतम दर्ज भाव देखें"'),
     "demo dialog actions have English and Hindi translations");
   check(homeCss.includes(".demo-video-placeholder") &&
     homeCss.includes(".demo-tutorial-again") &&
