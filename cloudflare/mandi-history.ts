@@ -388,7 +388,6 @@ function toSourceObservationStatement(
        OR event_date IS NOT excluded.event_date
        OR source_updated_at IS NOT excluded.source_updated_at
        OR source_url IS NOT excluded.source_url
-       OR expires_at IS NOT excluded.expires_at
        OR state IS NOT excluded.state
        OR district IS NOT excluded.district
        OR market IS NOT excluded.market
@@ -918,7 +917,6 @@ export async function runMandiHistorySyncBatch(
 
   const now = new Date();
   const snapshotDate = indiaDateKey(scheduledAt);
-  const lockStarted = now.toISOString();
   const lockUntil = new Date(now.getTime() + LOCK_DURATION_MS).toISOString();
   const epoch = "1970-01-01T00:00:00.000Z";
 
@@ -1028,6 +1026,7 @@ export async function runMandiHistorySyncBatch(
       const fetchedAt = new Date().toISOString();
       const expiresAt = new Date(Date.parse(fetchedAt) + HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1_000).toISOString();
       const records = page.data.map(normaliseRecord).filter((record): record is MandiRecord => record !== null);
+      let savedThisPage = 0;
 
       if (records.length) {
         const statements = sourceAwareStorageAvailable
@@ -1041,10 +1040,11 @@ export async function runMandiHistorySyncBatch(
             ))
           : records.map((record) => toHistoryStatement(db, record, snapshotDate, fetchedAt, expiresAt));
         const writeResults = await db.batch(statements);
-        savedThisBatch += writeResults.reduce(
+        savedThisPage = writeResults.reduce(
           (sum, result) => sum + Number(result.meta?.changes ?? 0),
           0,
         );
+        savedThisBatch += savedThisPage;
       }
 
       const offset = run.next_offset;
