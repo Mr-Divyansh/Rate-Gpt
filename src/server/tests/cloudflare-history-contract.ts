@@ -154,8 +154,8 @@ async function main(): Promise<void> {
   );
   assert(
     monitorWorkflow.includes("[Mandi monitor] Production data pipeline failure") &&
-      monitorWorkflow.includes("needs.verify.result == 'failure'") &&
-      monitorWorkflow.includes("needs.verify.result == 'success'"),
+      monitorWorkflow.includes("github.ref == 'refs/heads/main' && needs.verify.result == 'failure'") &&
+      monitorWorkflow.includes("github.ref == 'refs/heads/main' && needs.verify.result == 'success'"),
     "monitor alerts are deduplicated on failure and cleared only after a healthy run",
   );
 

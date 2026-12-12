@@ -136,7 +136,7 @@ jobs:
   notify-on-failure:
     name: Open a single repository alert when monitoring fails
     needs: verify
-    if: ${{ needs.verify.result == 'failure' }}
+    if: ${{ github.ref == 'refs/heads/main' && needs.verify.result == 'failure' }}
     runs-on: ubuntu-24.04
     permissions:
       issues: write
@@ -190,7 +190,7 @@ jobs:
   close-recovered-alert:
     name: Close the monitoring alert after recovery
     needs: verify
-    if: ${{ needs.verify.result == 'success' }}
+    if: ${{ github.ref == 'refs/heads/main' && needs.verify.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       issues: write
