@@ -18,9 +18,8 @@ The root `wrangler.jsonc` declares the Worker entry point, static asset director
 
 ## Build variables
 
-The following public variables are required at build time for the optional Weather page and the browser-side contact form:
+The following public variable is required at build time for the browser-side contact form:
 
-- `VITE_WEATHERAPI_KEY`
 - `VITE_WEB3FORMS_ACCESS_KEY`
 
 They are public browser configuration, not private server credentials. They are configured in Workers Builds for production and previews. Never place `DATA_GOV_API_KEY`, `MONGODB_URI`, `CRON_SECRET`, or other server-only credentials in Vite variables.

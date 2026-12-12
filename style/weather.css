@@ -133,8 +133,8 @@ body.page-weather {
 }
 .weather-search-control>.btn {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 0px;
+  right: 0px;
   min-height: 46px;
   border-radius: 9px;
   padding-inline: 17px;

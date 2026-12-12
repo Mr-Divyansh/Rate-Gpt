@@ -80,6 +80,5 @@ alt text as appropriate; none are missing it.
 
 ## 9. Data & security notes relevant to design
 - Live price observations are fetched on demand; a separate MongoDB service stores daily snapshots for a rolling 15-day history window. Historical data is served only when the database is reachable and a snapshot exists.
-- The WeatherAPI key is intentionally used client-side (the CSP allows direct calls to
-  `api.weatherapi.com`), but must come only from `VITE_WEATHERAPI_KEY` at build time —
-  never hardcoded in source, even as a fallback.
+- The Weather page uses Open-Meteo's public geocoding and forecast APIs directly; no
+  provider key or browser-bundled credential is required.
