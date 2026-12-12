@@ -9,6 +9,11 @@
   "vars": {
     "RATE_GPT_API_ORIGIN": "https://rate-gpt.vercel.app"
   },
+  "previews": {
+    "vars": {
+      "RATE_GPT_API_ORIGIN": "https://rate-gpt.vercel.app"
+    }
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
