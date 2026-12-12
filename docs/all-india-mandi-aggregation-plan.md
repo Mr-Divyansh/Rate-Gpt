@@ -63,6 +63,8 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 
 ### Task 4 — Canonical India market and commodity directory
 - [ ] Reconcile canonical state/UT and district names with government directory IDs.
+- [x] Validate AGMARKNET 2.0 directory hierarchy: reject orphan districts and markets whose district does not belong to the market's state.
+- [x] Report a canonical state/UT missing from the source response as a directory-coverage gap (unknown mandi count), not as a verified zero-market result.
 - [ ] Preserve source-native market and commodity IDs and aliases.
 - [ ] Record directory refresh time and per-source coverage; distinguish registered markets from markets with published prices.
 - [ ] Add regression coverage for legacy state spellings, combined UT aliases, and Baijnath/Kangra.
