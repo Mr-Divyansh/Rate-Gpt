@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rate-gpt.vercel.app/sitemap.xml
+Sitemap: https://rategpt.cv/sitemap.xml
 
 # Machine-readable public API documentation
 Allow: /openapi.json
