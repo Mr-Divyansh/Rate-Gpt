@@ -1,4 +1,5 @@
 import { dateFromIsoDateKey, indiaDateWindow } from "./india-date.js";
+import { displayUnitForSource } from "./price-units.js";
 
 const form = document.getElementById("historySearchForm");
 const statusNode = document.getElementById("historyStatus");
@@ -86,7 +87,7 @@ function renderRecords(records) {
     appendCell(row, record.state);
     appendCell(row, formatPrice(record.min_price) + " – " + formatPrice(record.max_price));
     appendCell(row, formatPrice(record.modal_price));
-    appendCell(row, record.source_unit);
+    appendCell(row, displayUnitForSource(record.source_unit, "quintal", message("unitUnavailable")));
     tableBody.append(row);
   }
   tableWrap.hidden = records.length === 0;
