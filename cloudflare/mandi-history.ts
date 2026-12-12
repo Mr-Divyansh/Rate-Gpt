@@ -414,7 +414,7 @@ export async function handleMandiHistoryRequest(
         modal_price: row.modal_price === null ? null : Number(row.modal_price),
       }));
       const total = await env.HISTORY_DB.prepare(`
-        SELECT COUNT(*) AS total FROM mandi_price_history WHERE ${where.slice(0, -1).join(" AND ")}
+        SELECT COUNT(*) AS total FROM mandi_price_history WHERE ${where.join(" AND ")}
       `).bind(...values.slice(0, -1)).first<{ total: number }>();
       return jsonResponse({
         success: true,
