@@ -4,7 +4,15 @@
   "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-12-07",
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
   },
   "vars": {
     "RATE_GPT_API_ORIGIN": "https://rate-gpt.vercel.app"
@@ -17,8 +25,24 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api", "/api/*"],
+    "run_worker_first": [
+      "/api",
+      "/api/*"
+    ],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  "triggers": {
+    "crons": [
+      "*/10 * * * *"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "HISTORY_DB",
+      "database_name": "rate-gpt-history",
+      "database_id": "8fc98258-0f67-43cb-9828-e7cbe0bf4751",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
