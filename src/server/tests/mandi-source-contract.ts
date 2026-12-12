@@ -84,7 +84,7 @@ function main(): void {
   check(
     MANDI_SOURCES.desWeeklyWholesale.integrationStatus === "discovery-only" &&
       MANDI_SOURCES.desWeeklyWholesale.priceBasis === "weekly-wholesale-market-report" &&
-      MANDI_SOURCES.desWeeklyWholesale.runtimeVerification !== "verified",
+      MANDI_SOURCES.desWeeklyWholesale.runtimeVerification === "not-verified",
     "DES weekly wholesale quotations remain disabled until machine access and lineage are verified",
   );
   check(
