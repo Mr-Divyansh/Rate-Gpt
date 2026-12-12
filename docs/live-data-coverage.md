@@ -17,6 +17,8 @@ A read-only query of production D1 history on **12 December 2026** found that th
 
 The 11 expected regions without an observation in this snapshot were Arunachal Pradesh, Dadra and Nagar Haveli and Daman and Diu, Delhi, Jharkhand, Ladakh, Lakshadweep, Manipur, Meghalaya, Mizoram, Puducherry and Sikkim. Known publisher-label variants Andaman and Nicobar, Chattisgarh and Keralam were normalized to their expected administrative labels for this comparison.
 
+A further read-only D1 verification on **13 December 2026** reconfirmed the 8,619 rows, 25 regions, 414 state/district combinations, 1,099 state/district/market combinations, 208 commodities and 100% unknown source units. The database currently contains one distinct snapshot date (`2026-12-12`); the 15-day setting is a retention window and does not mean 15 days of historical snapshots are already populated. The latest OGD collector run is marked complete. Its 12,311 source rows seen/upsert operations are not the same as 12,311 unique stored observations: the source-scoped unique key deduplicates repeated identities into the 8,619 final rows.
+
 These are **published OGD / AGMARKNET observations**, not a complete registered-mandi inventory. A region missing from one snapshot is not necessarily unregistered, closed or unsupported. A market-by-market missing-observation report requires an actual join against the administrative directory. All 8,619 rows had no source-reported unit; never assume ₹/quintal or ₹/kg from this data.
 
 The Worker exposes GET /api/v1/prices/coverage for the latest snapshot's observed regions and quality counts. It explicitly sets directoryComparisonAvailable to false until a reliable directory join is implemented.
