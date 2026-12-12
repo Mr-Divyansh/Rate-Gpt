@@ -831,3 +831,164 @@ html[lang="hi"] .page-about .team-role {
   font-weight: 800;
   letter-spacing: .18em;
 }
+
+
+/* Brand identities stay separate from the people who lead the project. */
+.brand-grid .brand-card { grid-template-columns: 120px minmax(0, 1fr); }
+.team-logo-abhay { background: #fff; }
+.team-logo-abhay img { object-fit: contain; padding: 8px; }
+.brand-team-section { margin-top: 54px; }
+
+.leadership-section {
+  position: relative;
+  margin-top: 34px;
+  margin-bottom: clamp(48px, 7vw, 84px);
+  padding: clamp(24px, 4vw, 46px);
+  overflow: hidden;
+  border: 1px solid #dbe5d8;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(212, 154, 50, .12), transparent 28%),
+    linear-gradient(145deg, #fbfcf7, #f0f5ec);
+  box-shadow: 0 18px 48px rgba(23, 77, 56, .07);
+}
+.leadership-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #dce5d9;
+}
+.leadership-heading h2 {
+  margin-top: 7px;
+  color: #153929;
+  font-size: clamp(1.8rem, 3vw, 2.65rem);
+  letter-spacing: -.045em;
+}
+.leadership-lede {
+  max-width: 58ch;
+  margin-top: 7px;
+  color: #64736a;
+  line-height: 1.6;
+}
+.leadership-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 8px 13px 8px 8px;
+  border: 1px solid #dbe5d8;
+  border-radius: 14px;
+  background: rgba(255,255,255,.82);
+}
+.leadership-brand img { width: 48px; height: 48px; object-fit: contain; }
+.leadership-brand strong, .leadership-brand small { display: block; }
+.leadership-brand strong { color: #183c2b; }
+.leadership-brand small { margin-top: 2px; color: #77847b; font-size: .7rem; }
+.leadership-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 24px;
+}
+.leadership-card {
+  display: grid;
+  grid-template-columns: minmax(150px, .78fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(18px, 2.5vw, 28px);
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dce5d9;
+  border-radius: 20px;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 10px 28px rgba(23,77,56,.055);
+}
+.leadership-photo-wrap {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 15px;
+  background: #e7eee4;
+}
+.leadership-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.leadership-number {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 11px;
+  background: rgba(18,57,40,.88);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 800;
+}
+.leadership-role {
+  color: #27805b;
+  font-size: .7rem;
+  font-weight: 850;
+  letter-spacing: .1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.leadership-info h3 {
+  margin-top: 7px;
+  color: #173c2b;
+  font-size: clamp(1.25rem, 1.8vw, 1.7rem);
+  letter-spacing: -.035em;
+}
+.leadership-info > p:not(.leadership-role) {
+  margin-top: 8px;
+  color: #68766e;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+.leadership-cofounder .leadership-role { color: #a8791d; }
+.leadership-cofounder .leadership-number { background: rgba(146,101,22,.92); }
+html[data-theme="dark"] .leadership-section {
+  border-color: #34493c;
+  background: radial-gradient(circle at 92% 8%, rgba(212,154,50,.1), transparent 28%), #17251d;
+}
+html[data-theme="dark"] .leadership-heading { border-color: #34493c; }
+html[data-theme="dark"] .leadership-heading h2,
+html[data-theme="dark"] .leadership-info h3,
+html[data-theme="dark"] .leadership-brand strong { color: #e7f0e6; }
+html[data-theme="dark"] .leadership-lede,
+html[data-theme="dark"] .leadership-info > p:not(.leadership-role),
+html[data-theme="dark"] .leadership-brand small { color: #bdcbbf; }
+html[data-theme="dark"] .leadership-card,
+html[data-theme="dark"] .leadership-brand { border-color: #3a5042; background: #203329; }
+
+@media (max-width: 1000px) {
+  .leadership-grid { grid-template-columns: 1fr; }
+  .leadership-card { grid-template-columns: minmax(160px, .55fr) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .brand-team-section { margin-top: 42px; }
+  .leadership-section { margin-top: 24px; padding: 20px; border-radius: 20px; }
+  .leadership-heading { align-items: flex-start; flex-direction: column; }
+  .leadership-brand { align-self: flex-start; }
+  .leadership-grid { gap: 14px; padding-top: 18px; }
+  .leadership-card { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 12px; }
+  .leadership-photo-wrap { border-radius: 12px; }
+  .leadership-info h3 { font-size: 1.2rem; }
+  .leadership-info > p:not(.leadership-role) { font-size: .84rem; }
+}
+@media (max-width: 420px) {
+  .leadership-card { grid-template-columns: 88px minmax(0, 1fr); gap: 11px; padding: 10px; }
+  .leadership-number { right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 9px; }
+  .leadership-info h3 { font-size: 1.08rem; }
+  .leadership-info .team-profile { font-size: .68rem; padding: 5px 6px; }
+  .leadership-brand img { width: 40px; height: 40px; }
+}

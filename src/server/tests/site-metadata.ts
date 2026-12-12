@@ -251,8 +251,8 @@ async function main() {
   const founder = people.find((entry: any) => entry?.["@id"] === expectedFounderId);
   check(organization?.member?.["@id"] === expectedOwnerId && owner?.name === "Mr. Divyansh" && owner?.jobTitle === "Project Owner and Platform Lead",
     "homepage Organization schema identifies Mr. Divyansh as the Rate-GPT project owner");
-  check(organization?.founder?.["@id"] === expectedFounderId && founder?.name === "Abhay Gautam" && founder?.jobTitle === "Founder of Rate-GPT",
-    "homepage Organization schema identifies Abhay Gautam as Rate-GPT founder");
+  check(organization?.founder?.["@id"] === expectedFounderId && founder?.name === "Abhay Gautam" && founder?.jobTitle === "Co-Founder of Rate-GPT",
+    "homepage Organization schema identifies Abhay Gautam as Rate-GPT co-founder");
   check(owner?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg" &&
     founder?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg",
     "homepage Person schema points to the committed owner and founder portraits");
@@ -260,19 +260,22 @@ async function main() {
   const aboutHtml = await readFile("about.html", "utf8");
   check(aboutHtml.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
     aboutHtml.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
-    aboutHtml.includes('data-i18n="about.member1.role">Project Owner &amp; Platform Lead') &&
-    aboutHtml.includes('data-i18n="about.member2.role">Founder') &&
-    aboutHtml.includes('data-i18n="about.member2.name">Abhay Gautam'),
-    "About page visibly pairs each person with the requested photograph and project role");
+    aboutHtml.includes('src="/Images/DWebStudioLogo.png"') &&
+    aboutHtml.includes('src="/Images/AbhayWebDev.jpeg"') &&
+    aboutHtml.includes('class="leadership-section wrap"') &&
+    aboutHtml.includes('data-i18n="about.leadership.owner.role">Project Owner &amp; Platform Lead') &&
+    aboutHtml.includes('data-i18n="about.leadership.cofounder.role">Co-Founder') &&
+    aboutHtml.includes('<h3>Abhay Gautam</h3>'),
+    "About page keeps brand logos separate and visibly pairs each portrait with the correct leadership role");
   const translations = await readFile("script/i18n.js", "utf8");
   check(translations.includes('"about.member1.role": "Project Owner & Platform Lead"') &&
-    translations.includes('"about.member2.role": "Founder"') &&
+    translations.includes('"about.member2.role": "Co-Founder"') &&
     translations.includes('"about.member2.name": "Abhay Gautam"'),
-    "English About translations use the official owner and founder names");
+    "English About translations use the official owner and co-founder names");
   check(translations.includes('"about.member1.role": "प्रोजेक्ट ओनर एवं प्लेटफ़ॉर्म प्रमुख"') &&
-    translations.includes('"about.member2.role": "संस्थापक"') &&
+    translations.includes('"about.member2.role": "सह-संस्थापक"') &&
     translations.includes('"about.member2.name": "अभय गौतम"'),
-    "Hindi About translations use the official owner and founder names");
+    "Hindi About translations use the official owner and co-founder names");
 
   const aboutSchemaMatch = aboutHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   let aboutSchemaValid = false;
@@ -295,10 +298,10 @@ async function main() {
 
   const machineReadable = await readFile("llms.txt", "utf8");
   check(machineReadable.includes("Q: Who owns Rate-GPT?\nA: Mr. Divyansh is the project owner and platform lead of Rate-GPT.") &&
-    machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is the founder of Rate-GPT.") &&
+    machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is a co-founder of Rate-GPT.") &&
     machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
     machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
-    "llms.txt provides explicit ownership/founder answers and direct portrait URLs");
+    "llms.txt provides explicit ownership/co-founder answers and direct portrait URLs");
   check(sitemap.includes("xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\"") &&
     sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
     sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
