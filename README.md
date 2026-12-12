@@ -35,7 +35,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Set `DATA_GOV_API_KEY` in `.env`; do not commit it or put it in browser code. For local history testing, configure `MONGODB_URI` and `MONGODB_DATABASE`; the protected scheduled sync also requires `CRON_SECRET`. Set `VITE_WEB3FORMS_ACCESS_KEY` to enable the public contact form. Web3Forms access keys are public form identifiers intended for browser-side submission; they are not account passwords. WeatherAPI configuration is documented in `docs/environment.md`.
+Set `DATA_GOV_API_KEY` in `.env`; do not commit it or put it in browser code. For local history testing, configure `MONGODB_URI` and `MONGODB_DATABASE`; the protected scheduled sync also requires `CRON_SECRET`. Set `VITE_WEB3FORMS_ACCESS_KEY` to enable the public contact form. Web3Forms access keys are public form identifiers intended for browser-side submission; they are not account passwords. The Weather page uses Open-Meteo and requires no API key.
 
 The local API and site are available at `http://localhost:3000`. Use `/api/v1/health` for a basic process check; it does not verify a particular government-data request.
 

@@ -4,7 +4,7 @@ Vercel serves the static Vite build and routes `/api/*` to `api/index.ts`. The f
 
 ## Required configuration
 
-Before deploying, configure `DATA_GOV_API_KEY` server-side for the intended Vercel environment and `VITE_WEB3FORMS_ACCESS_KEY` for the public contact form. Configure `VITE_WEATHERAPI_KEY` if the Weather page should provide live weather. Values prefixed with `VITE_` are public browser configuration, not secrets.
+Before deploying, configure `DATA_GOV_API_KEY` server-side for the intended Vercel environment and `VITE_WEB3FORMS_ACCESS_KEY` for the public contact form. The Weather page uses Open-Meteo's public geocoding and forecast APIs and needs no API key.
 
 The Web3Forms access key is a public form identifier and is embedded in the browser bundle by design. The optional server-side `WEB3FORMS_ACCESS_KEY` proxy requires a Web3Forms Pro plan and server-IP safelisting; the website contact page does not use this proxy.
 

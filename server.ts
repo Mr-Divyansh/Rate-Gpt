@@ -68,7 +68,6 @@ export function createApiApp() {
           "'self'",
           "blob:",
           "data:",
-          "https://cdn.weatherapi.com",
           "https://pagead2.googlesyndication.com",
           "https://www.google.com",
           "https://googleads.g.doubleclick.net",
@@ -81,7 +80,8 @@ export function createApiApp() {
         connectSrc: process.env.NODE_ENV === "production"
           ? [
               "'self'",
-              "https://api.weatherapi.com",
+              "https://api.open-meteo.com",
+              "https://geocoding-api.open-meteo.com",
               "https://api.web3forms.com",
               "https://ep1.adtrafficquality.google",
               "https://pagead2.googlesyndication.com",
@@ -91,7 +91,8 @@ export function createApiApp() {
             ]
           : [
               "'self'",
-              "https://api.weatherapi.com",
+              "https://api.open-meteo.com",
+              "https://geocoding-api.open-meteo.com",
               "https://api.web3forms.com",
               "https://ep1.adtrafficquality.google",
               "https://pagead2.googlesyndication.com",

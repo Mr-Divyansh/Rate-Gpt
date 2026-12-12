@@ -4,7 +4,6 @@ import { getLocale, onLangChange, t } from "./i18n.js";
   // Weather is a standalone page; do not run this module elsewhere.
   if ((location.pathname.split("/").pop() || "").toLowerCase() !== "weather.html") return;
 
-  const API_KEY = import.meta.env.VITE_WEATHERAPI_KEY?.trim() ?? "";
   const form = document.getElementById("weatherSearchForm");
   const input = document.getElementById("locationInput");
   const searchButton = document.getElementById("getWeatherBtn");
@@ -25,7 +24,8 @@ import { getLocale, onLangChange, t } from "./i18n.js";
 
   if (![form,input,searchButton,locationButton,approximateButton,suggestions,result,errorBox,status,city,temperature,condition,feelsLike,details,forecast,updated,sourceLabel].every(Boolean)) return;
 
-  const API = "https://api.weatherapi.com/v1";
+  const GEOCODING_API = "https://geocoding-api.open-meteo.com/v1/search";
+  const FORECAST_API = "https://api.open-meteo.com/v1/forecast";
   let searchController = null;
   let searchRequest = null;
   let weatherController = null;
@@ -50,7 +50,41 @@ import { getLocale, onLangChange, t } from "./i18n.js";
     form.setAttribute("aria-busy", String(busy));
     searchButton.textContent = busy ? t("weather.loading") : t("weather.fetch");
   };
-  const label = (place) => [place.name,place.region,place.country].filter(Boolean).join(", ");
+  const label = (place) => [place.name,place.region,place.country].filter(Boolean).join(", ") || t("weather.unknownPlace");
+  const conditionText = (code) => {
+    const conditions = {
+      0: ["Clear sky", "साफ़ आसमान"],
+      1: ["Mostly clear", "अधिकतर साफ़"],
+      2: ["Partly cloudy", "आंशिक बादल"],
+      3: ["Overcast", "बादल छाए हुए"],
+      45: ["Fog", "कोहरा"],
+      48: ["Depositing rime fog", "पाला वाला कोहरा"],
+      51: ["Light drizzle", "हल्की बूंदाबांदी"],
+      53: ["Moderate drizzle", "मध्यम बूंदाबांदी"],
+      55: ["Dense drizzle", "घनी बूंदाबांदी"],
+      56: ["Light freezing drizzle", "हल्की जमने वाली बूंदाबांदी"],
+      57: ["Dense freezing drizzle", "घनी जमने वाली बूंदाबांदी"],
+      61: ["Slight rain", "हल्की बारिश"],
+      63: ["Moderate rain", "मध्यम बारिश"],
+      65: ["Heavy rain", "तेज़ बारिश"],
+      66: ["Light freezing rain", "हल्की जमने वाली बारिश"],
+      67: ["Heavy freezing rain", "तेज़ जमने वाली बारिश"],
+      71: ["Slight snowfall", "हल्की बर्फ़बारी"],
+      73: ["Moderate snowfall", "मध्यम बर्फ़बारी"],
+      75: ["Heavy snowfall", "तेज़ बर्फ़बारी"],
+      77: ["Snow grains", "बर्फ़ के छोटे कण"],
+      80: ["Slight rain showers", "हल्की बौछारें"],
+      81: ["Moderate rain showers", "मध्यम बौछारें"],
+      82: ["Violent rain showers", "तेज़ बौछारें"],
+      85: ["Slight snow showers", "हल्की बर्फ़ की बौछारें"],
+      86: ["Heavy snow showers", "तेज़ बर्फ़ की बौछारें"],
+      95: ["Thunderstorm", "आंधी-तूफ़ान"],
+      96: ["Thunderstorm with slight hail", "ओलों के साथ आंधी-तूफ़ान"],
+      99: ["Thunderstorm with heavy hail", "भारी ओलों के साथ आंधी-तूफ़ान"],
+    };
+    const text = conditions[Number(code)];
+    return text ? text[getLocale() === "hi-IN" ? 1 : 0] : t("weather.conditionUnavailable");
+  };
 
   function closeSuggestions() {
     suggestions.replaceChildren();
@@ -102,25 +136,66 @@ import { getLocale, onLangChange, t } from "./i18n.js";
   }
 
   async function request(endpoint, query, signal) {
-    if (!API_KEY) throw new Error("not-configured");
-    const url = new URL(`${API}/${endpoint}`);
-    url.searchParams.set("key",API_KEY);
-    url.searchParams.set("q",query);
-    if (endpoint === "forecast.json") {
-      url.searchParams.set("days","3");
-      url.searchParams.set("aqi","no");
-      url.searchParams.set("alerts","no");
-      url.searchParams.set("lang",getLocale() === "hi-IN" ? "hi" : "en");
+    const url = new URL(endpoint === "search" ? GEOCODING_API : FORECAST_API);
+    if (endpoint === "search") {
+      url.searchParams.set("name",query);
+      url.searchParams.set("count","7");
+      url.searchParams.set("language",getLocale() === "hi-IN" ? "hi" : "en");
+      url.searchParams.set("format","json");
+    } else {
+      const [latitude,longitude] = query.split(",").map(Number);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("request-failed");
+      url.searchParams.set("latitude",String(latitude));
+      url.searchParams.set("longitude",String(longitude));
+      url.searchParams.set("current","temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,surface_pressure,uv_index");
+      url.searchParams.set("daily","weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
+      url.searchParams.set("forecast_days","3");
+      url.searchParams.set("timezone","auto");
+      url.searchParams.set("temperature_unit","celsius");
+      url.searchParams.set("wind_speed_unit","kmh");
     }
     const response = await fetch(url,{signal,headers:{Accept:"application/json"}});
     const data = await response.json().catch(() => null);
-    const code = data?.error?.code;
-    if (!response.ok || data?.error) {
-      if (code === 1006) throw new Error("place-not-found");
-      if ([2006,2007,2008,2009].includes(code)) throw new Error("service-unavailable");
+    if (!response.ok || data?.error) throw new Error("service-unavailable");
+    if (endpoint === "search") {
+      return (Array.isArray(data?.results) ? data.results : []).map((place) => ({
+        ...place,
+        lat: place.latitude,
+        lon: place.longitude,
+        region: place.admin1 || place.admin2 || "",
+      })).filter((place) => Number.isFinite(place.lat) && Number.isFinite(place.lon));
+    }
+    if (!data?.current || !data?.daily || !Number.isFinite(data.current.temperature_2m)) {
       throw new Error("request-failed");
     }
-    return data;
+    return {
+      location: {
+        name: data.location?.name || "",
+        region: data.location?.region || "",
+        country: data.location?.country || "",
+        localtime: String(data.current.time || "").replace("T"," "),
+      },
+      current: {
+        temp_c: data.current.temperature_2m,
+        feelslike_c: data.current.apparent_temperature,
+        humidity: data.current.relative_humidity_2m,
+        wind_kph: data.current.wind_speed_10m,
+        pressure_mb: data.current.surface_pressure,
+        uv: data.current.uv_index,
+        condition: { text: conditionText(data.current.weather_code) },
+      },
+      forecast: {
+        forecastday: (data.daily.time || []).map((date,index) => ({
+          date,
+          day: {
+            maxtemp_c: data.daily.temperature_2m_max?.[index],
+            mintemp_c: data.daily.temperature_2m_min?.[index],
+            daily_chance_of_rain: data.daily.precipitation_probability_max?.[index],
+            condition: { text: conditionText(data.daily.weather_code?.[index]) },
+          },
+        })),
+      },
+    };
   }
 
   function detail(labelText,value) {
@@ -136,11 +211,17 @@ import { getLocale, onLangChange, t } from "./i18n.js";
     return card;
   }
 
-  function renderWeather(data,source,accuracy) {
-    lastWeather = { data, source, accuracy };
-    const place = data.location;
+  function renderWeather(data,source,accuracy,place = null) {
+    lastWeather = { data, source, accuracy, place };
+    const displayPlace = {
+      name: place?.name || (source === "device" ? t("weather.deviceLocation")
+        : source === "approximate" ? t("weather.approximateLabel") : t("weather.unknownPlace")),
+      region: place?.region || "",
+      country: place?.country || "",
+      localtime: data.location.localtime,
+    };
     const current = data.current;
-    city.textContent = label(place);
+    city.textContent = label(displayPlace);
     temperature.textContent = `${current.temp_c}°C`;
     condition.textContent = current.condition?.text || t("weather.conditionUnavailable");
     feelsLike.textContent = `${t("weather.feelsLike")}: ${current.feelslike_c}°C`;
@@ -150,7 +231,7 @@ import { getLocale, onLangChange, t } from "./i18n.js";
       detail(t("weather.pressure"),`${current.pressure_mb} mb`),
       detail(t("weather.uv"),String(current.uv ?? "—"))
     );
-    updated.textContent = place.localtime ? `${t("weather.localTime")}: ${place.localtime}` : "";
+    updated.textContent = displayPlace.localtime ? `${t("weather.localTime")}: ${displayPlace.localtime}` : "";
     forecast.replaceChildren();
     const forecastDays = data.forecast?.forecastday;
     if (Array.isArray(forecastDays) && forecastDays.length) {
@@ -186,7 +267,7 @@ import { getLocale, onLangChange, t } from "./i18n.js";
     else setStatus("");
   }
 
-  async function fetchWeather(query,source,accuracy = null) {
+  async function fetchWeather(query,source,accuracy = null,place = null) {
     const currentSequence = ++sequence;
     weatherController?.abort();
     const controller = new AbortController();
@@ -199,15 +280,14 @@ import { getLocale, onLangChange, t } from "./i18n.js";
     result.closest(".weather-art")?.classList.remove("has-weather");
     setStatus(t("weather.loading"), true);
     try {
-      const data = await request("forecast.json",query,controller.signal);
+      const data = await request("forecast",query,controller.signal);
       if (currentSequence !== sequence) return false;
       if (!data?.location || !data?.current) throw new Error("request-failed");
-      renderWeather(data,source,accuracy);
+      renderWeather(data,source,accuracy,place);
       return true;
     } catch (error) {
       if (currentSequence !== sequence) return false;
       if (error.name === "AbortError") showError(t("weather.timeout"));
-      else if (error.message === "not-configured") showError(t("weather.notConfigured"));
       else if (error.message === "place-not-found") showError(t("weather.placeNotFound"));
       else if (error.message === "service-unavailable") showError(t("weather.serviceUnavailable"));
       else showError(t("weather.fetchFailed"));
@@ -224,7 +304,6 @@ import { getLocale, onLangChange, t } from "./i18n.js";
   async function searchPlaces(query) {
     const normalizedQuery = query.trim().replace(/\s+/g," ").toLocaleLowerCase();
     if (normalizedQuery.length < 2) { closeSuggestions(); return []; }
-    if (!API_KEY) { showError(t("weather.notConfigured")); return []; }
     if (cachedSearch?.query === normalizedQuery && Date.now() - cachedSearch.time < 30000) {
       renderSuggestions(cachedSearch.places);
       setStatus(cachedSearch.places.length ? t("weather.chooseMatch") : t("weather.noPlacesFound"));
@@ -240,7 +319,7 @@ import { getLocale, onLangChange, t } from "./i18n.js";
     errorBox.hidden = true;
     const promise = (async () => {
       try {
-        const places = await request("search.json",query.trim(),controller.signal);
+        const places = await request("search",query.trim(),controller.signal);
         if (searchController !== controller) return [];
         const found = Array.isArray(places) ? places.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon))) : [];
         cachedSearch = { query: normalizedQuery, places: found, time: Date.now() };
@@ -268,14 +347,18 @@ import { getLocale, onLangChange, t } from "./i18n.js";
   async function selectPlace(place) {
     closeSuggestions();
     input.value = label(place);
-    await fetchWeather(`${place.lat},${place.lon}`,"search");
+    await fetchWeather(`${place.lat},${place.lon}`,"search",null,place);
   }
 
   function getPosition(options) {
     return new Promise((resolve,reject) => navigator.geolocation.getCurrentPosition(resolve,reject,options));
   }
 
-  async function useDeviceLocation() {
+  async function useDeviceLocation(options = {
+    enableHighAccuracy: true,
+    timeout: 15000,
+    maximumAge: 0,
+  }, source = "device") {
     clearMessages();
     closeSuggestions();
     // A denied or timed-out location request must not leave old conditions visible.
@@ -301,14 +384,10 @@ import { getLocale, onLangChange, t } from "./i18n.js";
     try {
       // Prefer device-grade coordinates and never reuse a stale cached position.
       // If a precise fix is unavailable, the user can search for a place manually.
-      const position = await getPosition({
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
-      });
+      const position = await getPosition(options);
       const {latitude,longitude,accuracy} = position.coords;
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("invalid-position");
-      await fetchWeather(`${latitude},${longitude}`,"device",accuracy);
+      await fetchWeather(`${latitude},${longitude}`,source,accuracy);
     } catch (error) {
       if (error.code === 1) showError(t("weather.locationDenied"));
       else if (error.code === 3) showError(t("weather.locationTimeout"));
@@ -349,14 +428,14 @@ import { getLocale, onLangChange, t } from "./i18n.js";
     if (!event.target.closest(".weather-search-control")) closeSuggestions();
   });
   onLangChange(() => {
-    if (lastWeather) renderWeather(lastWeather.data,lastWeather.source,lastWeather.accuracy);
+    if (lastWeather) renderWeather(lastWeather.data,lastWeather.source,lastWeather.accuracy,lastWeather.place);
   });
   locationButton.addEventListener("click",useDeviceLocation);
-  approximateButton.addEventListener("click",async () => {
-    clearMessages();
-    closeSuggestions();
-    await fetchWeather("auto:ip","approximate");
-  });
+  approximateButton.addEventListener("click",() => useDeviceLocation({
+    enableHighAccuracy: false,
+    timeout: 15000,
+    maximumAge: 600000,
+  },"approximate"));
   window.addEventListener("pagehide",() => {
     searchController?.abort();
     weatherController?.abort();
