@@ -36,7 +36,7 @@ export const MANDI_SOURCES = {
     publisher: "Ministry of Agriculture and Farmers Welfare / Directorate of Marketing and Inspection",
     role: "price-observation",
     integrationStatus: "integrated",
-    runtimeVerification: "not-verified",
+    runtimeVerification: "verified",
     endpoint: "https://api.data.gov.in/resource",
     priceBasis: "daily-market-report",
     lineageId: "agmarknet-current-daily-feed",
@@ -218,4 +218,49 @@ export function isValidIsoDate(value: string): boolean {
 
 export function isValidNonNegativePrice(value: number | null): boolean {
   return value === null || (Number.isFinite(value) && value >= 0);
+}
+
+
+export interface MandiSourceSummary {
+  sourceId: MandiSourceId;
+  name: string;
+  publisher: string;
+  role: MandiSourceRole;
+  integrationStatus: MandiIntegrationStatus;
+  runtimeVerification: "verified" | "not-verified";
+  endpoint: string;
+  priceBasis: MandiPriceBasis | null;
+  lineageId: string | null;
+  lineageStatus: MandiLineageStatus;
+  enabledForPrices: boolean;
+  enabledForFilters: boolean;
+  independentFallbackEligible: boolean;
+}
+
+/** Public, credential-free registry. Discovery candidates are never activated automatically. */
+export function listMandiSourceSummaries(): MandiSourceSummary[] {
+  return Object.values(MANDI_SOURCES).map((source) => {
+    const enabledForPrices = source.role === "price-observation" &&
+      source.integrationStatus === "integrated" &&
+      source.runtimeVerification === "verified";
+    const enabledForFilters = source.role === "administrative-directory" &&
+      source.integrationStatus === "integrated";
+    return {
+      sourceId: source.id,
+      name: source.name,
+      publisher: source.publisher,
+      role: source.role,
+      integrationStatus: source.integrationStatus,
+      runtimeVerification: source.runtimeVerification,
+      endpoint: source.endpoint,
+      priceBasis: source.priceBasis,
+      lineageId: source.lineageId,
+      lineageStatus: source.lineageStatus,
+      enabledForPrices,
+      enabledForFilters,
+      independentFallbackEligible: enabledForPrices &&
+        source.id !== MANDI_SOURCES.ogdCurrentDaily.id &&
+        source.lineageStatus === "confirmed" && Boolean(source.lineageId),
+    };
+  });
 }

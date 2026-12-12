@@ -14,6 +14,7 @@ import {
   GovernmentApiError,
   searchLiveCommodities,
 } from "../services/mandiDataService.js";
+import { listMandiSourceSummaries } from "../services/mandiSourceContract.js";
 import {
   fetchAgmarknet2Filters,
   normalizeAgmarknetStateName,
@@ -34,6 +35,7 @@ router.get("/", (_req: Request, res: Response) => {
     llms: "https://rate-gpt.vercel.app/llms.txt",
     endpoints: {
       filters: "/api/v1/meta/filters",
+      sources: "/api/v1/meta/sources",
       prices: "/api/v1/prices",
       compare: "/api/v1/prices/compare",
       commoditySearch: "/api/v1/commodities/search",
@@ -88,6 +90,23 @@ function sendError(
  */
 router.get("/health", (_req: Request, res: Response) => {
   return sendSuccess(res, { status: "ok" }, undefined, "Service available");
+});
+
+/** Public, credential-free registry of integrated and discovery-only sources. */
+router.get("/meta/sources", (_req: Request, res: Response) => {
+  const sources = listMandiSourceSummaries();
+  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=900, max-age=0");
+  return sendSuccess(
+    res,
+    sources,
+    {
+      count: sources.length,
+      activePriceSources: sources.filter((source) => source.enabledForPrices).length,
+      directorySources: sources.filter((source) => source.enabledForFilters).length,
+      independentFallbacks: sources.filter((source) => source.independentFallbackEligible).length,
+    },
+    "Mandi source registry retrieved",
+  );
 });
 
 /**

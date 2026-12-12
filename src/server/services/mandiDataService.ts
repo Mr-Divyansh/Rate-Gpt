@@ -1,3 +1,5 @@
+import { MANDI_SOURCES } from "./mandiSourceContract.js";
+
 const RESOURCE_ID =
   process.env.DATA_GOV_RESOURCE_ID || "9ef84268-d588-465a-a308-a864a43d0070";
 const DEFAULT_BASE_URL = "https://api.data.gov.in/resource";
@@ -395,6 +397,10 @@ export async function fetchLivePrices(
     upstreamHasNext: boolean;
     truncated: boolean;
     source: string;
+    sourceId: string;
+    priceBasis: "daily-market-report";
+    sourceLineageId: string | null;
+    sourceRuntimeVerified: boolean;
     fetchedAt: string;
     upstreamUpdatedAt: string | null;
     cacheStatus: "live";
@@ -521,6 +527,10 @@ export async function fetchLivePrices(
       upstreamHasNext,
       truncated: upstreamHasNext && !hasNext,
       source: "Government of India OGD / AGMARKNET",
+      sourceId: MANDI_SOURCES.ogdCurrentDaily.id,
+      priceBasis: "daily-market-report",
+      sourceLineageId: MANDI_SOURCES.ogdCurrentDaily.lineageId,
+      sourceRuntimeVerified: MANDI_SOURCES.ogdCurrentDaily.runtimeVerification === "verified",
       fetchedAt: new Date().toISOString(),
       upstreamUpdatedAt: parseUpstreamUpdatedAt(payload.updated ?? payload.updated_date),
       cacheStatus: "live",
