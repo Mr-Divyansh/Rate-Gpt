@@ -94,7 +94,7 @@ Rate-GPT does not backfill historical prices or crawl the live feed to simulate 
 
 ## Source-aware observation storage
 
-Migration `0002_source_aware_observations.sql` adds `mandi_source_observations` and `mandi_source_sync_runs` alongside the existing 15-day trend table. The source store retains provider ID, confirmed/unknown lineage state, price basis, source record ID, source event date, source update/fetch timestamps, price fields and source-reported units. A unique key scoped by provider, snapshot date and record identity prevents one provider from overwriting another. Migration 0002 backfills retained legacy OGD snapshots into the new table. As of this review, the scheduled collector is still connected to OGD / AGMARKNET only; the presence of source-aware storage does not mean an independent provider is active.
+Migration `0002_source_aware_observations.sql` adds `mandi_source_observations` and `mandi_source_sync_runs`. The source store retains provider ID, confirmed/unknown lineage state, price basis, source record ID, source event date, source update/fetch timestamps, price fields and source-reported units. A unique key scoped by provider, snapshot date and record identity prevents one provider from overwriting another. Migration 0002 backfills retained legacy OGD snapshots into the new table. The source-aware table is now the canonical read/write store for the active OGD daily history; the legacy `mandi_price_history` table is kept as a frozen migration/rollback archive. Only OGD / AGMARKNET is active; source-aware storage does not mean an independent provider is integrated.
 
 ## Cloudflare D1 national snapshot collector
 
@@ -133,3 +133,8 @@ When a source explicitly provides a unit, preserve that unit and compare only co
 Rate-GPT needs additional independent, permitted, unattended price-observation sources to fill genuine OGD gaps. Each candidate must pass the source verification requirements above before it is counted or added. Until then, the application must report the actual OGD coverage rather than claim complete statewide or all-mandi price coverage.
 
 The ordered implementation work is tracked in [the All-India aggregation execution plan](all-india-mandi-aggregation-plan.md).
+
+
+## D1 write-budget remediation (PR #244)
+
+The production Cron telemetry showed the Cloudflare D1 Free account daily row-write limit being exceeded. The collector previously wrote every OGD observation into both the legacy and source-aware tables, upserted unchanged duplicates, ran retention cleanup on every ten-minute invocation, and maintained two unused secondary indexes on the source-aware table. The remediation makes the source-aware table canonical after migration 0002, keeps the legacy table as a frozen rollback archive, skips no-op upserts, runs cleanup once per daily snapshot, and retains a single lookup index for history/coverage queries. This reduces write amplification; it does not change the upstream source, invent missing units, or imply full national coverage. The actual production recovery must still be verified after migration 0003 and a Worker deployment are applied.
