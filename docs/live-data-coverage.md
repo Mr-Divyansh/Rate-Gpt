@@ -60,6 +60,10 @@ The OGD resource includes an `arrival_date` value on returned observations, but 
 
 Rate-GPT does not backfill historical prices or crawl the live feed to simulate an upstream archive. It can display only the daily snapshots that its own scheduled collection successfully stored during the rolling 15-day window. If a source returns an older arrival date because a market reported late, that actual source date remains visible.
 
+## Source-aware observation storage
+
+Migration `0002_source_aware_observations.sql` adds `mandi_source_observations` and `mandi_source_sync_runs` alongside the existing 15-day trend table. The source store retains provider ID, confirmed/unknown lineage state, price basis, source record ID, source event date, source update/fetch timestamps, price fields and source-reported units. A unique key scoped by provider, snapshot date and record identity prevents one provider from overwriting another. Migration 0002 backfills retained legacy OGD snapshots into the new table. As of this review, the scheduled collector is still connected to OGD / AGMARKNET only; the presence of source-aware storage does not mean an independent provider is active.
+
 ## Cloudflare D1 national snapshot collector
 
 On the public `rategpt.cv` domain, daily history is stored in Cloudflare D1:

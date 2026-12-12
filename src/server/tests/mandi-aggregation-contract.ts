@@ -88,13 +88,12 @@ async function main(): Promise<void> {
   const conflict = conflictResult[0];
   assert(conflict?.comparisonStatus === "conflict", "different prices from verified independent sources are flagged as a conflict");
   assert(conflict?.independentSourceCount === 2, "only confirmed, distinct lineages count as independent sources");
+  const selectedObservation = conflict?.selectedObservation?.observation;
+  const selectedPrice = selectedObservation && "modalPrice" in selectedObservation
+    ? selectedObservation.modalPrice
+    : null;
   assert(
-    conflict?.selectedObservation?.observation &&
-      [150, 170].includes(
-        "modalPrice" in conflict.selectedObservation.observation
-          ? conflict.selectedObservation.observation.modalPrice ?? -1
-          : -1,
-      ),
+    Boolean(selectedObservation && [150, 170].includes(selectedPrice ?? -1)),
     "conflicting observations are preserved and no arithmetic average is invented",
   );
 

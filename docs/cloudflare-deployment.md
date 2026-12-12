@@ -33,7 +33,7 @@ Schema migrations live in `migrations/`. Apply them to the existing production d
 npx wrangler d1 migrations apply rate-gpt-history --remote
 ```
 
-The current database was provisioned with the three history tables before this deployment. The migration uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS` so it is safe to apply to that existing schema.
+Migration `0002_source_aware_observations.sql` adds provider-scoped observations and per-provider sync runs while keeping the legacy history table intact. It also backfills retained OGD history into the new table, so the existing 15-day observations are preserved. Apply pending migrations to the existing database before deploying code that queries the new tables; confirm the database name and ID in `wrangler.jsonc` and do not create a replacement database.
 
 ## Sync behavior and reliability
 

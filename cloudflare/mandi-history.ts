@@ -74,6 +74,15 @@ interface SyncRun {
   last_error: string | null;
 }
 
+interface SourceSyncRun extends SyncRun {
+  source_id: string;
+}
+
+const SOURCE_ID = "ogd-agmarknet-current-daily";
+const SOURCE_LINEAGE_ID = "agmarknet-current-daily-feed";
+const SOURCE_PRICE_BASIS = "daily-market-report";
+const SOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070";
+
 const DEFAULT_API_ORIGIN = "https://rate-gpt.vercel.app";
 const HISTORY_RETENTION_DAYS = 15;
 const PAGE_SIZE = 100;
@@ -251,6 +260,71 @@ function toHistoryStatement(
   );
 }
 
+function toSourceObservationStatement(
+  db: HistoryDatabase,
+  record: MandiRecord,
+  snapshotDate: string,
+  fetchedAt: string,
+  sourceUpdatedAt: string | null,
+  expiresAt: string,
+): D1PreparedStatement {
+  const recordKey = recordIdentity(record);
+  return db.prepare(`
+    INSERT INTO mandi_source_observations (
+      id, source_id, source_lineage_id, lineage_status, price_basis,
+      source_record_id, record_key, snapshot_date, event_date,
+      fetched_at, source_updated_at, source_url, expires_at,
+      state, district, market, commodity, variety, grade,
+      min_price, max_price, modal_price, unit
+    ) VALUES (?, ?, ?, 'confirmed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(source_id, snapshot_date, record_key) DO UPDATE SET
+      source_lineage_id = excluded.source_lineage_id,
+      lineage_status = excluded.lineage_status,
+      price_basis = excluded.price_basis,
+      source_record_id = excluded.source_record_id,
+      event_date = excluded.event_date,
+      fetched_at = excluded.fetched_at,
+      source_updated_at = excluded.source_updated_at,
+      source_url = excluded.source_url,
+      expires_at = excluded.expires_at,
+      state = excluded.state,
+      district = excluded.district,
+      market = excluded.market,
+      commodity = excluded.commodity,
+      variety = excluded.variety,
+      grade = excluded.grade,
+      min_price = excluded.min_price,
+      max_price = excluded.max_price,
+      modal_price = excluded.modal_price,
+      unit = excluded.unit
+  `).bind(
+    `${SOURCE_ID}:${snapshotDate}:${recordKey}`,
+    SOURCE_ID,
+    SOURCE_LINEAGE_ID,
+    SOURCE_PRICE_BASIS,
+    record.id?.trim() || null,
+    recordKey,
+    snapshotDate,
+    record.arrival_date,
+    fetchedAt,
+    sourceUpdatedAt,
+    SOURCE_URL,
+    expiresAt,
+    record.state,
+    record.district,
+    record.market,
+    record.commodity,
+    record.variety ?? null,
+    record.grade ?? null,
+    record.min_price,
+    record.max_price,
+    record.modal_price,
+    record.source_unit && record.source_unit !== "Not provided by source"
+      ? record.source_unit
+      : null,
+  );
+}
+
 function isRetryablePricePageStatus(status: number): boolean {
   return [408, 425, 429, 500, 502, 503, 504].includes(status);
 }
@@ -394,7 +468,7 @@ export async function handleMandiHistoryRequest(
     }
 
     try {
-      const [count, latest] = await Promise.all([
+      const [count, latest, sourceCount, sourceRuns] = await Promise.all([
         env.HISTORY_DB.prepare(
           "SELECT COUNT(*) AS total FROM mandi_price_history",
         ).first<{ total: number }>(),
@@ -403,6 +477,15 @@ export async function handleMandiHistoryRequest(
                  source_total,updated_at,completed_at,last_error
           FROM mandi_sync_runs ORDER BY sync_date DESC LIMIT 1
         `).first<SyncRun>(),
+        env.HISTORY_DB.prepare(
+          "SELECT COUNT(*) AS total FROM mandi_source_observations",
+        ).first<{ total: number }>(),
+        env.HISTORY_DB.prepare(`
+          SELECT source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+                 source_total,updated_at,completed_at,last_error
+          FROM mandi_source_sync_runs
+          ORDER BY sync_date DESC, source_id ASC LIMIT 100
+        `).all<SourceSyncRun>(),
       ]);
       return jsonResponse({
         success: true,
@@ -415,6 +498,20 @@ export async function handleMandiHistoryRequest(
           schedulerEnabled: true,
           retentionDays: HISTORY_RETENTION_DAYS,
           storedRecords: Number(count?.total ?? 0),
+          storedSourceObservations: Number(sourceCount?.total ?? 0),
+          sourceSyncRuns: (sourceRuns.results ?? []).map((run) => ({
+            sourceId: run.source_id,
+            date: run.sync_date,
+            status: run.status,
+            nextOffset: run.next_offset,
+            pagesFetched: run.pages_fetched,
+            recordsSeen: run.records_seen,
+            recordsSaved: run.records_saved,
+            sourceTotal: run.source_total,
+            updatedAt: run.updated_at,
+            completedAt: run.completed_at,
+            lastError: run.last_error,
+          })),
           latestSync: latest ? {
             date: latest.sync_date,
             status: latest.status,
@@ -587,6 +684,12 @@ export async function runMandiHistorySyncBatch(
         source_total,updated_at,completed_at,last_error
       ) VALUES (?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
     `).bind(snapshotDate, now.toISOString()).run();
+    await db.prepare(`
+      INSERT OR IGNORE INTO mandi_source_sync_runs (
+        source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+        source_total,updated_at,completed_at,last_error
+      ) VALUES (?, ?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
+    `).bind(SOURCE_ID, snapshotDate, now.toISOString()).run();
 
     let run = await db.prepare(
       "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
@@ -607,12 +710,18 @@ export async function runMandiHistorySyncBatch(
       await db.prepare(
         "UPDATE mandi_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE sync_date=?",
       ).bind(new Date().toISOString(), snapshotDate).run();
+      await db.prepare(
+        "UPDATE mandi_source_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE source_id=? AND sync_date=?",
+      ).bind(new Date().toISOString(), SOURCE_ID, snapshotDate).run();
       run = { ...run, status: "running" };
     }
 
     const cutoff = retentionStartDate(scheduledAt);
     await db.prepare(
       "DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?",
+    ).bind(now.toISOString(), cutoff).run();
+    await db.prepare(
+      "DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?",
     ).bind(now.toISOString(), cutoff).run();
 
     let pagesThisBatch = 0;
@@ -626,6 +735,17 @@ export async function runMandiHistorySyncBatch(
         const statements = records.map((record) => toHistoryStatement(db, record, snapshotDate, fetchedAt, expiresAt));
         const writeResults = await db.batch(statements);
         savedThisBatch += writeResults.reduce((sum, result) => sum + Number(result.meta?.changes ?? 0), 0);
+        const sourceStatements = records.map((record) =>
+          toSourceObservationStatement(
+            db,
+            record,
+            snapshotDate,
+            fetchedAt,
+            page.meta.upstreamUpdatedAt ?? null,
+            expiresAt,
+          ),
+        );
+        await db.batch(sourceStatements);
       }
 
       const offset = run.next_offset;
@@ -648,6 +768,23 @@ export async function runMandiHistorySyncBatch(
         status,
         new Date().toISOString(),
         completedAt,
+        snapshotDate,
+      ).run();
+      await db.prepare(`
+        UPDATE mandi_source_sync_runs
+        SET next_offset=?,pages_fetched=pages_fetched+1,records_seen=records_seen+?,
+            records_saved=records_saved+?,source_total=?,status=?,updated_at=?,
+            completed_at=?,last_error=NULL
+        WHERE source_id=? AND sync_date=?
+      `).bind(
+        nextOffset,
+        page.data.length,
+        records.length,
+        page.meta.total,
+        status,
+        new Date().toISOString(),
+        completedAt,
+        SOURCE_ID,
         snapshotDate,
       ).run();
 
@@ -675,15 +812,18 @@ export async function runMandiHistorySyncBatch(
           : "Batch saved. The next scheduled invocation will resume from the saved offset.",
     };
   } catch (error) {
+    const failedAt = new Date().toISOString();
+    const failureMessage = error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error";
     await db.prepare(`
       UPDATE mandi_sync_runs
       SET status='failed',updated_at=?,last_error=?
       WHERE sync_date=?
-    `).bind(
-      new Date().toISOString(),
-      error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error",
-      snapshotDate,
-    ).run();
+    `).bind(failedAt, failureMessage, snapshotDate).run();
+    await db.prepare(`
+      UPDATE mandi_source_sync_runs
+      SET status='failed',updated_at=?,last_error=?
+      WHERE source_id=? AND sync_date=?
+    `).bind(failedAt, failureMessage, SOURCE_ID, snapshotDate).run();
     throw error;
   } finally {
     await db.prepare(

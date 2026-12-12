@@ -19,7 +19,7 @@ Cloudflare Worker (rategpt.cv)
 
 Cloudflare Worker Cron (*/10 * * * *)
   → Vercel /api/v1/prices (bounded pages)
-  → D1 daily snapshot + resumable cursor
+  → D1 legacy trend snapshot + source-scoped observations + per-source resumable cursor
 ```
 
 The public domain is served by the Worker configured in `wrangler.jsonc`. The Worker sends ordinary API requests to `RATE_GPT_API_ORIGIN` (currently the Vercel Express API), and intercepts the public history, trend and sync-status paths so those operations use the bound Cloudflare D1 database.
@@ -40,13 +40,14 @@ The public domain is served by the Worker configured in `wrangler.jsonc`. The Wo
 
 ## Cloudflare D1 daily snapshots
 
-The public Worker binds the `rate-gpt-history` D1 database as `HISTORY_DB`. The migration in `migrations/` creates the history, run-progress and lock tables.
+The public Worker binds the `rate-gpt-history` D1 database as `HISTORY_DB`. The migrations in `migrations/` create the legacy trend history, lock tables, source-scoped observation store and per-source sync-run status. Migration 0002 backfills the existing rolling OGD history into source-scoped rows so the previous 15 days remain queryable after the schema upgrade.
 
 - The Worker Cron trigger is configured as `*/10 * * * *` (every ten minutes).
 - Each invocation processes at most 8 pages, with up to 100 source records per page.
 - The sync cursor is stored in D1 and resumes from the next offset on a later invocation.
 - A D1 lease prevents overlapping national sync batches.
-- Records are idempotent per snapshot date and record identity.
+- Legacy trend records remain idempotent per snapshot date and record identity. The source-aware store uses `(source_id, snapshot_date, record_key)` so separate providers cannot overwrite each other.
+- `mandi_source_sync_runs` stores progress and failure status per provider. Only OGD / AGMARKNET is currently scheduled because no independent fallback provider has passed machine-access and lineage verification.
 - The sync is marked `partial` if the upstream feed is truncated or the supported offset boundary is reached; it is not labelled complete.
 - The public history retention window is 15 calendar dates, including today and the previous 14 dates.
 - History contains only observations collected after a successful sync. It cannot be backfilled from unsupported upstream historical queries.

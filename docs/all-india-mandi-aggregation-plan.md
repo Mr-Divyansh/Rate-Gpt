@@ -68,16 +68,17 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - **Acceptance:** a directory listing never implies that today's price exists.
 
 ### Task 5 — Persistent source-aware ingestion storage
-- [ ] Design D1 migrations for source registry, per-source sync runs, and source observations (or document why a separate store is required).
-- [ ] Add indexes and idempotent source-scoped record keys.
-- [ ] Preserve raw values needed for audits and future re-normalization without storing secrets.
+- [x] Add D1 migration `0002_source_aware_observations.sql` for per-source observations and sync-run progress while keeping the legacy trend table intact.
+- [x] Add lookup/lineage/retention indexes and idempotent `(source_id, snapshot_date, record_key)` keys.
+- [x] Backfill the retained 15-day OGD history into source-aware storage; preserve price values, unit, timestamps, source URL and event date without credentials.
+- [ ] Add canonical source-native market/commodity IDs and original raw provider payloads where source terms and privacy/security review allow.
 - **Acceptance:** two sources can report the same market/commodity/date without overwriting each other's original observations.
 
 ### Task 6 — Automated national ingestion
-- [ ] Extend the existing bounded Cron/queue workflow to schedule each verified source independently.
-- [ ] Use resumable cursors, locks, retry/backoff for transient failures, and per-source time/record budgets.
-- [ ] Prevent one failing provider from blocking healthy providers.
-- [ ] Add source-specific health, freshness, and last-success metrics.
+- [x] Extend the existing bounded Cron collector to persist progress independently under the active OGD provider ID; keep the 8-page batch, timeout, lock and bounded retry controls.
+- [x] Persist source-specific progress, last completion and failure state in `mandi_source_sync_runs`.
+- [ ] Add separate verified provider adapters to the Cron registry when access and lineage gates pass; assign each provider its own cursor, lock and resource budget.
+- [ ] Add source-specific freshness SLAs, alerting and last-success monitoring.
 - **Acceptance:** scheduled work can resume safely, is idempotent, and reports partial coverage honestly.
 
 ### Task 7 — Reconciliation, deduplication, and freshness
@@ -105,7 +106,8 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 ### Task 10 — Automated tests, monitoring, and rollout
 - [x] Add deterministic aggregation tests for duplicates, mirror lineage, conflicting prices, stale/future dates, missing/mismatched units, separate price bases and provider failure isolation. Existing tests continue to cover upstream retries, pagination and Baijnath empty-price behaviour.
 - [ ] Add Baijnath brinjal regression coverage without hardcoding an unverified current quote.
-- [ ] Add coverage/freshness reporting and alerting for source failures or stalled cursors.
+- [x] Expose per-source sync rows, counts, cursor progress and failure messages through `/api/v1/sync-status`.
+- [ ] Add automated alerts for provider failures, stale last-success timestamps and stalled cursors.
 - [ ] Run unit, integration, lint, build, CI and production smoke checks.
 - [ ] Roll out by PR and staged verification; do not deploy unverified data-source changes directly to production.
 - **Acceptance:** tests pass, the production Worker/API reports the intended release, and actual source results—not demo fixtures—are used to verify live data.

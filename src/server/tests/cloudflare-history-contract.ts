@@ -68,7 +68,7 @@ async function main(): Promise<void> {
   assert(helpers.key.includes("smy baijnath") && helpers.key.endsWith("2026-12-12"), "fallback record identity includes market and arrival date");
 
   const [
-    worker, history, wranglerText, migration, smoke, workflow, ui, assetScript,
+    worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript,
     apiDocs, readme, architecture, deployment, environment, coverage, sourceMatrix,
     executionPlan, envExample,
   ] = await Promise.all([
@@ -76,6 +76,7 @@ async function main(): Promise<void> {
     readFile("cloudflare/mandi-history.ts", "utf8"),
     readFile("wrangler.jsonc", "utf8"),
     readFile("migrations/0001_mandi_history.sql", "utf8"),
+    readFile("migrations/0002_source_aware_observations.sql", "utf8"),
     readFile("src/server/tests/production-smoke.ts", "utf8"),
     readFile(".github/workflows/production-smoke.yml", "utf8"),
     readFile("script/mandi-history.js", "utf8"),
@@ -112,6 +113,11 @@ async function main(): Promise<void> {
   assert(history.includes("upstreamHasNext") && history.includes("reachedLimit ? \"partial\""), "truncated upstream pagination is not marked as fully complete");
   assert(history.includes("DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?"), "expired snapshots are cleaned up");
   assert(migration.includes("CREATE TABLE IF NOT EXISTS mandi_price_history") && migration.includes("CREATE INDEX IF NOT EXISTS idx_mandi_history_snapshot_market"), "the D1 migration safely covers the existing schema and query indexes");
+  assert(sourceMigration.includes("CREATE TABLE IF NOT EXISTS mandi_source_observations") && sourceMigration.includes("UNIQUE(source_id, snapshot_date, record_key)"), "source-aware D1 storage separates providers and is idempotent per source/snapshot/record");
+  assert(sourceMigration.includes("CREATE TABLE IF NOT EXISTS mandi_source_sync_runs") && sourceMigration.includes("PRIMARY KEY(source_id, sync_date)"), "D1 keeps independent resumable status for each provider");
+  assert(sourceMigration.includes("FROM mandi_price_history") && sourceMigration.includes("FROM mandi_sync_runs"), "migration 0002 backfills retained OGD history and sync status instead of discarding existing snapshots");
+  assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
+  assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
   assert(smoke.includes('process.env.RATE_GPT_BASE_URL || "https://rategpt.cv"') && smoke.includes('"cloudflare-d1-15-day"'), "production smoke tests target Cloudflare and require D1 history");
   assert(workflow.includes("BASE_URL: https://rategpt.cv") && workflow.includes("RATE_GPT_BASE_URL: https://rategpt.cv"), "the release workflow tests the public Cloudflare domain");
   assert(!ui.includes("MongoDB") && ui.includes("unitUnavailable: \"Unit not provided by source\""), "history UI has storage-provider-neutral errors and a defined unknown-unit label");
