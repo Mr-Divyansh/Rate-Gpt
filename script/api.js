@@ -57,9 +57,15 @@ async function fetchFiltersFromNetwork(query, cacheKey) {
 const filterRefreshes = new Map();
 
 export async function requestJson(path, options = {}) {
+  const { timeoutMs = 20_000, signal: callerSignal, ...fetchOptions } = options;
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = callerSignal
+    ? AbortSignal.any([callerSignal, timeoutSignal])
+    : timeoutSignal;
   const response = await fetch(path, {
-    ...options,
-    headers: { Accept: "application/json", ...options.headers },
+    ...fetchOptions,
+    signal,
+    headers: { Accept: "application/json", ...fetchOptions.headers },
   });
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) {
