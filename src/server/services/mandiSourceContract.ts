@@ -152,6 +152,19 @@ export const MANDI_SOURCES = {
     lineageStatus: "unknown",
     notes: "Official state portal publishes daily and weekly market reports and its copyright notice permits accurate reproduction with prominent attribution. A documented unattended machine interface, response schema and record-level overlap with AGMARKNET have not yet been verified; keep disabled until those checks pass.",
   },
+  msambApmcDailyPrices: {
+    id: "maharashtra-msamb-apmc-daily-prices",
+    name: "Maharashtra State Agricultural Marketing Board APMC daily prices",
+    publisher: "Maharashtra State Agricultural Marketing Board / Government of Maharashtra",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://www.msamb.com/ApmcDetail/APMCPriceInformation",
+    priceBasis: "daily-market-report",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "The public page says APMC committees upload daily arrivals and market prices directly. Current site terms limit use to personal informational viewing and prohibit reproduction, republication and distribution without express permission. No documented unattended API/export contract or record-level overlap with AGMARKNET has been verified; obtain written commercial reuse permission before ingestion.",
+  },
 } as const satisfies Record<string, MandiSourceDefinition>;
 
 export type MandiSourceId = typeof MANDI_SOURCES[keyof typeof MANDI_SOURCES]["id"];

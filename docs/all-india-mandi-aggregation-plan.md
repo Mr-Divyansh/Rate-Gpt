@@ -24,6 +24,7 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - Consumer Affairs PMD reports 22 essential commodities across 555 centres, but its web system exposes login/CAPTCHA and its aggregate averages are not mandi-level observations.
 - NHB publishes daily horticulture price-arrival bulletins for selected centres. No documented unattended API was verified; written permission is required before commercial reuse.
 - HPSAMB's “Daily Rate” link resolves to AGMARKNET, so it is not a second source.
+- MSAMB publishes daily APMC prices entered by market committees, but its current usage terms limit use to personal informational viewing and prohibit redistribution without express permission. Keep it discovery-only pending a written commercial licence, documented machine access and record-level lineage checks.
 - Result: **no second source currently passes all access, permission, coverage, freshness and lineage gates**. Do not enable fallback aggregation until one does.
 
 ## Ordered tasks

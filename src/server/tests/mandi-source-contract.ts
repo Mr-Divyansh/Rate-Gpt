@@ -105,6 +105,13 @@ function main(): void {
     "MEGAMB is registered as a distinct state-board candidate but remains disabled until machine access and row lineage are verified",
   );
   check(
+    MANDI_SOURCES.msambApmcDailyPrices.integrationStatus === "discovery-only" &&
+      MANDI_SOURCES.msambApmcDailyPrices.runtimeVerification === "not-verified" &&
+      MANDI_SOURCES.msambApmcDailyPrices.lineageStatus === "unknown" &&
+      MANDI_SOURCES.msambApmcDailyPrices.notes.includes("written commercial reuse permission"),
+    "MSAMB's APMC price feed remains disabled until written reuse permission, unattended access and record lineage are verified",
+  );
+  check(
     MANDI_SOURCES.ogdVarietyWise.lineageStatus === "possible-shared" &&
       !areVerifiedIndependentSources(
         MANDI_SOURCES.ogdCurrentDaily,

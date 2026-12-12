@@ -80,6 +80,7 @@ Related official references:
 - **Consumer Affairs PMD:** daily wholesale/retail reference prices for 22 essential commodities across 555 centres; its interactive portal requires login/CAPTCHA and the public averages are not mandi-level records.
 - **NHB:** daily horticulture price-arrival bulletins for selected centres; no documented unattended API was verified, and written permission is required before commercial reuse.
 - **HPSAMB:** its official Daily Rate link directs users to AGMARKNET, so it is not independent.
+- **MSAMB:** its public APMC page says market committees directly upload daily arrivals and prices, with unit and min/max/average-price columns. The current usage terms limit use to personal informational viewing and prohibit republication/distribution without express permission; no documented unattended feed or record-level independence has been verified. It remains discovery-only pending written commercial permission and technical validation.
 
 None of these candidates is currently enabled as a fallback. A second provider must pass machine access, permission, market/commodity coverage, freshness, unit and lineage checks before it can be included in an aggregate response.
 
