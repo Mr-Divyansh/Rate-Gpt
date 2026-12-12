@@ -38,6 +38,8 @@ The following read-only checks were completed against the current production rel
 - Only one distinct snapshot date is currently stored. The 15-day retention setting is a rolling retention window, not evidence that 15 days of history have already accumulated.
 - The latest Himachal snapshot contains only PMY Bilaspur and PMY Kangni Mandi. The Baijnath + Brinjal query returns no observations; the correct product behaviour is an honest empty state, not a substitute price.
 - PR #240 remains open and unmerged. Its diagnostic adapter is disabled by default and has not been proven against a dedicated live variety-wise API. Its current head has passing GitHub CI and MongoDB checks, but the matching Vercel deployment was rate-limited, so it is not production-verified.
+- PR #242 merged as `5690bb5f3d3ac4f1813dea1a0b761b8f0f81e220`. It adds process-local in-flight coalescing for identical OGD price requests; different query URLs remain separate, and pending entries are removed on success/failure. CI passed, including the three new request-coalescing assertions, typecheck and production build.
+- No Vercel deployment exists for PR #242's exact merge SHA. The Vercel integration rejected the deployment because the Hobby daily limit of more than 100 deployments had been reached. Production still serves the previously verified PR #239 release commit until a deployment of the new main SHA is confirmed.
 
 These are point-in-time checks, not a promise of permanent availability. The current source does not publish all markets, all State/UTs or complete unit metadata.
 
@@ -112,7 +114,8 @@ These are point-in-time checks, not a promise of permanent availability. The cur
 - [ ] Add variety filtering only when a supported live source exposes it; the primary price route does not yet provide a reliable variety filter.
 - [x] Return chosen observations, alternatives, provider health, source counts, conflicts, freshness and provenance from the aggregate endpoint.
 - [x] Bound live/aggregated price queries to paginated requests and apply a 60-second shared edge TTL with stale-while-revalidate; national exports are separately capped.
-- [ ] Add server-side in-flight request coalescing for concurrent cache misses; edge caching does not guarantee that simultaneous misses collapse into one upstream request.
+- [x] Add server-side in-flight request coalescing for identical concurrent OGD price requests; tests cover coalescing, query isolation and retry after a failed request.
+- [ ] Verify production runtime on the exact merged SHA after Vercel deployment quota permits a new release.
 - **Acceptance:** responses distinguish “no observation” from “source unavailable” and “stale observation”.
 
 ### Task 9 — Website integration
@@ -131,6 +134,8 @@ These are point-in-time checks, not a promise of permanent availability. The cur
 - [ ] Configure an out-of-band email/chat destination with the repository owner; this still needs a verified destination and explicit configuration.
 - [x] Run unit/integration tests, typecheck, production build, CI and scheduled production smoke checks. Latest recorded results: 162 integration checks passed; 47 production/API smoke checks passed with 0 warnings or failures; 31 browser checks passed with 0 failures.
 - [x] Roll out the verified directory-integrity fix through PR #239 and confirm production serves its merge commit.
+- [x] Merge the low-risk request-coalescing change through PR #242 after CI, MongoDB checks, typecheck and production build passed.
+- [ ] Verify PR #242's exact merged SHA in a Vercel deployment and run production smoke tests; the Hobby daily deployment quota currently blocks the release.
 - [ ] Merge/release PR #240 only after its dedicated official endpoint, real response schema, lineage and deployment checks pass; it remains open and disabled by default.
 - **Acceptance:** tests pass, the production Worker/API reports the intended release, and actual source results—not demo fixtures—are used to verify live data.
 
