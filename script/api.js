@@ -1,7 +1,7 @@
 /* Shared API access + remembered location. Endpoints are unchanged from the original build. */
 
 const FILTER_CACHE_TTL_MS = 15 * 60 * 1000;
-const FILTER_CACHE_PREFIX = "rategpt.filters.v1:";
+const FILTER_CACHE_PREFIX = "rategpt.filters.v2:";
 
 function readFilterCache(key) {
   try {
@@ -83,6 +83,9 @@ export async function requestJson(path, options = {}) {
 
 export async function fetchFilters({ state = "", district = "" } = {}) {
   const query = new URLSearchParams();
+  // Bypass any edge-cached responses produced when selectors were derived
+  // from OGD price rows instead of the AGMARKNET administrative directory.
+  query.set("directoryVersion", "2");
   if (state) query.set("state", state);
   if (district) query.set("district", district);
   const cacheKey = query.toString() || "all";
@@ -158,7 +161,9 @@ export async function fetchPrices(params, { signal } = {}) {
 
 export async function fetchSyncStatus() {
   const { data } = await requestJson("/api/v1/sync-status");
-  if (!data || typeof data.freshnessStatus !== "string") {
+  // The sync-status endpoint reports database retention/sync state, not
+  // live-price freshness. Validate the fields that endpoint actually returns.
+  if (!data || typeof data.storageConfigured !== "boolean" || data.retentionDays !== 15) {
     throw new Error("The sync status response has an invalid format.");
   }
   return data;

@@ -1592,3 +1592,90 @@
     transition: none;
   }
 }
+
+
+/* Optional first-visit prompt: keep the homepage available before the visitor opts in. */
+.onboarding-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 620px);
+  box-sizing: border-box;
+  margin: 16px 0 0;
+  padding: 13px 15px;
+  border: 1px solid rgba(34, 104, 68, .16);
+  border-radius: 16px;
+  background: rgba(248, 252, 247, .94);
+  color: #263d2f;
+  text-align: left;
+}
+.onboarding-prompt__copy { min-width: 0; }
+.onboarding-prompt__eyebrow {
+  margin: 0 0 3px;
+  color: #287a52;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+.onboarding-prompt__message {
+  margin: 0;
+  color: #526257;
+  font-size: .84rem;
+  line-height: 1.4;
+}
+.onboarding-prompt__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+.onboarding-prompt__start,
+.onboarding-prompt__dismiss {
+  min-height: 42px;
+  border: 0;
+  border-radius: 11px;
+  font: inherit;
+  cursor: pointer;
+}
+.onboarding-prompt__start {
+  padding: 9px 13px;
+  background: #176b49;
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 750;
+  transition: background .18s ease, transform .18s ease;
+}
+.onboarding-prompt__start:hover { background: #10583b; transform: translateY(-1px); }
+.onboarding-prompt__dismiss {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+  border: 1px solid rgba(38, 91, 63, .14);
+  background: transparent;
+  color: #526257;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.onboarding-prompt__dismiss:hover { background: rgba(23, 107, 73, .08); color: #174d38; }
+.onboarding-prompt__start:focus-visible,
+.onboarding-prompt__dismiss:focus-visible {
+  outline: 3px solid rgba(48, 132, 83, .4);
+  outline-offset: 3px;
+}
+html[data-theme="dark"] .onboarding-prompt {
+  border-color: rgba(139, 190, 151, .24);
+  background: #1b2b20;
+  color: #e6f0e8;
+}
+html[data-theme="dark"] .onboarding-prompt__message,
+html[data-theme="dark"] .onboarding-prompt__dismiss { color: #c2d2c6; }
+html[data-theme="dark"] .onboarding-prompt__dismiss { border-color: rgba(196, 218, 199, .2); }
+html[data-theme="dark"] .onboarding-prompt__dismiss:hover { background: rgba(196, 218, 199, .1); }
+@media (max-width: 600px) {
+  .onboarding-prompt { align-items: stretch; flex-direction: column; gap: 11px; padding: 13px; }
+  .onboarding-prompt__actions { width: 100%; }
+  .onboarding-prompt__start { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .onboarding-prompt__start { transition: none; } }

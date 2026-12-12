@@ -15,17 +15,18 @@ Rate-GPT helps farmers explore government-reported mandi prices in India and com
 - GET /prices/compare?commodity=Apple&date=2026-11-13
 - GET /commodities/search?q=Potato
 - GET /sync-status
+- GET /prices/trend?days=15&limit=500
 
 ## Data and interpretation
 - Data source: Government of India OGD / AGMARKNET.
-- Price records are fetched on demand; Rate-GPT does not persist price observations.
+- Live price observations are fetched on demand. A separate scheduled service stores daily snapshots in MongoDB with a rolling 15-day TTL.
 - Published arrival-date observations are not guaranteed real-time trading quotes.
 - Always read each record's source_unit. If the source does not provide a unit, it is explicitly marked as not provided.
 - Missing prices are null, not zero.
 - Use pagination metadata and inspect coverage/truncation fields before claiming completeness.
 - Compare only like-for-like commodity, variety, grade and source unit. Account for transport, quality and other costs separately.
 - Do not infer prices or mandi availability from the administrative directory alone.
-- Historical trend endpoint returns HTTP 410 because historical price storage is disabled.
+- Historical trends read only Rate-GPT's own collected snapshots. `/prices/trend` returns HTTP 503 when MongoDB storage is not configured or reachable; it never substitutes live prices for history.
 
 ## Response format
 Successful API responses use { success: true, data, meta?, message }. Errors use { success: false, error: { code, message } }.

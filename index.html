@@ -9,13 +9,18 @@
   <!-- Microsoft Clarity is loaded from a same-origin file to comply with CSP. -->
   <script src="/script/clarity.js" type="module"></script>
   <meta name="theme-color" content="#F7F7F0">
+  <meta name="author" content="Rate-GPT project team">
   <script src="/theme-init.js"></script>
   <!-- Google AdSense -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134" crossorigin="anonymous"></script>
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="description" content="Explore government-reported mandi prices by crop and location. Compare minimum, maximum and modal rates with arrival dates and clear data context.">
-  <title>Rate-GPT | Government Mandi Prices</title>
+  <meta name="description" content="Rate-GPT helps Indian farmers explore and compare government-reported mandi prices by crop and location, track market arrivals, and make informed selling decisions.">
+  <title>Government Mandi Prices | Rate-GPT</title>
   <link rel="preload" as="image" href="/Images/Indian Farmer Using Rate-GPT Tablet.webp" fetchpriority="high">
+  <!-- Preload the small onboarding character artwork so every tutorial step is ready before it is shown. -->
+  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png" fetchpriority="high">
+  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Thinking.png" fetchpriority="high">
+  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Tell.png" fetchpriority="high">
   <!-- Load optional brand fonts without blocking the first text paint on slow mobile networks. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,29 +28,69 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="style/base.css">
   <link rel="stylesheet" href="style/style.css?v=home-hero-overlap-20261202">
-  <link rel="stylesheet" href="/style/adsense-content.css?v=home-editorial-overlap-20261202">
+  <link rel="stylesheet" href="/style/adsense-content.css?v=home-editorial-spacing-center-20261202">
   <link rel="stylesheet" href="style/mandi-nav-guide.css">
+<<<<<<< HEAD
     <link rel="canonical" href="https://rate-gpt.vercel.app/">
+=======
+  <!-- The homepage welcome dialog is shown immediately; fetch its small stylesheet early. -->
+  <link rel="preload" as="style" href="/style/onboarding.css">
+    <link rel="canonical" href="https://rategpt.cv/">
+>>>>>>> 684516c96cd4db3f692d4ebaf40f7d97f5e8e718
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Rate-GPT">
     <meta property="og:title" content="Rate-GPT | Government Mandi Prices">
-    <meta property="og:description" content="Explore government-reported mandi prices by crop and location. Compare minimum, maximum and modal rates with arrival dates and clear data context.">
-    <meta property="og:url" content="https://rate-gpt.vercel.app/">
-    <meta property="og:image" content="https://rate-gpt.vercel.app/Images/link-image.png?v=20261122">
-    <meta property="og:image:secure_url" content="https://rate-gpt.vercel.app/Images/link-image.png?v=20261122">
+    <meta property="og:description" content="Explore government-reported Indian mandi prices by crop and location. Compare market rates and track arrivals with Rate-GPT.">
+    <meta property="og:url" content="https://rategpt.cv/">
+    <meta property="og:image" content="https://rategpt.cv/Images/link-image.png?v=20261122">
+    <meta property="og:image:secure_url" content="https://rategpt.cv/Images/link-image.png?v=20261122">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:alt" content="Rate-GPT — Government Mandi Prices">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Rate-GPT | Government Mandi Prices">
-    <meta name="twitter:description" content="Explore government-reported mandi prices by crop and location. Compare minimum, maximum and modal rates with arrival dates and clear data context.">
-    <meta name="twitter:image" content="https://rate-gpt.vercel.app/Images/link-image.png?v=20261122">
+    <meta name="twitter:description" content="Explore Indian mandi prices with Rate-GPT, founded by Mr. Divyansh (Founder & Lead Developer) and co-founded by Mr. Abhay.">
+    <meta name="twitter:image" content="https://rategpt.cv/Images/link-image.png?v=20261122">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "Rate-GPT",
-        "url": "https://rate-gpt.vercel.app/",
-        "description": "Explore government-reported mandi prices by crop and location with clear arrival-date context."
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://rategpt.cv/#organization",
+            "name": "Rate-GPT",
+            "url": "https://rategpt.cv/",
+            "description": "Rate-GPT is an India-focused mandi price discovery platform for exploring government-reported agricultural market prices.",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://rategpt.cv/Images/Logo.webp"
+            },
+            "founder": {
+              "@type": "Person",
+              "@id": "https://rategpt.cv/about.html#divyansh",
+              "name": "Mr. Divyansh",
+              "jobTitle": "Founder & Lead Developer",
+              "url": "https://github.com/Mr-Divyansh",
+              "sameAs": ["https://github.com/Mr-Divyansh"]
+            },
+            "member": {
+              "@type": "Person",
+              "@id": "https://rategpt.cv/about.html#abhay",
+              "name": "Mr. Abhay",
+              "jobTitle": "Co-Founder",
+              "url": "https://github.com/AbhayWebWorld",
+              "sameAs": ["https://github.com/AbhayWebWorld"]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://rategpt.cv/#website",
+            "name": "Rate-GPT",
+            "url": "https://rategpt.cv/",
+            "description": "Explore government-reported mandi prices by crop and location, and compare minimum, maximum and modal rates with arrival dates.",
+            "publisher": {"@id": "https://rategpt.cv/#organization"},
+            "inLanguage": ["en", "hi"]
+          }
+        ]
       }
     </script>
     <link rel="stylesheet" href="/style/shared-navbar.css?v=shared-header-polish-20261129-v3">
@@ -53,7 +98,8 @@
     <link rel="stylesheet" href="/style/experience-polish.css?v=20261128-market-spotlight">
     <link rel="stylesheet" href="/style/footer-redesign.css?v=footer-unified-20261129">
     <link rel="stylesheet" href="/flow-button.css?v=20261128-flow-01">
-  </head>
+    <link rel="stylesheet" href="/style/presentation-refinement.css?v=20261202-competition-contrast">
+</head>
 <body class="page-home">
   <a class="skip-link" href="#main-content" data-i18n="nav.skip">Skip to main content</a>
   <header class="site-header"></header>
@@ -77,7 +123,8 @@
             <span data-i18n="home.watchDemo">Watch demo video</span>
           </button>
         </div>
-        <p class="fine"><span class="trust-mark" aria-hidden="true">✓</span><span data-i18n="home.fine">Prices are in ₹ per quintal. They are recorded sales, not offers.</span></p>
+        <button class="hero-tour-link" id="startQuickTour" type="button" aria-haspopup="dialog" aria-controls="rateGptWelcomeDialog"><span data-i18n="home.takeTour">Take a quick tour</span><span aria-hidden="true">→</span></button>
+        <p class="fine"><span class="trust-mark" aria-hidden="true">✓</span><span data-i18n="home.fine">Prices reflect completed mandi sales, not guaranteed buyer offers.</span></p>
       </div>
 
       <img class="hero-farmer" src="/Images/Indian Farmer Using Rate-GPT Tablet.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async">
@@ -156,6 +203,7 @@
       <button class="dialog-close" type="button" id="demoClose" aria-label="Close demo">×</button>
     </div>
     <div class="demo-video-frame" aria-label="Rate-GPT video walkthrough">
+<<<<<<< HEAD
       <video
         id="demoVideo"
         src="/Demo%20Video.mp4"
@@ -165,9 +213,18 @@
         aria-label="Rate-GPT video walkthrough">
         Your browser does not support HTML video.
       </video>
+=======
+      <iframe
+        data-src="https://www.youtube-nocookie.com/embed/w3tyUag43W8?rel=0"
+        title="Rate-GPT video demo"
+        loading="lazy"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen></iframe>
+>>>>>>> 684516c96cd4db3f692d4ebaf40f7d97f5e8e718
     </div>
     <div class="demo-dialog-foot">
-      <span data-i18n="demo.videoNote">The video walkthrough will be available here soon.</span>
+      <span data-i18n="demo.videoNote">For current market information, open the live mandi price explorer and check each record’s arrival date.</span>
       <div class="demo-dialog-actions">
         <a class="btn btn-primary" href="mandi-prices.html"><span data-i18n="demo.exploreLivePrices">Explore live prices</span> <span data-icon="arrow"></span></a>
         <button class="btn demo-tutorial-again" id="demoTutorialAgain" type="button" data-i18n="demo.viewTutorialAgain">View tutorial again</button>

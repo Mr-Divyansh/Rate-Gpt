@@ -53,6 +53,7 @@ async function main() {
     readFile("script/about-contributions.js", "utf8"),
   ]);
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
+  const contactScript = await readFile("script/contact.js", "utf8");
   const [notFound, notFoundCss] = await Promise.all([
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
@@ -111,11 +112,12 @@ async function main() {
   check(/@media\s*\(max-width:\s*380px\)[\s\S]*?\.page-home \.hero-actions\s*\{[^}]*flex-direction:\s*column;/s.test(homeCss) &&
     /@media\s*\(max-width:\s*380px\)[\s\S]*?\.page-home \.hero-actions \.btn\s*\{[^}]*width:\s*100%;/s.test(homeCss),
     "homepage hero actions stack cleanly on very narrow screens");
-  check(home.includes('/style/adsense-content.css?v=home-editorial-overlap-20261202') &&
+  check(home.includes('/style/adsense-content.css?v=home-editorial-spacing-center-20261202') &&
     home.includes('/style/theme.css?v=home-hero-overlap-20261202') &&
     homeEditorialContainer.includes("max-width: 1220px;") &&
     !/border\s*:|border-radius\s*:|background\s*:|box-shadow\s*:/.test(homeEditorialContainer) &&
-    /@media \(min-width: 1101px\)[\s\S]*?\.page-home \.home-editorial\s*\{[^}]*margin-top:\s*clamp\(-80px,[^;]*;[^}]*background:\s*rgba\(248, 248, 239, \.96\);/s.test(homeEditorialCss) &&
+    /@media \(min-width: 1101px\)[\s\S]*?\.page-home \.home-editorial\s*\{[^}]*margin-top:\s*clamp\(-36px,[^;]*;[^}]*background:\s*rgba\(248, 248, 239, \.96\);/s.test(homeEditorialCss) &&
+    /@media \(min-width: 1101px\)[\s\S]*?\.page-home \.home-editorial \.editorial-heading\s*\{[^}]*margin:\s*0 auto;[^}]*justify-items:\s*center;[^}]*text-align:\s*center;/s.test(homeEditorialCss) &&
     homeEditorialCss.includes(".page-home .home-editorial .editorial-card") &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s.test(homeEditorialCss) &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-home \.home-editorial \.editorial-note\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(homeEditorialCss) &&
@@ -177,11 +179,12 @@ async function main() {
     "theme toggle initializes its icon and accessible state and cannot collapse");
   check([home, prices, weather, contact, privacy, terms, about, notFound].every(html =>
       html.includes('/theme-init.js')) &&
-    themeInit.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&
-    globalNav.includes('window.matchMedia("(prefers-color-scheme: dark)").matches') &&
-    globalNav.includes('systemTheme.addEventListener?.("change", followSystemTheme)') &&
-    globalNav.includes('localStorage.getItem(THEME_KEY) === null'),
-    "all pages initialize saved or system theme before paint and follow later system changes");
+    themeInit.includes('saved === "dark" || saved === "light"') &&
+    themeInit.includes(': "light";') &&
+    !themeInit.includes('prefers-color-scheme') &&
+    globalNav.includes('applyTheme("light", false);') &&
+    !globalNav.includes('followSystemTheme'),
+    "all pages initialize the saved theme before paint and default to light mode without following the system theme");
   check(contact.includes('name="access_key" value=""') &&
     !contact.includes("%VITE_WEB3FORMS_ACCESS_KEY%") &&
     /<title>Contact Rate-GPT<\/title>/.test(contact),
@@ -200,6 +203,16 @@ async function main() {
     /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.form-field label\s*\{[^}]*color:\s*#dce9df;/s.test(themeCss) &&
     /html\[data-theme="dark"\] \.page-shell:not\(\.legal-page\) \.field-hint\s*\{[^}]*background:\s*#1b2b20;/s.test(themeCss),
     "contact form card groups fields, clarifies its contact-method hint and strengthens the mobile action");
+  check(contact.includes('id="contactMethodHint"') &&
+    contact.includes('id="contactMethodError" role="alert"') &&
+    contact.includes('aria-describedby="contactMethodHint"') &&
+    contact.includes('role="status" aria-live="polite" aria-atomic="true"') &&
+    contactScript.includes('field.setAttribute("aria-invalid", "true")') &&
+    contactScript.includes('field.setAttribute("aria-describedby", "contactMethodHint contactMethodError")') &&
+    contactScript.includes('email?.addEventListener("input"') &&
+    contactLegalCss.includes("width: 24px;") &&
+    contactLegalCss.includes("height: 24px;"),
+    "contact validation is tied to both contact fields, announced as an error, cleared as users type, and has a 24px consent target");
   check(/\.page-shell:not\(\.legal-page\) \.help-card \.helpline-number\s*\{[^}]*background:\s*#f4ce78;[^}]*color:\s*#173c2c;/s.test(contactLegalCss) &&
     /\.page-shell:not\(\.legal-page\) \.help-card \.text-link\s*\{[^}]*border:\s*1px solid[^}]*background:/s.test(contactLegalCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.help-card\s*\{\s*position:\s*static;/s.test(contactLegalCss) &&
@@ -214,10 +227,12 @@ async function main() {
     /@media \(max-width: 760px\)[\s\S]*?\.page-home \.hero-farmer\s*\{[^}]*position:\s*relative;[\s\S]*?grid-row:\s*2;[\s\S]*?opacity:\s*1;/s.test(homeCss),
     "tablet and mobile hero artwork stacks without obscuring copy or the mandi panel");
   const pricesHero = prices.match(/<section class="page-head mandi-intro wrap"[\s\S]*?<\/section>/)?.[0] ?? "";
-  check(pricesHero.includes("Real-Time Market Data") &&
+  check(pricesHero.includes("Government-Reported Market Data") &&
     pricesHero.includes("Mandi Prices") &&
-    pricesHero.includes("Live &amp; Updated") &&
-    pricesHero.includes("Real-Time Prices") &&
+    pricesHero.includes("Latest Reported Data") &&
+    pricesHero.includes("Latest Reported Prices") &&
+    !pricesHero.includes("Real-Time") &&
+    !pricesHero.includes("Live &amp; Updated") &&
     pricesHero.includes("Market Trends") &&
     pricesHero.includes("Better Decisions") &&
     pricesHero.includes("/Images/Farmer%20Overlooking%20a%20Bustling%20Mandi.png") &&
@@ -228,6 +243,16 @@ async function main() {
     prices.includes('id="districtSelect"') &&
     /@media \(max-width: 900px\)[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*position:\s*relative;[\s\S]*?height:/s.test(pricesCss),
     "Mandi hero matches the requested design while preserving selectors below it and stacking its photo responsively");
+  check(prices.includes('role="group" aria-labelledby="historyDateLabel"') &&
+    prices.includes('id="historyDateLabel"') &&
+    prices.includes('data-i18n="results.unit">Price unit') &&
+    prices.includes('data-i18n="results.reset">Clear crop filters') &&
+    prices.includes('data-i18n="results.previous">Load previous records') &&
+    prices.includes('data-i18n="results.more">Show more records') &&
+    prices.includes('data-i18n="results.refresh">Refresh prices') &&
+    i18n.includes('"history.viewPresent": "Show latest prices"') &&
+    i18n.includes('"results.reset": "Clear crop filters"'),
+    "Mandi result controls use explicit action labels and the date selector is a named group");
   check(/@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-intro\s*\{[^}]*padding:\s*32px 16px 72px;[\s\S]*?\.page-prices \.mandi-hero-highlights li\s*\{[^}]*font-size:\s*\.72rem;[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*height:\s*clamp\(188px, 44vw, 232px\);/s.test(pricesCss),
     "Mandi hero keeps the mobile header compact while enlarging benefit labels and its photo");
   check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v5"') &&
@@ -267,18 +292,27 @@ async function main() {
 
   check(onboardingScript.includes("onboarding-continue") &&
     /class="btn btn-primary onboarding-continue" type="button"/.test(onboardingScript) &&
-    /dialog\.querySelector\("\.onboarding-skip"\)\.addEventListener\("click",[\s\S]*?shouldStartWebsiteGuide = false;[\s\S]*?markWelcomeSeen\(\);[\s\S]*?dialog\.close\(\);[\s\S]*?dialog\.remove\(\);/.test(onboardingScript) &&
-    /markWelcomeSeen\(\);[\s\S]*?dialog\.close\(\);[\s\S]*?if \(shouldStartWebsiteGuide\) startMandiNavGuide\(\)/.test(onboardingScript) &&
-    onboardingScript.includes('window.localStorage.setItem("rateGptWelcomeSeen", "1")') &&
-    !onboardingScript.includes('href="mandi-prices.html"') &&
-    !onboardingScript.includes("onboarding-farmer-cta") &&
-    !onboardingScript.includes("onboarding-finish") &&
-    !onboardingScript.includes("onboarding-close") &&
-    !onboardingScript.includes("showMandiPricesGuide") &&
-    !onboardingScript.includes("hero-mandi-guide") &&
-    onboardingCss.includes("display: none !important") &&
-    onboardingCss.includes("Final step: centered farmer artwork"),
-    "final intro step centers the farmer, removes the speech bubble and closes the dialog on Continue");
+    onboardingScript.includes('prompt.className = "onboarding-prompt"') &&
+    onboardingScript.includes("if (openImmediately)") &&
+    onboardingScript.includes('aria-controls="rateGptWelcomeDialog"') &&
+    onboardingScript.includes('"Take a quick tour"') &&
+    onboardingScript.includes('"You can always find help in the menu."') &&
+    /dialog\.addEventListener\("close",[\s\S]*?dialog\.remove\(\)/.test(onboardingScript) &&
+    onboardingScript.includes("dialog.showModal();") &&
+    !/dialog\.addEventListener\("cancel",\s*event\s*=>\s*event\.preventDefault/.test(onboardingScript) &&
+    onboardingCss.includes(".onboarding-prompt") &&
+    onboardingCss.includes("@media (prefers-reduced-motion: reduce)"),
+    "first-visit onboarding is an optional inline prompt; the accessible dialog opens only on request and can be dismissed");
+  check(home.includes("Prices reflect completed mandi sales, not guaranteed buyer offers.") &&
+    i18n.includes('"home.fine": "Prices use the unit reported by the government source and reflect completed mandi sales, not guaranteed buyer offers."') &&
+    i18n.includes('"home.fine": "भाव सरकारी स्रोत में बताई गई इकाई में हैं और पूरी हो चुकी मंडी बिक्री के रिकॉर्ड हैं, खरीदारों के पक्के ऑफर नहीं।"'),
+    "homepage price disclaimer clearly distinguishes completed sales from guaranteed buyer offers");
+  check(i18n.includes('"footer.blurb": "Explore the latest government-reported mandi records, compare rates and make informed decisions for your crops."') &&
+    i18n.includes('"footer.badgeTrusted": "Government source"') &&
+    i18n.includes('"footer.badgeRealtime": "On-demand data"') &&
+    i18n.includes('"footer.blurb": "सरकारी स्रोत से मिले नवीनतम दर्ज मंडी भाव देखें, कीमतों की तुलना करें और अपनी फ़सल के लिए सोच-समझकर फैसला लें।"') &&
+    globalNav.includes('["footer.badgeTrusted", "info"]') && globalNav.includes('["footer.badgeRealtime", "clock"]'),
+    "footer claims match on-demand government records in both languages");
   check(home.includes('/script/mandi-nav-guide.js') &&
     onboardingScript.includes('import { startMandiNavGuide } from "./mandi-nav-guide.js"') &&
     onboardingScript.includes("shouldStartWebsiteGuide = true") &&
@@ -291,6 +325,10 @@ async function main() {
     mandiNavGuideScript.includes("--spot-x") &&
     mandiNavGuideScript.includes("Click the highlighted Mandi prices tab") &&
     mandiNavGuideScript.includes("onLangChange(syncLanguage)") &&
+    mandiNavGuideScript.includes("document.body.append(guide)") &&
+    mandiNavGuideCss.includes("z-index: 1200;") &&
+    mandiNavGuideCss.includes("z-index: 1202;") &&
+    mandiNavGuideCss.includes("z-index: 1203;") &&
     mandiNavGuideCss.includes("rgba(9, 22, 15, .68)") &&
     mandiNavGuideCss.includes("ellipse 86px 37px") &&
     !mandiNavGuideScript.includes("mandi-nav-guide__close") &&
@@ -382,14 +420,14 @@ async function main() {
   check(!globalNav.includes("function demoMenu()") &&
     !globalNav.includes("demo-menu-trigger") &&
     globalNav.includes("actions.append(languageToggle(), themeToggle(), toggle)") &&
-    globalNav.includes('const DEVICE_VISIT_KEY = "rateGptDeviceVisited"') &&
-    globalNav.includes('window.localStorage.getItem(DEVICE_VISIT_KEY) === "1"') &&
-    globalNav.includes('window.localStorage.getItem("rateGptWelcomeSeen") === "1"') &&
-    globalNav.includes('window.localStorage.getItem("rategpt.lang") !== null') &&
-    globalNav.includes("if (!hasVisitedSite && currentPage === \"index.html\"") &&
-    globalNav.includes("showFirstVisitWelcome();") &&
-    onboardingScript.includes('window.localStorage.setItem("rateGptDeviceVisited", "1")'),
-    "welcome onboarding appears only on a new browser profile's first site visit and stays dismissed on returning devices");
+    !globalNav.includes("DEVICE_VISIT_KEY") &&
+    !globalNav.includes("showFirstVisitWelcome();") &&
+    home.includes('id="startQuickTour"') &&
+    home.includes('data-i18n="home.takeTour"') &&
+    homePreviewScript.includes('$("startQuickTour")?.addEventListener("click", () => showFirstVisitWelcome({ openImmediately: true }))') &&
+    i18n.includes('"home.takeTour": "Take a quick tour"') &&
+    i18n.includes('"home.takeTour": "छोटी-सी गाइड देखें"'),
+    "onboarding never interrupts first page load and opens only from the accessible homepage quick-tour action");
   check(home.includes('href="style/mandi-nav-guide.css"') &&
     mandiNavGuideCss.includes(".mandi-nav-guide") &&
     onboardingCss.includes(".onboarding-farmer-cta") &&
@@ -403,11 +441,19 @@ async function main() {
   check(home.includes('id="demoTutorialAgain"') &&
     home.includes('data-i18n="demo.viewTutorialAgain"') &&
     home.includes('href="mandi-prices.html"') &&
+<<<<<<< HEAD
     home.includes('id="demoVideo"') &&
     home.includes('src="/Demo%20Video.mp4"') &&
     home.includes('controls') &&
     home.includes('preload="metadata"') &&
     home.includes('aria-label="Rate-GPT video walkthrough"') &&
+=======
+    home.includes('title="Rate-GPT video demo"') &&
+    home.includes('data-src="https://www.youtube-nocookie.com/embed/w3tyUag43W8?rel=0"') &&
+    !home.includes("embed/AsImBHSFDtI") &&
+    home.includes('allowfullscreen') &&
+    home.includes('loading="lazy"') &&
+>>>>>>> 684516c96cd4db3f692d4ebaf40f7d97f5e8e718
     !home.includes("demo-video-placeholder"),
     "homepage demo dialog embeds the supplied local MP4 walkthrough with native controls");
   check(homePreviewScript.includes('demoVideo?.load()') &&
@@ -416,13 +462,13 @@ async function main() {
     homePreviewScript.includes('demoVideo.currentTime = 0'),
     "closing the demo dialog pauses and resets the local MP4");
   check(homePreviewScript.includes('import { showFirstVisitWelcome } from "./onboarding.js"') &&
-    /\$\("demoTutorialAgain"\)\?\.addEventListener\("click",\s*\(\)\s*=>\s*\{[\s\S]*?demoDialog\.close\(\)[\s\S]*?showFirstVisitWelcome\(\)/.test(homePreviewScript) &&
+    /\$\("demoTutorialAgain"\)\?\.addEventListener\("click",\s*\(\)\s*=>\s*\{[\s\S]*?demoDialog\.close\(\)[\s\S]*?showFirstVisitWelcome\(\{ openImmediately: true \}\)/.test(homePreviewScript) &&
     !homePreviewScript.includes("DEMO_VIDEO_SRC"),
     "View tutorial again closes the demo dialog and restarts the complete Namaste welcome flow");
   check(i18n.includes('"demo.viewTutorialAgain": "View tutorial again"') &&
     i18n.includes('"demo.viewTutorialAgain": "ट्यूटोरियल फिर से देखें"') &&
-    i18n.includes('"demo.exploreLivePrices": "Explore live prices"') &&
-    i18n.includes('"demo.exploreLivePrices": "लाइव मंडी भाव देखें"'),
+    i18n.includes('"demo.exploreLivePrices": "Explore latest prices"') &&
+    i18n.includes('"demo.exploreLivePrices": "नवीनतम दर्ज भाव देखें"'),
     "demo dialog actions have English and Hindi translations");
   check(homeCss.includes(".demo-video-placeholder") &&
     homeCss.includes(".demo-tutorial-again") &&
@@ -556,7 +602,8 @@ async function main() {
   check(/e\.shiftKey[\s\S]*?last\.focus\(\)[\s\S]*?first\.focus\(\)/.test(globalNav),
     "mobile drawer keeps keyboard focus within navigation while open");
 
-  const priceTableColumns = (prices.match(/<th\s+scope="col"/g) || []).length;
+  const priceTableMarkup = prices.match(/<table\s+class="price-table">([\s\S]*?)<\/table>/)?.[1] || "";
+  const priceTableColumns = (priceTableMarkup.match(/<th\s+scope="col"/g) || []).length;
   check(priceTableColumns === 5 && /td\.colSpan = 5;/.test(mandiScript),
     "empty, loading and error table messages span the exact five visible price columns");
 
@@ -597,7 +644,36 @@ async function main() {
     weatherScript.includes('onLangChange(() =>'),
     "forecast labels and data refresh when the language changes");
 
-  console.log(`\nResponsive layout checks: ${passed} passed, ${failed} failed`);
+  const presentationCss = await readFile("style/presentation-refinement.css", "utf8");
+  check(/\.page-home \.hero-farmer\s*\{[^}]*z-index:\s*1;/s.test(presentationCss) &&
+    /\.page-home \.board\s*\{[^}]*z-index:\s*4;/s.test(presentationCss),
+    "homepage farmer artwork stays behind live-price content and never obscures it");
+  check(/\.page-home \.home-editorial \.editorial-card::before\s*\{[^}]*counter\(rg-guide-card\)/s.test(presentationCss) &&
+    /\.page-home \.home-editorial \.editorial-card p\s*\{[^}]*line-height:\s*1\.68;/s.test(presentationCss),
+    "homepage education cards gain a clear visual sequence and readable supporting copy");
+  check(/\.page-home \.board-row \.crop-name strong\s*\{[^}]*text-overflow:\s*ellipsis;/s.test(presentationCss) &&
+    /@media \(max-width: 420px\)[\s\S]*?\.page-home \.board-row \.range\s*\{\s*display:\s*none;/s.test(presentationCss),
+    "homepage live-price rows remain scannable on narrow screens without text collisions");
+
+  check(/\.page-home \.board-row\s*\{[^}]*background:\s*#f7fbf7\s*!important;[^}]*color:\s*#173a2b\s*!important;/s.test(presentationCss) &&
+    /\.page-home \.board-row \.crop-name small\s*\{[^}]*color:\s*#465b4e\s*!important;/s.test(presentationCss) &&
+    /\.page-home \.board-row \.board-modal strong\s*\{[^}]*color:\s*#075b39\s*!important;/s.test(presentationCss),
+    "homepage live-price text maintains high contrast on the dark preview panel");
+  check(/\.page-home \.hero-copy \.lede\s*\{[^}]*color:\s*#344b3e;/s.test(presentationCss) &&
+    /\.page-home \.board-meta\s*\{[^}]*color:\s*#e5f1e8\s*!important;/s.test(presentationCss),
+    "homepage supporting text and live-preview metadata use readable contrast");
+
+  check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
+    !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),
+    "homepage live mandi preview starts without an avoidable idle delay");
+  check(/const hasComparableHistory = Array\.isArray\(history\) && history\.length >= 2;[\s\S]*?trend\.hidden = !hasComparableHistory;/.test(homePreviewScript),
+    "homepage hides the trend panel when no real historical series is available");
+  check(home.includes("open the live mandi price explorer") &&
+    !home.includes("The video walkthrough will be available here soon."),
+    "homepage demo dialog avoids presenting a stale upcoming-video message");
+
+  console.log(`
+Responsive layout checks: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;
 }
 

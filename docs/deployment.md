@@ -6,7 +6,11 @@ Vercel serves the static Vite build and routes `/api/*` to `api/index.ts`. The f
 
 Before deploying, configure `DATA_GOV_API_KEY` server-side for the intended Vercel environment and `VITE_WEB3FORMS_ACCESS_KEY` for the public contact form. Configure `VITE_WEATHERAPI_KEY` if the Weather page should provide live weather. Values prefixed with `VITE_` are public browser configuration, not secrets.
 
-The Web3Forms access key is a public form identifier and is embedded in the browser bundle by design. The optional server-side `WEB3FORMS_ACCESS_KEY` proxy requires a Web3Forms Pro plan and server-IP safelisting; the website contact page does not use this proxy. Do not configure database URLs, storage services, sync jobs, or a cron secret for Rate-GPT.
+The Web3Forms access key is a public form identifier and is embedded in the browser bundle by design. The optional server-side `WEB3FORMS_ACCESS_KEY` proxy requires a Web3Forms Pro plan and server-IP safelisting; the website contact page does not use this proxy.
+
+For rolling 15-day mandi snapshots, configure the server-only `MONGODB_URI`, optional `MONGODB_DATABASE` (defaults to `rate_gpt`), and `CRON_SECRET` in Vercel Production. Add the same secret value as the GitHub Actions secret `RATE_GPT_CRON_SECRET`; the scheduled workflow calls the protected internal sync endpoint. Never expose MongoDB credentials or the cron secret through a `VITE_` variable.
+
+The history feature is operational only when the production function can reach the Atlas cluster. Atlas must allow the deployment's outbound network path. Vercel Hobby uses dynamic outbound IPs; do not solve this by opening Atlas to `0.0.0.0/0`. Vercel Static IPs require a paid plan/add-on, or use a separately hosted worker/API with a fixed, allowlisted egress IP. Until connectivity is verified, `/api/v1/sync-status` reports `storageAvailable: false` and the trend endpoint returns a temporary-unavailable response.
 
 See [Environment variables](environment.md) and [Security controls](security.md) for the complete configuration and limitations.
 
@@ -42,6 +46,6 @@ For a manual release review, verify:
 5. The contact form clearly communicates its consent and submission states. Test an actual submission only with an authorized test message.
 6. No private credentials are committed or exposed through public `VITE_` variables.
 
-Price observations are fetched on demand from Government of India OGD / AGMARKNET. They are not guaranteed real-time trading quotes; check each record's arrival date and source unit. Rate-GPT does not persist price history, and the historical trend endpoint is intentionally unavailable while storage is disabled.
+Price observations are fetched on demand from Government of India OGD / AGMARKNET. They are not guaranteed real-time trading quotes; check each record's arrival date and source unit. The history service stores daily national snapshots in MongoDB with a 15-day TTL, but those snapshots begin only after a successful sync and cannot be backfilled from the CAPTCHA-protected historical reports. The trend endpoint is available only when MongoDB connectivity and stored snapshots are available.
 
 Keep the release scope frozen during a submission cycle: fix regressions and documentation gaps, but defer new product features until after the hackathon.

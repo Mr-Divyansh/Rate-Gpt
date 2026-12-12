@@ -35,4 +35,15 @@ cpSync(sourceImages, publicImages, { recursive: true, force: true });
 if (existsSync(sourceManifest)) {
   copyFileSync(sourceManifest, publicManifest);
 }
+
+// Vite only publishes files from /public. Keep root-level SEO files available
+// in the production dist directory so /robots.txt and /sitemap.xml do not 404.
+for (const filename of ["robots.txt", "sitemap.xml"]) {
+  const source = resolve(root, filename);
+  if (!existsSync(source)) {
+    throw new Error("Required public SEO file is missing: " + source);
+  }
+  copyFileSync(source, resolve(publicDir, filename));
+}
+
 console.log("[Rate-GPT] Verified " + manifest.commodities.length + " commodity photos and prepared public assets.");
