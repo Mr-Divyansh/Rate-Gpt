@@ -72,7 +72,7 @@ export const MANDI_SOURCES = {
     priceBasis: "daily-market-report",
     lineageId: "agmarknet-current-daily-feed",
     lineageStatus: "possible-shared",
-    notes: "Related OGD dataset. Compare record-level coverage and lineage before enabling; do not count as independent confirmation while shared lineage remains possible.",
+    notes: "A gated diagnostic adapter exists but is not wired into public prices or aggregation. Compare record-level coverage and lineage before enabling; do not count as independent confirmation while shared lineage remains possible.",
   },
   enamTradingDetails: {
     id: "enam-trading-details",

@@ -540,6 +540,197 @@ export async function fetchLivePrices(
   };
 }
 
+const VARIETY_WISE_RESOURCE_ID =
+  process.env.OGD_VARIETY_WISE_RESOURCE_ID || "35985678-0d79-46b4-9ed6-6f13308a1d24";
+
+/**
+ * Diagnostic adapter for the OGD variety-wise dataset.
+ * It is intentionally opt-in and is not wired into public price or aggregate
+ * routes. Its lineage may overlap AGMARKNET, so it is not independent evidence.
+ */
+function buildVarietyWiseUrl(options: LiveQueryOptions, apiKey: string): URL {
+  const limit = options.limit ?? 50;
+  const offset = options.offset ?? 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
+    throw new GovernmentApiError("Page size is outside the supported range.", 400);
+  }
+  if (!Number.isInteger(offset) || offset < 0 || offset > MAX_OFFSET) {
+    throw new GovernmentApiError("Page offset is outside the supported range.", 400);
+  }
+
+  const baseUrl = process.env.DATA_GOV_API_BASE_URL || DEFAULT_BASE_URL;
+  let url: URL;
+  try {
+    const parsedBaseUrl = new URL(baseUrl);
+    if (
+      parsedBaseUrl.username ||
+      parsedBaseUrl.password ||
+      parsedBaseUrl.search ||
+      parsedBaseUrl.hash ||
+      !/^[A-Za-z0-9-]+$/.test(VARIETY_WISE_RESOURCE_ID)
+    ) {
+      throw new Error("Invalid variety-wise resource configuration.");
+    }
+    url = new URL(
+      parsedBaseUrl.toString().replace(/\/+$/, "") + "/" + VARIETY_WISE_RESOURCE_ID,
+    );
+  } catch {
+    throw new GovernmentApiError("Variety-wise government API endpoint is invalid.", 503);
+  }
+  if (url.protocol !== "https:" && process.env.NODE_ENV === "production") {
+    throw new GovernmentApiError("Government API must use HTTPS.", 503);
+  }
+
+  url.searchParams.set("api-key", apiKey);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("offset", String(offset));
+  // Use the case-sensitive field names published by this dataset.
+  if (options.state) url.searchParams.set("filters[State]", options.state);
+  if (options.district) url.searchParams.set("filters[District]", options.district);
+  if (options.market) url.searchParams.set("filters[Market]", options.market);
+  if (options.commodity) url.searchParams.set("filters[Commodity]", options.commodity);
+  if (options.search) url.searchParams.set("q", normalizeCommoditySearch(options.search));
+  return url;
+}
+
+export async function fetchVarietyWisePrices(
+  options: LiveQueryOptions = {},
+  fetcher: typeof fetch = fetch,
+): Promise<{
+  records: MandiRecord[];
+  meta: {
+    limit: number;
+    offset: number;
+    nextOffset: number;
+    total: number | null;
+    hasNext: boolean;
+    upstreamHasNext: boolean;
+    truncated: boolean;
+    source: string;
+    sourceId: string;
+    priceBasis: "daily-market-report";
+    sourceLineageId: string | null;
+    sourceRuntimeVerified: boolean;
+    fetchedAt: string;
+    upstreamUpdatedAt: string | null;
+    cacheStatus: "live";
+    freshnessStatus: string;
+  };
+}> {
+  if (process.env.OGD_VARIETY_WISE_ENABLED !== "true") {
+    throw new GovernmentApiError(
+      "The OGD variety-wise diagnostic adapter is disabled. Enable it only for controlled source comparison.",
+      503,
+    );
+  }
+
+  const limit = options.limit ?? 50;
+  const offset = options.offset ?? 0;
+  const payload = await requestGovernmentPage(
+    buildVarietyWiseUrl(options, getApiKey()),
+    fetcher,
+  );
+  const rawRecords = Array.isArray(payload.records)
+    ? payload.records
+    : Array.isArray((payload.data as Record<string, unknown> | undefined)?.records)
+      ? ((payload.data as Record<string, unknown>).records as unknown[])
+      : Array.isArray(payload.data)
+        ? payload.data as unknown[]
+        : null;
+  if (!rawRecords) {
+    throw new GovernmentApiError("Variety-wise government API returned an invalid records response.", 502);
+  }
+  if (rawRecords.length > limit) {
+    throw new GovernmentApiError("Variety-wise government API exceeded the requested page size.", 502);
+  }
+
+  const upstreamOffset =
+    payload.offset === undefined ? offset : parsePageInteger(payload.offset);
+  const upstreamLimit =
+    payload.limit === undefined ? limit : parsePageInteger(payload.limit);
+  if (upstreamOffset !== offset || upstreamLimit === null || upstreamLimit !== limit) {
+    throw new GovernmentApiError("Variety-wise government API returned invalid pagination data.", 502);
+  }
+  const total =
+    payload.total === undefined ? null : parseReportedTotal(payload.total);
+  if (payload.total !== undefined && total === null) {
+    throw new GovernmentApiError("Variety-wise government API returned an invalid result total.", 502);
+  }
+
+  const records: MandiRecord[] = [];
+  const seen = new Set<string>();
+  let excludedFilteredRecords = false;
+  const requestedCommodity = options.commodity?.trim().toLocaleLowerCase();
+  for (const raw of rawRecords) {
+    const mapped = mapUpstreamRecord(raw);
+    if (!mapped) continue;
+    if (options.state && mapped.state.toLocaleLowerCase() !== options.state.trim().toLocaleLowerCase()) {
+      excludedFilteredRecords = true;
+      continue;
+    }
+    if (options.district && mapped.district.toLocaleLowerCase() !== options.district.trim().toLocaleLowerCase()) {
+      excludedFilteredRecords = true;
+      continue;
+    }
+    if (options.market && mapped.market.toLocaleLowerCase() !== options.market.trim().toLocaleLowerCase()) {
+      excludedFilteredRecords = true;
+      continue;
+    }
+    if (requestedCommodity && mapped.commodity.toLocaleLowerCase() !== requestedCommodity) {
+      excludedFilteredRecords = true;
+      continue;
+    }
+    const key = [
+      mapped.state, mapped.district, mapped.market, mapped.commodity,
+      mapped.variety ?? "", mapped.grade ?? "", mapped.arrivalDate,
+      mapped.minPrice ?? "", mapped.maxPrice ?? "", mapped.modalPrice ?? "",
+    ].join("|").toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    records.push({
+      id: key,
+      state: mapped.state,
+      district: mapped.district,
+      market: mapped.market,
+      commodity: mapped.commodity,
+      variety: mapped.variety,
+      grade: mapped.grade,
+      arrival_date: mapped.arrivalDate,
+      min_price: mapped.minPrice,
+      max_price: mapped.maxPrice,
+      modal_price: mapped.modalPrice,
+      source_unit: mapped.sourceUnit,
+    });
+  }
+
+  sortLivePage(records, options.sort);
+  const nextOffset = offset + rawRecords.length;
+  const upstreamHasNext = total === null ? rawRecords.length === limit : nextOffset < total;
+  const hasNext = upstreamHasNext && nextOffset <= MAX_OFFSET;
+  return {
+    records,
+    meta: {
+      limit,
+      offset,
+      nextOffset,
+      total: excludedFilteredRecords ? null : total,
+      hasNext,
+      upstreamHasNext,
+      truncated: upstreamHasNext && !hasNext,
+      source: "Government of India OGD / DMI variety-wise daily market prices",
+      sourceId: MANDI_SOURCES.ogdVarietyWise.id,
+      priceBasis: "daily-market-report",
+      sourceLineageId: MANDI_SOURCES.ogdVarietyWise.lineageId,
+      sourceRuntimeVerified: false,
+      fetchedAt: new Date().toISOString(),
+      upstreamUpdatedAt: parseUpstreamUpdatedAt(payload.updated ?? payload.updated_date),
+      cacheStatus: "live",
+      freshnessStatus: "Diagnostic dataset related to AGMARKNET; record-level coverage and lineage are not yet verified.",
+    },
+  };
+}
+
 function sortLivePage(records: MandiRecord[], sort?: string): void {
   const stringOrder = (left: string, right: string) =>
     left.localeCompare(right, "en", { sensitivity: "base" });

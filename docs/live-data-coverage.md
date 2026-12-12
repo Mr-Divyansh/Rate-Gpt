@@ -141,3 +141,7 @@ The production Cron telemetry showed the Cloudflare D1 Free account daily row-wr
 
 
 The public sync-status endpoint derives its rolling stored-record totals from the small per-source daily sync table, rather than performing a full-table count on every status request. At the end of each completed or explicitly partial snapshot, the collector persists the exact number of unique source observations for that day. This keeps routine status polling from scanning all 15 days of stored price rows.
+
+### OGD variety-wise diagnostic adapter
+
+The repository contains an opt-in adapter for the DMI variety-wise resource. It uses that dataset's case-sensitive `State`, `District`, `Market` and `Commodity` filter fields, preserves `Variety` and `Grade`, normalizes arrival dates, rejects near-match commodities locally, and leaves the unit as “Not provided by source” when absent. It is deliberately not called by public price or aggregation routes. The adapter is disabled unless `OGD_VARIETY_WISE_ENABLED=true`; this flag is for controlled diagnostics only, not a production rollout switch. Its source registry remains `discovery-only`, runtime-unverified and possible-shared-lineage. Do not count its rows as independent confirmations or mix them into published results until identical-query record overlap, permissions, endpoint availability, freshness and unit semantics have been verified.
