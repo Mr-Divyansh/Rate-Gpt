@@ -522,7 +522,7 @@ export async function fetchLivePrices(
       offset,
       nextOffset,
       // OGD's broader substring total is not an exact count after local filtering.
-      total: excludedFilteredRecords ? null : total,
+      total: excludedCommodityNearMatches ? null : total,
       hasNext,
       upstreamHasNext,
       truncated: upstreamHasNext && !hasNext,
@@ -715,7 +715,7 @@ export async function fetchVarietyWisePrices(
       limit,
       offset,
       nextOffset,
-      total: excludedCommodityNearMatches ? null : total,
+      total: excludedFilteredRecords ? null : total,
       hasNext,
       upstreamHasNext,
       truncated: upstreamHasNext && !hasNext,
