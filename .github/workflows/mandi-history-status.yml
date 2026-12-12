@@ -1,0 +1,41 @@
+name: Mandi history storage monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mandi-history-storage-monitor
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify Cloudflare D1 snapshot storage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check public history storage status
+        run: |
+          set -euo pipefail
+          status="$(curl --fail --silent --show-error --max-time 20 https://rategpt.cv/api/v1/sync-status)"
+          echo "$status" | jq -e '.success == true and .data.storage == "cloudflare-d1" and .data.storageConfigured == true and .data.storageAvailable == true and .data.schedulerEnabled == true' >/dev/null
+          today="$(TZ=Asia/Kolkata date +%F)"
+          latest_date="$(echo "$status" | jq -r '.data.latestSync.date // empty')"
+          latest_state="$(echo "$status" | jq -r '.data.latestSync.status // empty')"
+          if [ -z "$latest_date" ]; then
+            echo "::warning::D1 is reachable, but the first daily snapshot has not been collected yet."
+            exit 0
+          fi
+          if [ "$latest_date" != "$today" ]; then
+            echo "::warning::Latest D1 snapshot is $latest_date; today's ($today) sync has not started yet."
+            exit 0
+          fi
+          if [ "$latest_state" = "failed" ]; then
+            echo "::error::Today's D1 history sync failed. Inspect the latestSync.lastError field."
+            exit 1
+          fi
+          echo "Cloudflare D1 is reachable; latest snapshot date=$latest_date status=$latest_state."

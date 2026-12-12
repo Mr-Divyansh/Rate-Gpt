@@ -3,11 +3,11 @@
   "info": {
     "title": "Rate-GPT Mandi Prices API",
     "version": "1.0.0",
-    "description": "Public API for government-reported Indian mandi price observations. Live prices are fetched on demand from Government of India OGD / AGMARKNET. A separate protected sync stores daily snapshots in MongoDB with a 15-day TTL; the trend endpoint is available only when storage is reachable and collected snapshots exist. Published arrival observations are not guaranteed real-time trading quotes. The contact endpoint accepts consented messages and forwards them server-to-server."
+    "description": "Public API for government-reported Indian mandi price observations. Live prices are fetched on demand from Government of India OGD / AGMARKNET. A Cloudflare Worker scheduled sync stores observed daily snapshots in Cloudflare D1 with a rolling 15-day retention window; the trend endpoint reads only collected snapshots. Published arrival observations are not guaranteed real-time trading quotes. The contact endpoint accepts consented messages and forwards them server-to-server."
   },
   "servers": [
     {
-      "url": "https://rate-gpt.vercel.app/api/v1"
+      "url": "https://rategpt.cv/api/v1"
     }
   ],
   "paths": {

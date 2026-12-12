@@ -281,7 +281,7 @@ async function main() {
   check(/@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control input\s*\{[^}]*padding:\s*0\s+13px/s.test(weatherCss) &&
     /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control\s*>\s*\.btn\s*\{[^}]*position:\s*static;[^}]*width:\s*100%/s.test(weatherCss),
     "weather search input and action use a single-column mobile layout");
-  check(/locationButton\.addEventListener\("click",\s*useDeviceLocation\)/.test(weatherScript) &&
+  check(/locationButton\.addEventListener\("click",\s*\(\)\s*=>\s*useDeviceLocation\(\)\)/.test(weatherScript) &&
     /navigator\.geolocation\.getCurrentPosition\(/.test(weatherScript) &&
     /enableHighAccuracy\s*:\s*true/.test(weatherScript) &&
     /timeout\s*:\s*15000/.test(weatherScript) &&
