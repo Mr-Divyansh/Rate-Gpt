@@ -263,7 +263,7 @@ const STRINGS = {
     "note.title": "Compare before you sell",
     "note.body": "Prices differ between mandis. Check transport costs, quality and the latest arrival date before you decide.",
 
-    "about.doc": "About Rate-GPT | Mr. Divyansh and Abhay Gautam",
+    "about.doc": "About Rate-GPT | Project Owner Mr. Divyansh & Founder Abhay Gautam",
     "about.kicker": "About Rate-GPT",
     "about.title": "Know the market. Make a clearer move.",
     "about.lede": "Search recorded mandi prices by crop and location, compare nearby markets and arrive at the mandi with better context.",
@@ -595,7 +595,7 @@ const STRINGS = {
     "note.title": "बेचने से पहले तुलना करें",
     "note.body": "अलग-अलग मंडियों में भाव अलग होते हैं। फैसला लेने से पहले ढुलाई का खर्च, क्वालिटी और आवक की ताज़ा तारीख देखें।",
 
-    "about.doc": "हमारे बारे में | Rate-GPT",
+    "about.doc": "Rate-GPT के बारे में | प्रोजेक्ट ओनर श्री दिव्यांश और संस्थापक अभय गौतम",
     "about.kicker": "Rate-GPT के बारे में",
     "about.title": "बाज़ार को समझें। फैसला साफ़ रखें।",
     "about.lede": "फसल और जगह के हिसाब से दर्ज मंडी भाव खोजें, आस-पास के बाज़ारों की तुलना करें और बेहतर जानकारी के साथ मंडी जाएँ।",
