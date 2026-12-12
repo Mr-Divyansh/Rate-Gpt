@@ -52,6 +52,11 @@ async function main(): Promise<void> {
       !historyScript.includes("requestInFlight"),
     "history uses the India date window and prevents stale requests overwriting newer selections",
   );
+  assert(
+    historyScript.includes("No saved price records match this selection and date.") &&
+      !historyScript.includes("No saved snapshot exists for this date yet."),
+    "the empty state does not falsely claim a whole-day snapshot is missing when filtered records are empty",
+  );
 
   console.log("Mandi UI contract tests passed.");
 }
