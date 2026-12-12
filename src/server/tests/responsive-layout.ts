@@ -286,9 +286,11 @@ async function main() {
     /enableHighAccuracy\s*:\s*true/.test(weatherScript) &&
     /timeout\s*:\s*15000/.test(weatherScript) &&
     /maximumAge\s*:\s*0/.test(weatherScript) &&
-    /fetchWeather\("auto:ip","approximate"\)/.test(weatherScript) &&
+    weatherScript.includes('approximateButton.addEventListener("click",() => useDeviceLocation({') &&
+    /enableHighAccuracy\s*:\s*false/.test(weatherScript) &&
+    /maximumAge\s*:\s*600000/.test(weatherScript) &&
     !/navigator\.geolocation\.watchPosition\(/.test(weatherScript),
-    "one-shot device location prefers fresh high accuracy, a bounded timeout and opt-in approximate lookup");
+    "device location uses a fresh precise fix while approximate lookup opts in to a lower-accuracy fix");
 
   check(onboardingScript.includes("onboarding-continue") &&
     /class="btn btn-primary onboarding-continue" type="button"/.test(onboardingScript) &&
@@ -599,9 +601,9 @@ async function main() {
     "empty, loading and error table messages span the exact five visible price columns");
 
   check(weather.includes('id="weatherForecast"') &&
-    weatherScript.includes('request("forecast.json"') &&
-    weatherScript.includes('url.searchParams.set("days","3")') &&
-    weatherScript.includes("daily_chance_of_rain"),
+    weatherScript.includes('request("forecast"') &&
+    weatherScript.includes('url.searchParams.set("forecast_days","3")') &&
+    weatherScript.includes("precipitation_probability_max"),
     "weather page requests and renders a source-provided three-day outlook");
   check(weather.indexOf('class="weather-art"') < weather.indexOf('id="weatherResult"') &&
     weatherScript.includes('result.closest(".weather-art")?.classList.add("has-weather")') &&
