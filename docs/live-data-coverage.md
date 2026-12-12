@@ -14,6 +14,8 @@ The live API returns the rows actually published and returned by that resource. 
 
 ## Administrative directory is not price coverage
 
+AGMARKNET 2.0 is a registered-market directory and **not a second price-observation feed**. A directory entry is not evidence of a current crop price.
+
 Rate-GPT uses the public AGMARKNET 2.0 filters endpoint for the administrative selectors:
 
 `https://api.agmarknet.gov.in/v1/daily-price-arrival/filters`

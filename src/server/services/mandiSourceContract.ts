@@ -222,7 +222,7 @@ export function isValidNonNegativePrice(value: number | null): boolean {
 
 
 export interface MandiSourceSummary {
-  sourceId: MandiSourceId;
+  sourceId: string;
   name: string;
   publisher: string;
   role: MandiSourceRole;
