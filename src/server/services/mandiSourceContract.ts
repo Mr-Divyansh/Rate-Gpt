@@ -7,7 +7,12 @@
  */
 
 export type MandiSourceRole = "price-observation" | "administrative-directory";
-export type MandiPriceBasis = "daily-market-report" | "electronic-trade";
+export type MandiPriceBasis =
+  | "daily-market-report"
+  | "electronic-trade"
+  | "weekly-wholesale-market-report"
+  | "essential-commodity-price-reference"
+  | "horticulture-daily-market-report";
 export type MandiIntegrationStatus = "integrated" | "discovery-only";
 export type MandiLineageStatus =
   | "confirmed"
@@ -82,6 +87,84 @@ export const MANDI_SOURCES = {
     lineageStatus: "unknown",
     notes: "Potential transaction/trade-price dataset. No unattended documented API, reuse permission or independent lineage has been verified for production ingestion.",
   },
+  cedaAgmarknetMirror: {
+    id: "ceda-agmarknet-mirror",
+    name: "CEDA Agri-Market API (AGMARKNET mirror)",
+    publisher: "Centre for Economic Data and Analysis, Ashoka University",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://api.ceda.ashoka.edu.in/documentation/",
+    priceBasis: "daily-market-report",
+    lineageId: "agmarknet-current-daily-feed",
+    lineageStatus: "confirmed",
+    notes: "CEDA's published API documentation says it currently serves only AGMARKNET data. It may offer an alternate transport, but it is a mirror of the same underlying feed and cannot count as independent confirmation.",
+  },
+  desWeeklyWholesale: {
+    id: "des-weekly-wholesale-prices",
+    name: "DES Agricultural Prices — weekly wholesale quotations",
+    publisher: "Directorate of Economics and Statistics, Department of Agriculture and Farmers Welfare, Government of India",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://desagri.gov.in/divisions-cell/prices-markets-pm/",
+    priceBasis: "weekly-wholesale-market-report",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "The official methodology describes weekly market-visit quotations and use of market-committee records where regulated markets exist. The current machine-readable feed, state/market coverage, reuse terms and record-level lineage are not verified; treat as a weekly research/reference candidate, not a live daily fallback.",
+  },
+  consumerAffairsPriceMonitoring: {
+    id: "consumer-affairs-essential-price-monitor",
+    name: "Consumer Affairs Price Monitoring Division",
+    publisher: "Department of Consumer Affairs, Government of India",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://fcainfoweb.nic.in/Default.aspx",
+    priceBasis: "essential-commodity-price-reference",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "Official PMD describes daily retail/wholesale monitoring of 22 essential commodities across 555 centres. The interactive system requires account/CAPTCHA and no permitted unattended API has been verified; the published all-India averages are not mandi-level quotes.",
+  },
+  nhbHorticultureDaily: {
+    id: "nhb-horticulture-price-arrival",
+    name: "National Horticulture Board Daily Price-Arrival Bulletin",
+    publisher: "National Horticulture Board, Government of India",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://nhb.gov.in/OnlineClient/categorywiseallvarietyreport.aspx",
+    priceBasis: "horticulture-daily-market-report",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "Public daily price-arrival reports cover a limited horticulture crop/market-centre scope. No documented unattended API or independent record lineage has been verified. NHB's website policy limits unauthorised reuse to non-commercial purposes; obtain written permission before commercial ingestion or republication.",
+  },
+  meghalayaMarketPrices: {
+    id: "meghalaya-megamb-market-prices",
+    name: "Meghalaya State Agricultural Marketing Board market prices",
+    publisher: "Meghalaya State Agricultural Marketing Board / Government of Meghalaya",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://megamb.gov.in/Public/MegambDaily.aspx",
+    priceBasis: "daily-market-report",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "Official state portal publishes daily and weekly market reports and its copyright notice permits accurate reproduction with prominent attribution. A documented unattended machine interface, response schema and record-level overlap with AGMARKNET have not yet been verified; keep disabled until those checks pass.",
+  },
+  msambApmcDailyPrices: {
+    id: "maharashtra-msamb-apmc-daily-prices",
+    name: "Maharashtra State Agricultural Marketing Board APMC daily prices",
+    publisher: "Maharashtra State Agricultural Marketing Board / Government of Maharashtra",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://www.msamb.com/ApmcDetail/APMCPriceInformation",
+    priceBasis: "daily-market-report",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "The public page says APMC committees upload daily arrivals and market prices directly. Current site terms limit use to personal informational viewing and prohibit reproduction, republication and distribution without express permission. No documented unattended API/export contract or record-level overlap with AGMARKNET has been verified; obtain written commercial reuse permission before ingestion.",
+  },
 } as const satisfies Record<string, MandiSourceDefinition>;
 
 export type MandiSourceId = typeof MANDI_SOURCES[keyof typeof MANDI_SOURCES]["id"];
@@ -124,6 +207,25 @@ export interface DailyMarketPriceObservation extends MandiObservationBase {
   modalPrice: number | null;
 }
 
+export interface WeeklyWholesalePriceObservation extends MandiObservationBase {
+  priceBasis: "weekly-wholesale-market-report";
+  observationDate: string;
+  minPrice: number | null;
+  maxPrice: number | null;
+  modalPrice: number | null;
+}
+
+export interface HorticultureDailyPriceObservation extends Omit<DailyMarketPriceObservation, "priceBasis"> {
+  priceBasis: "horticulture-daily-market-report";
+}
+
+export interface EssentialCommodityPriceObservation extends MandiObservationBase {
+  priceBasis: "essential-commodity-price-reference";
+  observationDate: string;
+  priceType: "wholesale" | "retail";
+  price: number | null;
+}
+
 export interface ElectronicTradeObservation extends MandiObservationBase {
   priceBasis: "electronic-trade";
   tradeDate: string;
@@ -133,7 +235,27 @@ export interface ElectronicTradeObservation extends MandiObservationBase {
 
 export type MandiPriceObservation =
   | DailyMarketPriceObservation
+  | HorticultureDailyPriceObservation
+  | WeeklyWholesalePriceObservation
+  | EssentialCommodityPriceObservation
   | ElectronicTradeObservation;
+
+export function mandiObservationEventDate(observation: MandiPriceObservation): string {
+  switch (observation.priceBasis) {
+    case "daily-market-report":
+    case "horticulture-daily-market-report":
+      return observation.arrivalDate;
+    case "electronic-trade":
+      return observation.tradeDate;
+    case "weekly-wholesale-market-report":
+    case "essential-commodity-price-reference":
+      return observation.observationDate;
+    default: {
+      const exhaustive: never = observation;
+      return exhaustive;
+    }
+  }
+}
 
 function identityPart(value: string | null | undefined): string {
   return (value ?? "")
@@ -159,9 +281,7 @@ export function buildMandiObservationIdentity(
     ].join("|");
   }
 
-  const eventDate = observation.priceBasis === "daily-market-report"
-    ? observation.arrivalDate
-    : observation.tradeDate;
+  const eventDate = mandiObservationEventDate(observation);
 
   return [
     observation.sourceId,

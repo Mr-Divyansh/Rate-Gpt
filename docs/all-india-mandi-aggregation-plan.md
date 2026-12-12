@@ -17,6 +17,16 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - Candidate source: e-NAM exposes public trading/live-price pages, but an unattended documented API and reuse terms have not yet been verified. Treat it as a discovery candidate, not an integrated source.
 - The OGD “Variety-wise Daily Market Prices Data of Commodity” resource is related to the current mandi resource; establish data lineage before counting it as an independent feed.
 
+## Additional source verification findings (12 December 2026)
+
+- CEDA's published API documentation says it currently serves only AGMARKNET data. This is a potential alternate transport, not an independent price source.
+- DES Agricultural Prices describes a separate weekly wholesale quotation programme, including market visits and modal-price methodology. The current unattended feed, reuse terms, market coverage and record-level independence still need verification.
+- Consumer Affairs PMD reports 22 essential commodities across 555 centres, but its web system exposes login/CAPTCHA and its aggregate averages are not mandi-level observations.
+- NHB publishes daily horticulture price-arrival bulletins for selected centres. No documented unattended API was verified; written permission is required before commercial reuse.
+- HPSAMB's “Daily Rate” link resolves to AGMARKNET, so it is not a second source.
+- MSAMB publishes daily APMC prices entered by market committees, but its current usage terms limit use to personal informational viewing and prohibit redistribution without express permission. Keep it discovery-only pending a written commercial licence, documented machine access and record-level lineage checks.
+- Result: **no second source currently passes all access, permission, coverage, freshness and lineage gates**. Do not enable fallback aggregation until one does.
+
 ## Ordered tasks
 
 ### Task 0 — Repository and production architecture audit
@@ -35,15 +45,20 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - [x] Create a first-pass source matrix recording known publishers, access evidence, fields/semantics, freshness/unit gaps, lineage uncertainty and integration decisions in `docs/mandi-source-discovery.md`.
 - [ ] Close the remaining source-verification gaps in that matrix: machine-access tests with production credentials, provider terms/reuse permission, and record-level coverage/lineage tests.
 - [ ] Re-test the official OGD resource and keep it as the primary adapter while it remains usable.
+- [x] Check whether HPSAMB is independent; its official Daily Rate link resolves to AGMARKNET.
+- [x] Check CEDA's API lineage; the published API docs say it currently serves AGMARKNET only.
+- [x] Discover DES weekly wholesale quotations, Consumer Affairs PMD and NHB daily horticulture bulletins; record why they are not production-eligible yet.
 - [ ] Verify whether the OGD variety-wise resource adds records or simply mirrors the same upstream webservice.
 - [ ] Investigate public e-NAM trade-price data as a distinct price basis; integrate only after documented unattended access and allowed reuse are confirmed.
+- [x] Verify MEGAMB's official reproduction terms and independent state-board publisher; keep machine access and record-level lineage as open gates.
+- [x] Verify MEGAMB as a high-priority state-board candidate and record its reproduction policy; unattended machine access and row-level lineage remain open.
 - [ ] Evaluate state agriculture marketing / APMC sources individually; do not assume one national API covers them.
 - **Acceptance:** every integrated source has a tested, permitted unattended access path and documented lineage; CAPTCHA/login-protected sources are not bypassed.
 
 ### Task 3 — Define canonical source and observation contracts
-- [ ] Define typed source metadata (stable source ID, publisher, URL, source family/lineage, authority, update cadence, freshness policy, enabled state).
-- [ ] Define a normalized observation contract preserving source ID, source record ID, source event/arrival date, source update time, fetch time, raw unit, market and commodity identifiers, and raw provenance.
-- [ ] Keep transaction/trade prices distinct from AGMARKNET min/max/modal daily market observations.
+- [x] Define typed source metadata and source registry (stable IDs, publisher, endpoint, price basis, lineage, integration state and runtime verification).
+- [x] Define normalized observation contracts preserving source/record IDs, source event dates, source update/fetch times, raw unit, market/crop identifiers and provenance fields.
+- [x] Keep transaction/trade prices distinct from daily market reports; also type weekly wholesale, horticulture daily and essential-commodity reference bases separately.
 - **Acceptance:** source identity and provenance survive normalization and API responses.
 
 ### Task 4 — Canonical India market and commodity directory
@@ -54,30 +69,31 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - **Acceptance:** a directory listing never implies that today's price exists.
 
 ### Task 5 — Persistent source-aware ingestion storage
-- [ ] Design D1 migrations for source registry, per-source sync runs, and source observations (or document why a separate store is required).
-- [ ] Add indexes and idempotent source-scoped record keys.
-- [ ] Preserve raw values needed for audits and future re-normalization without storing secrets.
+- [x] Add D1 migration `0002_source_aware_observations.sql` for per-source observations and sync-run progress while keeping the legacy trend table intact.
+- [x] Add lookup/lineage/retention indexes and idempotent `(source_id, snapshot_date, record_key)` keys.
+- [x] Backfill the retained 15-day OGD history into source-aware storage; preserve price values, unit, timestamps, source URL and event date without credentials.
+- [ ] Add canonical source-native market/commodity IDs and original raw provider payloads where source terms and privacy/security review allow.
 - **Acceptance:** two sources can report the same market/commodity/date without overwriting each other's original observations.
 
 ### Task 6 — Automated national ingestion
-- [ ] Extend the existing bounded Cron/queue workflow to schedule each verified source independently.
-- [ ] Use resumable cursors, locks, retry/backoff for transient failures, and per-source time/record budgets.
-- [ ] Prevent one failing provider from blocking healthy providers.
-- [ ] Add source-specific health, freshness, and last-success metrics.
+- [x] Extend the existing bounded Cron collector to persist progress independently under the active OGD provider ID; keep the 8-page batch, timeout, lock and bounded retry controls.
+- [x] Persist source-specific progress, last completion and failure state in `mandi_source_sync_runs`.
+- [ ] Add separate verified provider adapters to the Cron registry when access and lineage gates pass; assign each provider its own cursor, lock and resource budget.
+- [ ] Add source-specific freshness SLAs, alerting and last-success monitoring.
 - **Acceptance:** scheduled work can resume safely, is idempotent, and reports partial coverage honestly.
 
 ### Task 7 — Reconciliation, deduplication, and freshness
 - [ ] Match market and commodity using canonical IDs/aliases, not fuzzy display-name equality alone.
-- [ ] Deduplicate only within the same source/lineage and equivalent observation identity.
-- [ ] Preserve conflicting observations across independent sources; do not average them silently.
+- [x] Deduplicate within the same source/confirmed lineage and equivalent identity; retain mirror provenance.
+- [x] Preserve conflicts across independently verified lineages; never average them silently.
 - [ ] Select/display the best-supported observation using explicit authority, event-date, update-time, unit, and freshness rules.
-- [ ] Mark stale, delayed, unknown-date, unit-unknown, and conflicting observations explicitly.
+- [x] Mark stale/future observations, unknown units and price conflicts; invalid dates and negative prices are rejected.
 - **Acceptance:** no old observation is presented as a current quote and no independent source is silently erased.
 
 ### Task 8 — Aggregated read API and cache policy
-- [ ] Add a versioned aggregate endpoint without breaking the existing `/api/v1/prices` contract.
+- [x] Add `/api/v1/prices/aggregate` without changing the existing `/api/v1/prices` response contract.
 - [ ] Support filters for state, district, mandi, commodity, variety and date as appropriate to source capabilities.
-- [ ] Return source coverage, chosen observation, alternatives/conflicts, freshness and provenance.
+- [x] Return chosen observations, alternatives, provider health, source counts, conflicts, freshness and provenance from the aggregate endpoint.
 - [ ] Add bounded caching and request coalescing; a user refresh must not trigger an unbounded national crawl.
 - **Acceptance:** responses distinguish “no observation” from “source unavailable” and “stale observation”.
 
@@ -89,9 +105,12 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - **Acceptance:** the user does not need to understand data providers; the interface still exposes enough provenance to trust the quote.
 
 ### Task 10 — Automated tests, monitoring, and rollout
-- [ ] Add deterministic tests for duplicates, mirror lineage, conflicting prices, stale dates, missing units, API timeouts, partial pagination, and source isolation.
+- [x] Add deterministic aggregation tests for duplicates, mirror lineage, conflicting prices, stale/future dates, missing/mismatched units, separate price bases and provider failure isolation. Existing tests continue to cover upstream retries, pagination and Baijnath empty-price behaviour.
 - [ ] Add Baijnath brinjal regression coverage without hardcoding an unverified current quote.
-- [ ] Add coverage/freshness reporting and alerting for source failures or stalled cursors.
+- [x] Expose per-source sync rows, counts, cursor progress and failure messages through `/api/v1/sync-status`.
+- [x] Add a scheduled GitHub Actions monitor for D1 source-aware readiness, per-provider sync failures/stalled cursors and live aggregation health; missing independent fallbacks and stale upstream feed are explicit warnings.
+- [x] Add a deduplicated GitHub Issue alert on monitor failure and automatically close it after a healthy recovery run.
+- [ ] Configure an out-of-band email/chat destination with the repository owner; this still needs a verified destination and explicit configuration.
 - [ ] Run unit, integration, lint, build, CI and production smoke checks.
 - [ ] Roll out by PR and staged verification; do not deploy unverified data-source changes directly to production.
 - **Acceptance:** tests pass, the production Worker/API reports the intended release, and actual source results—not demo fixtures—are used to verify live data.

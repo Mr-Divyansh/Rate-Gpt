@@ -1,9 +1,9 @@
-name: Mandi history storage monitor
+name: Mandi history and source monitor
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17,47 * * * *"
 
 permissions:
   contents: read
@@ -14,28 +14,222 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify Cloudflare D1 snapshot storage
+    name: Verify D1 history, provider sync and live aggregation
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Check public history storage status
+      - name: Check public D1 status and source-specific sync
+        env:
+          SOURCE_ID: ogd-agmarknet-current-daily
         run: |
           set -euo pipefail
           status="$(curl --fail --silent --show-error --max-time 20 https://rategpt.cv/api/v1/sync-status)"
-          echo "$status" | jq -e '.success == true and .data.storage == "cloudflare-d1" and .data.storageConfigured == true and .data.storageAvailable == true and .data.schedulerEnabled == true' >/dev/null
-          today="$(TZ=Asia/Kolkata date +%F)"
-          latest_date="$(echo "$status" | jq -r '.data.latestSync.date // empty')"
-          latest_state="$(echo "$status" | jq -r '.data.latestSync.status // empty')"
-          if [ -z "$latest_date" ]; then
-            echo "::warning::D1 is reachable, but the first daily snapshot has not been collected yet."
-            exit 0
-          fi
-          if [ "$latest_date" != "$today" ]; then
-            echo "::warning::Latest D1 snapshot is $latest_date; today's ($today) sync has not started yet."
-            exit 0
-          fi
-          if [ "$latest_state" = "failed" ]; then
-            echo "::error::Today's D1 history sync failed. Inspect the latestSync.lastError field."
+          echo "$status" | jq -e '
+            .success == true
+            and .data.storage == "cloudflare-d1"
+            and .data.storageConfigured == true
+            and .data.storageAvailable == true
+            and .data.schedulerEnabled == true
+            and .data.sourceAwareStorageAvailable == true
+          ' >/dev/null || {
+            echo "::error::D1 source-aware storage is unavailable. Check migration 0002 and the deployed Worker."
+            exit 1
+          }
+
+          source_run="$(echo "$status" | jq -c --arg source "$SOURCE_ID" '
+            [.data.sourceSyncRuns[]? | select(.sourceId == $source)]
+            | sort_by(.date, .updatedAt)
+            | last // empty
+          ')"
+          if [ -z "$source_run" ]; then
+            echo "::error::No per-source sync run exists for $SOURCE_ID."
             exit 1
           fi
-          echo "Cloudflare D1 is reachable; latest snapshot date=$latest_date status=$latest_state."
+
+          sync_state="$(echo "$source_run" | jq -r '.status // empty')"
+          updated_at="$(echo "$source_run" | jq -r '.updatedAt // empty')"
+          if [ -z "$updated_at" ]; then
+            echo "::error::The latest source sync has no updatedAt timestamp."
+            exit 1
+          fi
+          updated_epoch="$(date -d "$updated_at" +%s)"
+          now_epoch="$(date -u +%s)"
+          age_seconds="$((now_epoch - updated_epoch))"
+
+          if [ "$sync_state" = "failed" ]; then
+            message="$(echo "$source_run" | jq -r '.lastError // "No error details supplied."')"
+            echo "::error::The latest $SOURCE_ID sync failed: $message"
+            exit 1
+          fi
+          if [ "$sync_state" = "running" ] && [ "$age_seconds" -gt 3600 ]; then
+            echo "::error::The $SOURCE_ID sync has been running without progress for more than 60 minutes."
+            exit 1
+          fi
+          if [ "$age_seconds" -gt 129600 ]; then
+            echo "::error::The latest $SOURCE_ID sync progress is older than 36 hours."
+            exit 1
+          fi
+          if [ "$sync_state" = "partial" ]; then
+            echo "::warning::The latest $SOURCE_ID sync is partial; inspect the persisted cursor and next scheduled batch."
+          fi
+          echo "D1 source-aware history is available; $SOURCE_ID status=$sync_state age=${age_seconds}s."
+
+      - name: Verify the live source-aware aggregate endpoint
+        run: |
+          set -euo pipefail
+          aggregate="$(curl --fail --silent --show-error --max-time 30 \
+            "https://rategpt.cv/api/v1/prices/aggregate?limit=1&offset=0")"
+          echo "$aggregate" | jq -e '
+            .success == true
+            and (.meta.activePriceSources // 0) >= 1
+            and (.meta.availableProviders // 0) >= 1
+            and (.meta.sourceId // "") != ""
+            and (.meta.fetchedAt // "") != ""
+          ' >/dev/null || {
+            echo "::error::The source-aware aggregate endpoint is unavailable or has no verified active provider."
+            exit 1
+          }
+
+          mode="$(echo "$aggregate" | jq -r '.meta.mode // "unknown"')"
+          fallback_count="$(echo "$aggregate" | jq -r '.meta.availableIndependentFallbacks // 0')"
+          freshness="$(echo "$aggregate" | jq -r '.meta.freshnessStatus // "unknown"')"
+          if [ "$fallback_count" -eq 0 ]; then
+            echo "::warning::Only the primary verified source is enabled; no independent fallback has been cleared for production."
+          fi
+          if [ "$freshness" = "stale" ]; then
+            echo "::warning::The upstream price dataset is marked stale."
+          fi
+          echo "Aggregate endpoint healthy; mode=$mode availableIndependentFallbacks=$fallback_count freshness=$freshness."
+
+      - name: Check published-price coverage and data quality
+        run: |
+          set -euo pipefail
+          coverage="$(curl --fail --silent --show-error --max-time 20 \
+            "https://rategpt.cv/api/v1/prices/coverage")"
+          echo "$coverage" | jq -e '
+            .success == true
+            and .data.coverageScope == "published-price-observations"
+            and .data.expectedRegionCount == 36
+            and (.data.snapshotDate // "") != ""
+            and (.data.regionsWithObservationsCount // 0) >= 0
+            and (.data.regionsWithoutObservations | type) == "array"
+            and .data.directoryComparisonAvailable == false
+          ' >/dev/null || {
+            echo "::error::Published-price coverage endpoint is unavailable or returned an invalid coverage contract."
+            exit 1
+          }
+
+          observed="$(echo "$coverage" | jq -r '.data.regionsWithObservationsCount')"
+          expected="$(echo "$coverage" | jq -r '.data.expectedRegionCount')"
+          unknown_unit_pct="$(echo "$coverage" | jq -r '.data.unknownUnitPercent // 0')"
+          missing_regions="$(echo "$coverage" | jq -r '.data.regionsWithoutObservations | join(", ")')"
+
+          if [ "$observed" -lt "$expected" ]; then
+            echo "::warning::Published OGD observations cover $observed/$expected state/UT regions. Missing regions: $missing_regions. This is not proof their mandis are closed or unregistered."
+          fi
+          if [ "$(awk -v pct="$unknown_unit_pct" 'BEGIN { print (pct > 0) }')" -eq 1 ]; then
+            echo "::warning::" "$unknown_unit_pct" "% of source observations have no published unit. Do not assume a unit or convert these prices."
+          fi
+          echo "Published price coverage: $observed/$expected regions; unknown source units: $unknown_unit_pct%."
+
+
+  notify-on-failure:
+    name: Open a single repository alert when monitoring fails
+    needs: verify
+    if: ${{ github.ref == 'refs/heads/main' && needs.verify.result == 'failure' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Create or reuse the active mandi pipeline alert
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          node --input-type=module <<'NODE'
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split("/");
+          const title = "[Mandi monitor] Production data pipeline failure";
+          const base = `${process.env.GITHUB_API_URL}/repos/${owner}/${repo}`;
+          const headers = {
+            Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+          };
+          const list = await fetch(`${base}/issues?state=open&per_page=100`, { headers });
+          if (!list.ok) throw new Error(`GitHub issue lookup failed: HTTP ${list.status}`);
+          const issues = await list.json();
+          const existing = issues.find((issue) => !issue.pull_request && issue.title === title);
+          if (existing) {
+            console.log(`An active monitoring alert already exists: #${existing.number}`);
+          } else {
+            const body = [
+              "The scheduled production mandi monitor failed.",
+              "",
+              "**Repository owner:** @Mr-Divyansh",
+              `**Workflow run:** ${process.env.RUN_URL}`,
+              `**Commit:** ${process.env.COMMIT_SHA}`,
+              "",
+              "Check the failed verification step, the public sync status, source freshness and published-price coverage. This issue is automatically closed after a successful monitor run.",
+              "",
+              "This alert does not imply that every registered mandi should have a published price; investigate upstream publication and source health separately.",
+            ].join("\n");
+            const created = await fetch(`${base}/issues`, {
+              method: "POST",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ title, body }),
+            });
+            if (!created.ok) throw new Error(`GitHub alert creation failed: HTTP ${created.status}`);
+            const issue = await created.json();
+            console.log(`Created monitoring alert #${issue.number}`);
+          }
+          NODE
+
+  close-recovered-alert:
+    name: Close the monitoring alert after recovery
+    needs: verify
+    if: ${{ github.ref == 'refs/heads/main' && needs.verify.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Close the active mandi pipeline alert
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split("/");
+          const title = "[Mandi monitor] Production data pipeline failure";
+          const base = `${process.env.GITHUB_API_URL}/repos/${owner}/${repo}`;
+          const headers = {
+            Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+          };
+          const list = await fetch(`${base}/issues?state=open&per_page=100`, { headers });
+          if (!list.ok) throw new Error(`GitHub issue lookup failed: HTTP ${list.status}`);
+          const issues = await list.json();
+          const existing = issues.find((issue) => !issue.pull_request && issue.title === title);
+          if (!existing) {
+            console.log("No open mandi monitoring alert needs recovery.");
+          } else {
+            const comment = await fetch(`${base}/issues/${existing.number}/comments`, {
+              method: "POST",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ body: `The production mandi monitor is healthy again. Recovery run: ${process.env.RUN_URL}` }),
+            });
+            if (!comment.ok) throw new Error(`Recovery comment failed: HTTP ${comment.status}`);
+            const closed = await fetch(`${base}/issues/${existing.number}`, {
+              method: "PATCH",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ state: "closed", state_reason: "completed" }),
+            });
+            if (!closed.ok) throw new Error(`Monitoring alert close failed: HTTP ${closed.status}`);
+            console.log(`Closed recovered monitoring alert #${existing.number}`);
+          }
+          NODE

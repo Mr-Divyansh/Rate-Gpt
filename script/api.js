@@ -165,6 +165,101 @@ export async function fetchPrices(params, { signal } = {}) {
   return payload;
 }
 
+
+// Convert source-aware aggregate groups to the legacy daily-row shape used by
+// the existing table, CSV export and comparisons. Other price bases remain
+// available through the API but are never mixed into the daily mandi table.
+export function normalizeAggregatedPricePayload(payload) {
+  if (!payload || !Array.isArray(payload.data) || !payload.meta) {
+    throw new Error("The aggregated mandi response has an invalid format.");
+  }
+
+  const records = [];
+  for (const group of payload.data) {
+    if (!group || group.priceBasis !== "daily-market-report") continue;
+    const selected = group.selectedObservation;
+    const observation = selected?.observation;
+    if (!observation || !observation.location || !observation.crop) continue;
+
+    const sourceUnit = typeof observation.unit === "string" && observation.unit.trim()
+      ? observation.unit.trim()
+      : "Not provided by source";
+    const sourceRecord = {
+      id: [
+        observation.sourceId || "unknown-source",
+        observation.sourceRecordId || group.aggregateId || group.eventDate,
+        observation.location.market,
+        observation.crop.commodity,
+      ].join(":"),
+      state: observation.location.state,
+      district: observation.location.district,
+      market: observation.location.market,
+      commodity: observation.crop.commodity,
+      variety: observation.crop.variety ?? null,
+      grade: observation.crop.grade ?? null,
+      arrival_date: group.eventDate,
+      min_price: observation.minPrice ?? null,
+      max_price: observation.maxPrice ?? null,
+      modal_price: observation.modalPrice ?? null,
+      source_unit: sourceUnit,
+      price_source_id: selected.sourceId,
+      price_source_name: selected.sourceName,
+      price_lineage_id: selected.lineageId,
+      price_basis: group.priceBasis,
+      price_freshness_status: selected.freshnessStatus,
+      price_freshness_age_days: selected.freshnessAgeDays,
+      price_comparison_status: group.comparisonStatus,
+      price_source_count: group.sourceCount,
+      price_independent_source_count: group.independentSourceCount,
+      price_observation_date: group.eventDate,
+      price_source_updated_at: observation.sourceUpdatedAt ?? null,
+      price_fetched_at: observation.fetchedAt,
+    };
+    if (isPriceRecord(sourceRecord)) records.push(sourceRecord);
+  }
+
+  const meta = payload.meta;
+  const updatedAt = meta.upstreamUpdatedAt;
+  if (
+    updatedAt !== null &&
+    updatedAt !== undefined &&
+    (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt)))
+  ) {
+    throw new Error("The aggregated response has an invalid source update timestamp.");
+  }
+  if (
+    !Number.isInteger(meta.limit) || meta.limit < 1 ||
+    !Number.isInteger(meta.offset) || meta.offset < 0 ||
+    !Number.isInteger(meta.nextOffset) || meta.nextOffset < meta.offset ||
+    typeof meta.hasNext !== "boolean" ||
+    typeof meta.upstreamHasNext !== "boolean" ||
+    typeof meta.truncated !== "boolean"
+  ) {
+    throw new Error("The aggregated response has invalid pagination metadata.");
+  }
+
+  return {
+    ...payload,
+    data: records,
+    meta: {
+      ...meta,
+      source: meta.source || "Government of India OGD / AGMARKNET",
+      sourceId: meta.sourceId || null,
+      fetchedAt: meta.fetchedAt || null,
+      upstreamUpdatedAt: updatedAt ?? null,
+      cacheStatus: meta.cacheStatus || "live",
+    },
+  };
+}
+
+export async function fetchAggregatedPrices(params, { signal } = {}) {
+  const payload = await requestJson(
+    `/api/v1/prices/aggregate?${new URLSearchParams(params)}`,
+    { signal },
+  );
+  return normalizeAggregatedPricePayload(payload);
+}
+
 export async function fetchSyncStatus() {
   const { data } = await requestJson("/api/v1/sync-status");
   // The sync-status endpoint reports database retention/sync state, not

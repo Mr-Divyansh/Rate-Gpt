@@ -1,5 +1,34 @@
 # Live mandi data coverage and source limitations
 
+## Verified production snapshot audit
+
+A read-only query of production D1 history on **12 December 2026** found that the latest stored snapshot, dated 2026-12-12, contains:
+
+| Measure | Verified value |
+| --- | ---: |
+| Published observation rows | 8,619 |
+| Canonical state / UT regions with observations | 25 of 36 (69.44%) |
+| Districts represented | 414 |
+| Markets with at least one observation | 1,099 |
+| Commodities represented | 208 |
+| Records with unknown source unit | 8,619 (100%) |
+| Records missing min, max or modal price | 0 |
+| Records with negative price fields | 0 |
+
+The 11 expected regions without an observation in this snapshot were Arunachal Pradesh, Dadra and Nagar Haveli and Daman and Diu, Delhi, Jharkhand, Ladakh, Lakshadweep, Manipur, Meghalaya, Mizoram, Puducherry and Sikkim. Known publisher-label variants Andaman and Nicobar, Chattisgarh and Keralam were normalized to their expected administrative labels for this comparison.
+
+These are **published OGD / AGMARKNET observations**, not a complete registered-mandi inventory. A region missing from one snapshot is not necessarily unregistered, closed or unsupported. A market-by-market missing-observation report requires an actual join against the administrative directory. All 8,619 rows had no source-reported unit; never assume ₹/quintal or ₹/kg from this data.
+
+The Worker exposes GET /api/v1/prices/coverage for the latest snapshot's observed regions and quality counts. It explicitly sets directoryComparisonAvailable to false until a reliable directory join is implemented.
+
+## Baijnath / Kangra verification
+
+HPSAMB's public Kangra APMC page states that Baijnath was established as a Sub Market Yard under APMC Kangra. This confirms the administrative market-yard reference, not a promise that a price observation is published every day. See the official HPSAMB page: https://hpsamb.org/node/196.
+
+The production D1 snapshot dated 2026-12-12 contained only two Himachal market names: PMY Bilaspur and PMY Kangni Mandi. It contained no SMY Baijnath row, and the Baijnath + Brinjal query returned zero rows. In other words, this snapshot has no published OGD/AGMARKNET observation for that requested market/crop; the UI must show an empty state rather than substitute another market or invent a price.
+
+HPSAMB's historic Kangra arrivals page is not a live daily price feed. Its general Daily Rate link resolves to AGMARKNET, while the Board's other statements about market-yard daily uploads do not, on their own, provide an unattended export/API contract or prove independent lineage. The HPSAMB source candidate therefore remains discovery-only pending a supported current feed and row-level source verification.
+
 ## Current live price source
 
 Rate-GPT currently retrieves live price observations from the Government of India's OGD resource:
@@ -44,11 +73,26 @@ Related official references:
 - e-NAM public live-price page: https://www.enam.gov.in/web/dashboard/live_price
 - e-NAM trading-details page: https://www.enam.gov.in/web/trading-details
 
+### Additional candidate sources checked
+
+- **CEDA Agri-Market API:** its published API documentation says it currently serves AGMARKNET data. It is a possible alternative interface, not an independent observation lineage.
+- **DES Agricultural Prices:** its official methodology describes weekly market-visit wholesale quotations. This can be a separate weekly reference basis, but the current unattended feed, reuse terms and record-level overlap are not verified.
+- **Consumer Affairs PMD:** daily wholesale/retail reference prices for 22 essential commodities across 555 centres; its interactive portal requires login/CAPTCHA and the public averages are not mandi-level records.
+- **NHB:** daily horticulture price-arrival bulletins for selected centres; no documented unattended API was verified, and written permission is required before commercial reuse.
+- **HPSAMB:** its official Daily Rate link directs users to AGMARKNET, so it is not independent.
+- **MSAMB:** its public APMC page says market committees directly upload daily arrivals and prices, with unit and min/max/average-price columns. The current usage terms limit use to personal informational viewing and prohibit republication/distribution without express permission; no documented unattended feed or record-level independence has been verified. It remains discovery-only pending written commercial permission and technical validation.
+
+None of these candidates is currently enabled as a fallback. A second provider must pass machine access, permission, market/commodity coverage, freshness, unit and lineage checks before it can be included in an aggregate response.
+
 ## Historical-date availability
 
 The OGD resource includes an `arrival_date` value on returned observations, but the field is not exposed as a reliable query filter by the public resource API. A date parameter can therefore be ignored upstream; filtering only the first returned page would incorrectly make older observations appear missing.
 
 Rate-GPT does not backfill historical prices or crawl the live feed to simulate an upstream archive. It can display only the daily snapshots that its own scheduled collection successfully stored during the rolling 15-day window. If a source returns an older arrival date because a market reported late, that actual source date remains visible.
+
+## Source-aware observation storage
+
+Migration `0002_source_aware_observations.sql` adds `mandi_source_observations` and `mandi_source_sync_runs` alongside the existing 15-day trend table. The source store retains provider ID, confirmed/unknown lineage state, price basis, source record ID, source event date, source update/fetch timestamps, price fields and source-reported units. A unique key scoped by provider, snapshot date and record identity prevents one provider from overwriting another. Migration 0002 backfills retained legacy OGD snapshots into the new table. As of this review, the scheduled collector is still connected to OGD / AGMARKNET only; the presence of source-aware storage does not mean an independent provider is active.
 
 ## Cloudflare D1 national snapshot collector
 

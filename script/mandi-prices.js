@@ -2,7 +2,7 @@
 import { t, tCount, onLangChange } from "./i18n.js";
 import { hydrateIcons, icon } from "./icons.js";
 import {
-  fetchFilters, fetchPrices, fetchSyncStatus,
+  fetchFilters, fetchPrices, fetchAggregatedPrices, fetchSyncStatus,
   loadLocation, saveLocation, loadRecent, pushRecent,
 } from "./api.js";
 import {
@@ -1026,7 +1026,17 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
   if (search) params.search = search;
 
   try {
-    const payload = await fetchPrices(params, { signal: controller.signal });
+    let payload;
+    let aggregationWarning = false;
+    try {
+      payload = await fetchAggregatedPrices(params, { signal: controller.signal });
+    } catch (aggregateError) {
+      if (controller.signal.aborted) return;
+      // Keep the existing page usable during an aggregate-service outage.
+      // The banner below makes this fallback visible instead of hiding it.
+      payload = await fetchPrices(params, { signal: controller.signal });
+      aggregationWarning = true;
+    }
     const meta = payload.meta;
     if (
       !meta || !Number.isInteger(meta.limit) || meta.limit < 1 || !Number.isInteger(meta.offset) ||
@@ -1064,6 +1074,10 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
       upstreamUpdatedAt: meta.upstreamUpdatedAt ?? null,
       cacheStatus: meta.cacheStatus,
       freshnessStatus: meta.freshnessStatus,
+      mode: meta.mode ?? null,
+      conflictCount: Number(meta.conflictCount ?? 0),
+      independentFallbacks: Number(meta.independentFallbacks ?? 0),
+      aggregationWarning,
     };
     renderSync();
   } catch (error) {
@@ -1122,7 +1136,18 @@ function renderSync() {
   const upstreamUpdated = data.upstreamUpdatedAt
     ? t("sync.upstreamUpdated", { time: formatDateTime(data.upstreamUpdatedAt) })
     : "";
-  next.textContent = [transparency, upstreamUpdated].filter(Boolean).join(" · ");
+  const sourceMode = data.mode === "multi-source"
+    ? t("sync.multiSource")
+    : data.mode === "single-source"
+      ? t("sync.singleSource")
+      : "";
+  const conflicts = data.conflictCount > 0
+    ? t("sync.conflicts", { count: data.conflictCount })
+    : "";
+  const fallback = data.aggregationWarning ? t("sync.aggregationFallback") : "";
+  next.textContent = [transparency, upstreamUpdated, sourceMode, conflicts, fallback]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 async function loadSync() {
@@ -1133,6 +1158,7 @@ async function loadSync() {
     state.lastFetchedAt = status.lastFetchedAt ?? null;
     state.upstreamUpdatedAt = status.upstreamUpdatedAt ?? null;
     state.sync = {
+      ...(state.sync && state.sync !== "error" ? state.sync : {}),
       ...status,
       // A successful price request may have completed while this status
       // request was in flight. Never overwrite its newer fetch timestamp.

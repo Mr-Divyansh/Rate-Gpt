@@ -74,14 +74,91 @@ interface SyncRun {
   last_error: string | null;
 }
 
+interface SourceSyncRun extends SyncRun {
+  source_id: string;
+}
+
+
+const EXPECTED_INDIAN_REGIONS = [
+  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+  "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa",
+  "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka",
+  "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+  "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim",
+  "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+] as const;
+
+const STATE_LABEL_ALIASES: Record<string, string> = {
+  "andaman and nicobar": "Andaman and Nicobar Islands",
+  "chattisgarh": "Chhattisgarh",
+  "keralam": "Kerala",
+  "nct of delhi": "Delhi",
+};
+
+interface StateCoverageRow {
+  state: string;
+  observations: number;
+  districts: number;
+  markets: number;
+  unknownUnits: number;
+}
+
+function buildPublishedRegionCoverage(rows: readonly StateCoverageRow[]) {
+  const byRegion = new Map<string, StateCoverageRow>();
+  const unexpectedStateLabels: string[] = [];
+  const expected = new Set<string>(EXPECTED_INDIAN_REGIONS);
+  for (const row of rows) {
+    const raw = row.state.trim();
+    const canonical = STATE_LABEL_ALIASES[raw.toLocaleLowerCase("en-IN")] ?? raw;
+    if (!expected.has(canonical)) unexpectedStateLabels.push(raw);
+    const current = byRegion.get(canonical);
+    if (current) {
+      current.observations += row.observations;
+      current.districts += row.districts;
+      current.markets += row.markets;
+      current.unknownUnits += row.unknownUnits;
+    } else {
+      byRegion.set(canonical, { ...row, state: canonical });
+    }
+  }
+  const regionsWithObservations = [...byRegion.values()]
+    .filter((row) => row.observations > 0)
+    .sort((left, right) => right.observations - left.observations || left.state.localeCompare(right.state));
+  const observed = new Set(regionsWithObservations.map((row) => row.state));
+  const regionsWithoutObservations = EXPECTED_INDIAN_REGIONS.filter((region) => !observed.has(region));
+  return {
+    expectedRegionCount: EXPECTED_INDIAN_REGIONS.length,
+    regionsWithObservations,
+    regionsWithoutObservations,
+    unexpectedStateLabels: [...new Set(unexpectedStateLabels)].sort(),
+    regionsWithObservationsCount: regionsWithObservations.length,
+    regionsWithoutObservationsCount: regionsWithoutObservations.length,
+    regionalPublicationCoveragePercent: Math.round(regionsWithObservations.length / EXPECTED_INDIAN_REGIONS.length * 10000) / 100,
+  };
+}
+
+export function regionCoverageHelpersForTest(rows: readonly StateCoverageRow[]) {
+  return buildPublishedRegionCoverage(rows);
+}
+
+const SOURCE_ID = "ogd-agmarknet-current-daily";
+const SOURCE_LINEAGE_ID = "agmarknet-current-daily-feed";
+const SOURCE_PRICE_BASIS = "daily-market-report";
+const SOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070";
+
 const DEFAULT_API_ORIGIN = "https://rate-gpt.vercel.app";
 const HISTORY_RETENTION_DAYS = 15;
 const PAGE_SIZE = 100;
 const MAX_PAGES_PER_BATCH = 8;
 const MAX_SOURCE_OFFSET = 1_000_000;
 const LOCK_ID = "national-mandi-sync";
-const LOCK_DURATION_MS = 6 * 60 * 1000;
+// Cron runs every 10 minutes. The lease stays below that interval while
+// leaving headroom for one bounded retry per slow upstream page.
+const LOCK_DURATION_MS = 8 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
+const PRICE_PAGE_FETCH_ATTEMPTS = 2;
+const PRICE_PAGE_RETRY_BASE_DELAY_MS = 250;
+const PRICE_PAGE_RETRY_MAX_DELAY_MS = 1_500;
 
 const HISTORY_SELECT = `
   SELECT
@@ -246,9 +323,113 @@ function toHistoryStatement(
   );
 }
 
-async function fetchPricePage(
-  env: Env,
+function toSourceObservationStatement(
+  db: HistoryDatabase,
+  record: MandiRecord,
+  snapshotDate: string,
+  fetchedAt: string,
+  sourceUpdatedAt: string | null,
+  expiresAt: string,
+): D1PreparedStatement {
+  const recordKey = recordIdentity(record);
+  return db.prepare(`
+    INSERT INTO mandi_source_observations (
+      id, source_id, source_lineage_id, lineage_status, price_basis,
+      source_record_id, record_key, snapshot_date, event_date,
+      fetched_at, source_updated_at, source_url, expires_at,
+      state, district, market, commodity, variety, grade,
+      min_price, max_price, modal_price, unit
+    ) VALUES (?, ?, ?, 'confirmed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(source_id, snapshot_date, record_key) DO UPDATE SET
+      source_lineage_id = excluded.source_lineage_id,
+      lineage_status = excluded.lineage_status,
+      price_basis = excluded.price_basis,
+      source_record_id = excluded.source_record_id,
+      event_date = excluded.event_date,
+      fetched_at = excluded.fetched_at,
+      source_updated_at = excluded.source_updated_at,
+      source_url = excluded.source_url,
+      expires_at = excluded.expires_at,
+      state = excluded.state,
+      district = excluded.district,
+      market = excluded.market,
+      commodity = excluded.commodity,
+      variety = excluded.variety,
+      grade = excluded.grade,
+      min_price = excluded.min_price,
+      max_price = excluded.max_price,
+      modal_price = excluded.modal_price,
+      unit = excluded.unit
+  `).bind(
+    `${SOURCE_ID}:${snapshotDate}:${recordKey}`,
+    SOURCE_ID,
+    SOURCE_LINEAGE_ID,
+    SOURCE_PRICE_BASIS,
+    record.id?.trim() || null,
+    recordKey,
+    snapshotDate,
+    record.arrival_date,
+    fetchedAt,
+    sourceUpdatedAt,
+    SOURCE_URL,
+    expiresAt,
+    record.state,
+    record.district,
+    record.market,
+    record.commodity,
+    record.variety ?? null,
+    record.grade ?? null,
+    record.min_price,
+    record.max_price,
+    record.modal_price,
+    record.source_unit && record.source_unit !== "Not provided by source"
+      ? record.source_unit
+      : null,
+  );
+}
+
+async function hasSourceAwareStorage(db: HistoryDatabase): Promise<boolean> {
+  const result = await db.prepare(`
+    SELECT COUNT(*) AS total
+    FROM sqlite_master
+    WHERE type='table'
+      AND name IN ('mandi_source_observations', 'mandi_source_sync_runs')
+  `).first<{ total: number }>();
+  return Number(result?.total ?? 0) === 2;
+}
+
+function isRetryablePricePageStatus(status: number): boolean {
+  return [408, 425, 429, 500, 502, 503, 504].includes(status);
+}
+
+function retryDelayForResponse(response: Response, attempt: number): number {
+  const retryAfter = response.headers.get("Retry-After")?.trim();
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return Math.min(seconds * 1_000, PRICE_PAGE_RETRY_MAX_DELAY_MS);
+    }
+    const retryAt = Date.parse(retryAfter);
+    if (!Number.isNaN(retryAt)) {
+      return Math.min(Math.max(0, retryAt - Date.now()), PRICE_PAGE_RETRY_MAX_DELAY_MS);
+    }
+  }
+  return Math.min(PRICE_PAGE_RETRY_BASE_DELAY_MS * attempt, PRICE_PAGE_RETRY_MAX_DELAY_MS);
+}
+
+function waitBeforeRetry(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+/**
+ * Fetch one bounded source page. Retry transient transport/upstream failures;
+ * malformed successful responses and permanent 4xx errors fail fast.
+ * The injectable fetcher makes retry behaviour testable without live services.
+ */
+export async function fetchPricePage(
+  env: Pick<Env, "RATE_GPT_API_ORIGIN">,
   offset: number,
+  fetcher: typeof fetch = fetch,
 ): Promise<PricePage> {
   const origin = (env.RATE_GPT_API_ORIGIN || DEFAULT_API_ORIGIN)
     .trim()
@@ -258,12 +439,48 @@ async function fetchPricePage(
   url.searchParams.set("offset", String(offset));
   url.searchParams.set("sort", "date_desc");
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  let response: Response | null = null;
+  for (let attempt = 1; attempt <= PRICE_PAGE_FETCH_ATTEMPTS; attempt += 1) {
+    try {
+      // A fresh timeout signal is required for each attempt.
+      response = await fetcher(url, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      if (attempt >= PRICE_PAGE_FETCH_ATTEMPTS) throw error;
+      console.warn(JSON.stringify({
+        event: "mandi_history_upstream_retry",
+        attempt,
+        nextAttempt: attempt + 1,
+        reason: "network_or_timeout",
+      }));
+      await waitBeforeRetry(PRICE_PAGE_RETRY_BASE_DELAY_MS * attempt);
+      continue;
+    }
+
+    if (
+      !response.ok &&
+      isRetryablePricePageStatus(response.status) &&
+      attempt < PRICE_PAGE_FETCH_ATTEMPTS
+    ) {
+      const delayMs = retryDelayForResponse(response, attempt);
+      console.warn(JSON.stringify({
+        event: "mandi_history_upstream_retry",
+        attempt,
+        nextAttempt: attempt + 1,
+        status: response.status,
+        delayMs,
+      }));
+      await waitBeforeRetry(delayMs);
+      continue;
+    }
+    break;
+  }
+
+  if (!response) throw new Error("The live government price feed did not return a response.");
   const payload = await response.json().catch(() => null) as PricePage | null;
   if (!response.ok || payload?.success !== true || !Array.isArray(payload.data) || !payload.meta) {
     throw new Error(`Live government prices request failed (HTTP ${response.status}).`);
@@ -334,6 +551,20 @@ export async function handleMandiHistoryRequest(
           FROM mandi_sync_runs ORDER BY sync_date DESC LIMIT 1
         `).first<SyncRun>(),
       ]);
+      const sourceAwareStorageAvailable = await hasSourceAwareStorage(env.HISTORY_DB);
+      const [sourceCount, sourceRuns] = sourceAwareStorageAvailable
+        ? await Promise.all([
+            env.HISTORY_DB.prepare(
+              "SELECT COUNT(*) AS total FROM mandi_source_observations",
+            ).first<{ total: number }>(),
+            env.HISTORY_DB.prepare(`
+              SELECT source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+                     source_total,updated_at,completed_at,last_error
+              FROM mandi_source_sync_runs
+              ORDER BY sync_date DESC, source_id ASC LIMIT 100
+            `).all<SourceSyncRun>(),
+          ])
+        : [null, { results: [] as SourceSyncRun[] }];
       return jsonResponse({
         success: true,
         data: {
@@ -342,9 +573,26 @@ export async function handleMandiHistoryRequest(
           priceStorage: "cloudflare-d1-15-day",
           storageConfigured: true,
           storageAvailable: true,
+          sourceAwareStorageAvailable,
           schedulerEnabled: true,
           retentionDays: HISTORY_RETENTION_DAYS,
           storedRecords: Number(count?.total ?? 0),
+          storedSourceObservations: sourceAwareStorageAvailable
+            ? Number(sourceCount?.total ?? 0)
+            : null,
+          sourceSyncRuns: (sourceRuns.results ?? []).map((run) => ({
+            sourceId: run.source_id,
+            date: run.sync_date,
+            status: run.status,
+            nextOffset: run.next_offset,
+            pagesFetched: run.pages_fetched,
+            recordsSeen: run.records_seen,
+            recordsSaved: run.records_saved,
+            sourceTotal: run.source_total,
+            updatedAt: run.updated_at,
+            completedAt: run.completed_at,
+            lastError: run.last_error,
+          })),
           latestSync: latest ? {
             date: latest.sync_date,
             status: latest.status,
@@ -383,6 +631,86 @@ export async function handleMandiHistoryRequest(
         },
         message: "Live prices are available; historical storage is temporarily unreachable.",
       });
+    }
+  }
+
+
+  if (url.pathname === "/api/v1/prices/coverage" && request.method === "GET") {
+    if (!env.HISTORY_DB) return unavailableHistory("Published price coverage is unavailable because D1 storage is not configured.");
+    try {
+      const latest = await env.HISTORY_DB.prepare("SELECT MAX(snapshot_date) AS snapshot_date FROM mandi_price_history").first<{ snapshot_date: string | null }>();
+      const snapshotDate = latest?.snapshot_date ?? null;
+      if (!snapshotDate) {
+        return jsonResponse({
+          success: true,
+          data: {
+            source: "Government of India OGD / AGMARKNET",
+            sourceId: SOURCE_ID,
+            coverageScope: "published-price-observations",
+            snapshotDate: null,
+            totalObservations: 0,
+            expectedRegionCount: EXPECTED_INDIAN_REGIONS.length,
+            regionsWithObservations: [],
+            regionsWithoutObservations: [...EXPECTED_INDIAN_REGIONS],
+            regionalPublicationCoveragePercent: 0,
+            directoryComparisonAvailable: false,
+          },
+          message: "No daily price snapshot has been stored yet.",
+        });
+      }
+      const [summary, stateRows] = await Promise.all([
+        env.HISTORY_DB.prepare(
+          "SELECT COUNT(*) AS total_observations, COUNT(DISTINCT state) AS raw_state_labels, COUNT(DISTINCT state || '|' || district) AS districts, COUNT(DISTINCT state || '|' || district || '|' || market) AS markets, COUNT(DISTINCT commodity) AS commodities, SUM(CASE WHEN source_unit IS NULL OR trim(source_unit)='' OR lower(trim(source_unit))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units, SUM(CASE WHEN min_price IS NULL OR max_price IS NULL OR modal_price IS NULL THEN 1 ELSE 0 END) AS incomplete_price_observations, SUM(CASE WHEN min_price < 0 OR max_price < 0 OR modal_price < 0 THEN 1 ELSE 0 END) AS negative_price_observations, MIN(arrival_date) AS oldest_event_date, MAX(arrival_date) AS newest_event_date FROM mandi_price_history WHERE snapshot_date=?"
+        ).bind(snapshotDate).first<Record<string, number | string | null>>(),
+        env.HISTORY_DB.prepare(
+          "SELECT state, COUNT(*) AS observations, COUNT(DISTINCT district) AS districts, COUNT(DISTINCT market) AS markets, SUM(CASE WHEN source_unit IS NULL OR trim(source_unit)='' OR lower(trim(source_unit))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units FROM mandi_price_history WHERE snapshot_date=? GROUP BY state ORDER BY observations DESC, state ASC"
+        ).bind(snapshotDate).all<{ state: string; observations: number; districts: number; markets: number; unknown_units: number }>(),
+      ]);
+      const regional = buildPublishedRegionCoverage((stateRows.results ?? []).map((row) => ({
+        state: row.state,
+        observations: Number(row.observations ?? 0),
+        districts: Number(row.districts ?? 0),
+        markets: Number(row.markets ?? 0),
+        unknownUnits: Number(row.unknown_units ?? 0),
+      })));
+      const totalObservations = Number(summary?.total_observations ?? 0);
+      const unknownUnits = Number(summary?.unknown_units ?? 0);
+      return jsonResponse({
+        success: true,
+        data: {
+          source: "Government of India OGD / AGMARKNET",
+          sourceId: SOURCE_ID,
+          coverageScope: "published-price-observations",
+          coverageStatus: regional.regionsWithoutObservationsCount > 0 ? "partial" : "regional-publication-observed",
+          snapshotDate,
+          totalObservations,
+          rawStateLabelCount: Number(summary?.raw_state_labels ?? 0),
+          regionsWithObservations: regional.regionsWithObservations,
+          regionsWithObservationsCount: regional.regionsWithObservationsCount,
+          regionsWithoutObservations: regional.regionsWithoutObservations,
+          regionsWithoutObservationsCount: regional.regionsWithoutObservationsCount,
+          expectedRegionCount: regional.expectedRegionCount,
+          regionalPublicationCoveragePercent: regional.regionalPublicationCoveragePercent,
+          unexpectedStateLabels: regional.unexpectedStateLabels,
+          districts: Number(summary?.districts ?? 0),
+          markets: Number(summary?.markets ?? 0),
+          commodities: Number(summary?.commodities ?? 0),
+          unknownUnitObservations: unknownUnits,
+          unknownUnitPercent: totalObservations > 0 ? Math.round(unknownUnits / totalObservations * 10000) / 100 : 0,
+          incompletePriceObservations: Number(summary?.incomplete_price_observations ?? 0),
+          negativePriceObservations: Number(summary?.negative_price_observations ?? 0),
+          oldestEventDate: summary?.oldest_event_date ?? null,
+          newestEventDate: summary?.newest_event_date ?? null,
+          directoryComparisonAvailable: false,
+          marketsWithoutObservation: null,
+          interpretation: "This endpoint reports records published by the active price source in the selected national snapshot. A region absent here has no observation in this snapshot; this does not mean its mandi is closed, unregistered or permanently unsupported. Market-level gaps require a separate join with the administrative mandi directory.",
+          timestamp: new Date().toISOString(),
+        },
+        message: "Published mandi price source coverage",
+      });
+    } catch (error) {
+      console.error(JSON.stringify({ event: "mandi_price_coverage_failed", error: error instanceof Error ? error.message : String(error) }));
+      return unavailableHistory("Published price coverage is temporarily unavailable.");
     }
   }
 
@@ -499,6 +827,7 @@ export async function runMandiHistorySyncBatch(
   const lockStarted = now.toISOString();
   const lockUntil = new Date(now.getTime() + LOCK_DURATION_MS).toISOString();
   const epoch = "1970-01-01T00:00:00.000Z";
+  let sourceAwareStorageAvailable = false;
 
   await db.prepare(
     "INSERT OR IGNORE INTO mandi_sync_locks(lock_id,lock_until) VALUES(?,?)",
@@ -511,12 +840,21 @@ export async function runMandiHistorySyncBatch(
   }
 
   try {
+    sourceAwareStorageAvailable = await hasSourceAwareStorage(db);
     await db.prepare(`
       INSERT OR IGNORE INTO mandi_sync_runs (
         sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
         source_total,updated_at,completed_at,last_error
       ) VALUES (?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
     `).bind(snapshotDate, now.toISOString()).run();
+    if (sourceAwareStorageAvailable) {
+      await db.prepare(`
+        INSERT OR IGNORE INTO mandi_source_sync_runs (
+          source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+          source_total,updated_at,completed_at,last_error
+        ) VALUES (?, ?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
+      `).bind(SOURCE_ID, snapshotDate, now.toISOString()).run();
+    }
 
     let run = await db.prepare(
       "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
@@ -537,6 +875,11 @@ export async function runMandiHistorySyncBatch(
       await db.prepare(
         "UPDATE mandi_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE sync_date=?",
       ).bind(new Date().toISOString(), snapshotDate).run();
+      if (sourceAwareStorageAvailable) {
+        await db.prepare(
+          "UPDATE mandi_source_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE source_id=? AND sync_date=?",
+        ).bind(new Date().toISOString(), SOURCE_ID, snapshotDate).run();
+      }
       run = { ...run, status: "running" };
     }
 
@@ -544,6 +887,11 @@ export async function runMandiHistorySyncBatch(
     await db.prepare(
       "DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?",
     ).bind(now.toISOString(), cutoff).run();
+    if (sourceAwareStorageAvailable) {
+      await db.prepare(
+        "DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?",
+      ).bind(now.toISOString(), cutoff).run();
+    }
 
     let pagesThisBatch = 0;
     let savedThisBatch = 0;
@@ -556,6 +904,19 @@ export async function runMandiHistorySyncBatch(
         const statements = records.map((record) => toHistoryStatement(db, record, snapshotDate, fetchedAt, expiresAt));
         const writeResults = await db.batch(statements);
         savedThisBatch += writeResults.reduce((sum, result) => sum + Number(result.meta?.changes ?? 0), 0);
+        if (sourceAwareStorageAvailable) {
+          const sourceStatements = records.map((record) =>
+            toSourceObservationStatement(
+              db,
+              record,
+              snapshotDate,
+              fetchedAt,
+              page.meta.upstreamUpdatedAt ?? null,
+              expiresAt,
+            ),
+          );
+          await db.batch(sourceStatements);
+        }
       }
 
       const offset = run.next_offset;
@@ -580,6 +941,25 @@ export async function runMandiHistorySyncBatch(
         completedAt,
         snapshotDate,
       ).run();
+      if (sourceAwareStorageAvailable) {
+        await db.prepare(`
+          UPDATE mandi_source_sync_runs
+          SET next_offset=?,pages_fetched=pages_fetched+1,records_seen=records_seen+?,
+              records_saved=records_saved+?,source_total=?,status=?,updated_at=?,
+              completed_at=?,last_error=NULL
+          WHERE source_id=? AND sync_date=?
+        `).bind(
+          nextOffset,
+          page.data.length,
+          records.length,
+          page.meta.total,
+          status,
+          new Date().toISOString(),
+          completedAt,
+          SOURCE_ID,
+          snapshotDate,
+        ).run();
+      }
 
       pagesThisBatch += 1;
       run = (await db.prepare(
@@ -605,15 +985,20 @@ export async function runMandiHistorySyncBatch(
           : "Batch saved. The next scheduled invocation will resume from the saved offset.",
     };
   } catch (error) {
+    const failedAt = new Date().toISOString();
+    const failureMessage = error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error";
     await db.prepare(`
       UPDATE mandi_sync_runs
       SET status='failed',updated_at=?,last_error=?
       WHERE sync_date=?
-    `).bind(
-      new Date().toISOString(),
-      error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error",
-      snapshotDate,
-    ).run();
+    `).bind(failedAt, failureMessage, snapshotDate).run();
+    if (sourceAwareStorageAvailable) {
+      await db.prepare(`
+        UPDATE mandi_source_sync_runs
+        SET status='failed',updated_at=?,last_error=?
+        WHERE source_id=? AND sync_date=?
+      `).bind(failedAt, failureMessage, SOURCE_ID, snapshotDate).run();
+    }
     throw error;
   } finally {
     await db.prepare(
