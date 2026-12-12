@@ -1,8 +1,20 @@
+import { handleMandiHistoryRequest, runMandiHistorySyncBatch, type HistoryDatabase } from "./mandi-history.js";
+
 interface Env {
   ASSETS: {
     fetch(request: Request): Promise<Response>;
   };
   RATE_GPT_API_ORIGIN?: string;
+  HISTORY_DB?: HistoryDatabase;
+}
+
+interface ScheduledControllerLike {
+  scheduledTime: number;
+  cron: string;
+}
+
+interface ExecutionContextLike {
+  waitUntil(promise: Promise<unknown>): void;
 }
 
 const DEFAULT_API_ORIGIN = "https://rate-gpt.vercel.app";
@@ -56,6 +68,9 @@ export default {
     }
 
     if (isApiRequest(url.pathname)) {
+      const historyResponse = await handleMandiHistoryRequest(request, env);
+      if (historyResponse) return addSecurityHeaders(historyResponse);
+
       const apiOrigin = (env.RATE_GPT_API_ORIGIN || DEFAULT_API_ORIGIN)
         .trim()
         .replace(/\/+$/, "");
@@ -69,7 +84,7 @@ export default {
         // Keep the browser's method, query string, headers, and request body.
         // The upstream Express API continues to run on the existing Vercel
         // deployment, so its private server-side environment variables stay there.
-        return await fetch(new Request(upstreamUrl.toString(), request));
+        return addSecurityHeaders(await fetch(new Request(upstreamUrl.toString(), request)));
       } catch {
         return Response.json(
           {
@@ -92,5 +107,30 @@ export default {
 
     const assetResponse = await env.ASSETS.fetch(request);
     return addSecurityHeaders(assetResponse);
+  },
+
+  scheduled(
+    controller: ScheduledControllerLike,
+    env: Env,
+    ctx: ExecutionContextLike,
+  ): void {
+    ctx.waitUntil(
+      runMandiHistorySyncBatch(env, new Date(controller.scheduledTime))
+        .then((result) => {
+          console.log(JSON.stringify({
+            event: "mandi_history_sync_completed",
+            cron: controller.cron,
+            ...result,
+          }));
+        })
+        .catch((error) => {
+          console.error(JSON.stringify({
+            event: "mandi_history_sync_failed",
+            cron: controller.cron,
+            error: error instanceof Error ? error.message : String(error),
+          }));
+          throw error;
+        }),
+    );
   },
 };
