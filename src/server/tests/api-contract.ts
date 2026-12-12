@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   check(Boolean(spec?.openapi === "3.1.0" && spec?.paths), "source OpenAPI document is valid OpenAPI 3.1 JSON");
   check(sourceText === publicText, "public OpenAPI copy exactly matches the source specification");
 
-  const expected = ["/", "/health", "/meta/filters", "/prices", "/prices/compare", "/commodities/search", "/prices/trend", "/sync-status", "/contact"];
+  const expected = ["/", "/health", "/meta/filters", "/meta/sources", "/prices", "/prices/compare", "/commodities/search", "/prices/trend", "/sync-status", "/contact"];
   for (const path of expected) {
     check(Boolean(spec?.paths?.[path]), `OpenAPI documents ${path}`);
   }
@@ -58,11 +58,13 @@ async function main(): Promise<void> {
     "contact contract documents validation and delivery failure responses",
   );
 
+  check(routeSource.includes('router.get("/meta/sources"'), "source registry endpoint exists in the server router");
   check(/router\.post\("\/contact"/.test(routeSource), "documented contact endpoint exists in the server router");
   check(
     routeSource.includes("commitSha: process.env.VERCEL_GIT_COMMIT_SHA"),
     "API discovery reports the Vercel deployment commit SHA for exact release verification",
   );
+  check(/GET \/meta\/sources/.test(apiDocs), "human-readable API guide documents the mandi source registry");
   check(/POST \/contact/.test(apiDocs), "human-readable API guide documents contact submission");
   check(
     !/Read-only API for/.test(spec?.info?.description ?? ""),

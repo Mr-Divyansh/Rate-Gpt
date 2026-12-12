@@ -388,6 +388,33 @@ async function main() {
       "API root provides machine-readable discovery for all public endpoints, including contact and MongoDB historical trends",
     );
 
+    const sourceRegistryResponse = await fetch(`${base}/api/v1/meta/sources`);
+    const sourceRegistry = await sourceRegistryResponse.json();
+    const livePriceSources = sourceRegistry.data?.filter((source: any) => source.enabledForPrices) ?? [];
+    assert(
+      sourceRegistryResponse.status === 200 && sourceRegistry.success &&
+        livePriceSources.length === 1 &&
+        livePriceSources[0]?.sourceId === "ogd-agmarknet-current-daily",
+      "source registry exposes only the verified current OGD feed as an active price source",
+    );
+    assert(
+      sourceRegistry.meta?.directorySources === 1 &&
+        sourceRegistry.data?.some((source: any) =>
+          source.sourceId === "agmarknet2-administrative-directory" &&
+          source.enabledForFilters === true && source.enabledForPrices === false
+        ),
+      "AGMARKNET 2.0 is clearly identified as a selector directory, not a price feed",
+    );
+    assert(
+      sourceRegistry.meta?.independentFallbacks === 0 &&
+        sourceRegistry.data?.some((source: any) =>
+          source.sourceId === "enam-trading-details" &&
+          source.integrationStatus === "discovery-only" && source.enabledForPrices === false
+        ),
+      "unverified e-NAM trade data is never silently used as a mandi-price fallback",
+    );
+    assert(!JSON.stringify(sourceRegistry).includes(apiKey), "source registry never exposes upstream credentials");
+
     const filters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`)
       .then((r) => r.json());
     assert(filters.success && filters.data.districts.includes("Pune"), "live filters return selected-state districts");

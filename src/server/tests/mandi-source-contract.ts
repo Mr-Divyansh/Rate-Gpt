@@ -5,6 +5,7 @@ import {
   haveConfirmedSharedLineage,
   isValidIsoDate,
   isValidNonNegativePrice,
+  listMandiSourceSummaries,
   type DailyMarketPriceObservation,
   type MandiSourceDefinition,
 } from "../services/mandiSourceContract.js";
@@ -45,8 +46,25 @@ const baseObservation: DailyMarketPriceObservation = {
 function main(): void {
   check(
     MANDI_SOURCES.ogdCurrentDaily.integrationStatus === "integrated" &&
-      MANDI_SOURCES.ogdCurrentDaily.role === "price-observation",
-    "OGD current mandi resource is registered as the existing price adapter",
+      MANDI_SOURCES.ogdCurrentDaily.role === "price-observation" &&
+      MANDI_SOURCES.ogdCurrentDaily.runtimeVerification === "verified",
+    "OGD current mandi resource is registered as the verified live price adapter",
+  );
+  const registry = listMandiSourceSummaries();
+  const livePriceSources = registry.filter((source) => source.enabledForPrices);
+  const filterDirectories = registry.filter((source) => source.enabledForFilters);
+  check(
+    livePriceSources.length === 1 && livePriceSources[0]?.sourceId === MANDI_SOURCES.ogdCurrentDaily.id,
+    "only the verified OGD daily report is enabled for current price results",
+  );
+  check(
+    filterDirectories.length === 1 && filterDirectories[0]?.sourceId === MANDI_SOURCES.agmarknet2Directory.id,
+    "AGMARKNET 2.0 is enabled for selectors but not price observations",
+  );
+  check(
+    registry.find((source) => source.sourceId === MANDI_SOURCES.enamTradingDetails.id)?.enabledForPrices === false &&
+      registry.every((source) => !source.independentFallbackEligible),
+    "unverified and non-independent candidates cannot be selected as automatic price fallbacks",
   );
   check(
     MANDI_SOURCES.agmarknet2Directory.role === "administrative-directory" &&
