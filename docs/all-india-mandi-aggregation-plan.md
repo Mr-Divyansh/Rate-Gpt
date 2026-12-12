@@ -148,3 +148,8 @@ These are point-in-time checks, not a promise of permanent availability. The cur
 5. Never fabricate prices, units, source timestamps, mandi coverage, or “live” labels.
 6. Keep existing endpoints backward-compatible unless a separately reviewed API version is introduced.
 7. A task is complete only after code/docs and relevant tests have been checked; creating a file is not proof that runtime behaviour changed.
+
+
+## D1 write-budget incident — 13 December 2026
+
+Production Cloudflare Worker telemetry confirmed repeated failures every ten minutes with the D1 Free daily row-write quota error. This is an account-wide Cloudflare limit and can affect other D1 databases in the same account; the evidence confirms the collector was blocked, but not that Rate-GPT was the only account consumer. The implementation remediation is to remove the collector's duplicate legacy/source-aware writes, skip no-op duplicate upserts, perform retention only once per snapshot, avoid lock writes after a completed snapshot, and reduce unused secondary indexes. Migration 0003 and Worker deployment still must be applied and production sync success verified before this incident can be marked resolved.
