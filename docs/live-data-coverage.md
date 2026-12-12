@@ -59,7 +59,7 @@ A market in the directory means that the market is registered in the directory. 
 |---|---|---|
 | OGD current daily mandi price resource | Current primary price resource already used by Rate-GPT | Integrated |
 | AGMARKNET 2.0 filters endpoint | Administrative directory; not a price feed | Integrated for filters only |
-| OGD “Variety-wise Daily Market Prices Data of Commodity” | OGD describes it as sourced from the current daily mandi-price webservice | Related dataset; do not count as an independent feed without record-level lineage testing |
+| OGD “Variety-wise Daily Market Prices Data of Commodity” | A gated server-side diagnostic adapter exists for resource `35985678-0d79-46b4-9ed6-6f13308a1d24`; it preserves variety/grade and source identity | Not wired to public price or aggregation routes. Opt-in only with `OGD_VARIETY_WISE_ENABLED=true`; compare identical state/district/market/commodity/date records before any production use. It shares a possible AGMARKNET lineage and is not independent confirmation. |
 | AGMARKNET 2.0 daily/date-wise price reports | Existing live CI verification observed `TOKEN_OR_CAPTCHA_REQUIRED` | Not automated; CAPTCHA is not bypassed |
 | e-NAM public trading/live-price pages | Public pages expose trading-detail and live-price views; an unattended documented API, allowed reuse and underlying data lineage have not yet been verified for this project | Discovery candidate only |
 | State agriculture marketing boards / APMC portals | May publish additional local market observations, but access and data formats vary by state | Requires source-by-source verification |
@@ -131,3 +131,8 @@ When a source explicitly provides a unit, preserve that unit and compare only co
 Rate-GPT needs additional independent, permitted, unattended price-observation sources to fill genuine OGD gaps. Each candidate must pass the source verification requirements above before it is counted or added. Until then, the application must report the actual OGD coverage rather than claim complete statewide or all-mandi price coverage.
 
 The ordered implementation work is tracked in [the All-India aggregation execution plan](all-india-mandi-aggregation-plan.md).
+
+
+### OGD variety-wise diagnostic adapter
+
+The repository contains an opt-in adapter for the DMI variety-wise resource. It uses that dataset's case-sensitive `State`, `District`, `Market` and `Commodity` filter fields, preserves `Variety` and `Grade`, normalizes arrival dates, rejects near-match commodities locally, and leaves the unit as “Not provided by source” when absent. It is deliberately not called by public price or aggregation routes. The adapter is disabled unless `OGD_VARIETY_WISE_ENABLED=true`; this flag is for controlled diagnostics only, not a production rollout switch. Its source registry remains `discovery-only`, runtime-unverified and possible-shared-lineage. Do not count its rows as independent confirmations or mix them into published results until identical-query record overlap, permissions, endpoint availability, freshness and unit semantics have been verified.
