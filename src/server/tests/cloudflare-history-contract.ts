@@ -32,7 +32,7 @@ async function main(): Promise<void> {
   assert(worker.includes("handleMandiHistoryRequest(request, env)") && worker.includes("scheduled("), "the Worker serves D1 history routes and runs the scheduled collector");
   assert(history.includes("ON CONFLICT(snapshot_date, record_key) DO UPDATE"), "daily collection is idempotent for each snapshot and source record");
   assert(history.includes("UPDATE mandi_sync_runs") && history.includes("next_offset"), "the sync cursor is persisted so interrupted batches can resume");
-  assert(history.includes("upstreamHasNext") && history.includes("status: \"partial\""), "truncated upstream pagination is not marked as fully complete");
+  assert(history.includes("upstreamHasNext") && history.includes("reachedLimit ? \"partial\""), "truncated upstream pagination is not marked as fully complete");
   assert(history.includes("DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?"), "expired snapshots are cleaned up");
   assert(migration.includes("CREATE TABLE IF NOT EXISTS mandi_price_history") && migration.includes("CREATE INDEX IF NOT EXISTS idx_mandi_history_snapshot_market"), "the D1 migration safely covers the existing schema and query indexes");
   assert(smoke.includes('process.env.RATE_GPT_BASE_URL || "https://rategpt.cv"') && smoke.includes('"cloudflare-d1-15-day"'), "production smoke tests target Cloudflare and require D1 history");
