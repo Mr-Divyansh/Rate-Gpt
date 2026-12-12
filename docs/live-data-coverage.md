@@ -44,6 +44,16 @@ Related official references:
 - e-NAM public live-price page: https://www.enam.gov.in/web/dashboard/live_price
 - e-NAM trading-details page: https://www.enam.gov.in/web/trading-details
 
+### Additional candidate sources checked
+
+- **CEDA Agri-Market API:** its published API documentation says it currently serves AGMARKNET data. It is a possible alternative interface, not an independent observation lineage.
+- **DES Agricultural Prices:** its official methodology describes weekly market-visit wholesale quotations. This can be a separate weekly reference basis, but the current unattended feed, reuse terms and record-level overlap are not verified.
+- **Consumer Affairs PMD:** daily wholesale/retail reference prices for 22 essential commodities across 555 centres; its interactive portal requires login/CAPTCHA and the public averages are not mandi-level records.
+- **NHB:** daily horticulture price-arrival bulletins for selected centres; no documented unattended API was verified, and written permission is required before commercial reuse.
+- **HPSAMB:** its official Daily Rate link directs users to AGMARKNET, so it is not independent.
+
+None of these candidates is currently enabled as a fallback. A second provider must pass machine access, permission, market/commodity coverage, freshness, unit and lineage checks before it can be included in an aggregate response.
+
 ## Historical-date availability
 
 The OGD resource includes an `arrival_date` value on returned observations, but the field is not exposed as a reliable query filter by the public resource API. A date parameter can therefore be ignored upstream; filtering only the first returned page would incorrectly make older observations appear missing.

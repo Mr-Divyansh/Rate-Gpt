@@ -80,8 +80,13 @@ const PAGE_SIZE = 100;
 const MAX_PAGES_PER_BATCH = 8;
 const MAX_SOURCE_OFFSET = 1_000_000;
 const LOCK_ID = "national-mandi-sync";
-const LOCK_DURATION_MS = 6 * 60 * 1000;
+// Cron runs every 10 minutes. The lease stays below that interval while
+// leaving headroom for one bounded retry per slow upstream page.
+const LOCK_DURATION_MS = 8 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
+const PRICE_PAGE_FETCH_ATTEMPTS = 2;
+const PRICE_PAGE_RETRY_BASE_DELAY_MS = 250;
+const PRICE_PAGE_RETRY_MAX_DELAY_MS = 1_500;
 
 const HISTORY_SELECT = `
   SELECT
@@ -246,24 +251,89 @@ function toHistoryStatement(
   );
 }
 
-async function fetchPricePage(
-  env: Env,
+function isRetryablePricePageStatus(status: number): boolean {
+  return [408, 425, 429, 500, 502, 503, 504].includes(status);
+}
+
+function retryDelayForResponse(response: Response, attempt: number): number {
+  const retryAfter = response.headers.get("Retry-After")?.trim();
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return Math.min(seconds * 1_000, PRICE_PAGE_RETRY_MAX_DELAY_MS);
+    }
+    const retryAt = Date.parse(retryAfter);
+    if (!Number.isNaN(retryAt)) {
+      return Math.min(Math.max(0, retryAt - Date.now()), PRICE_PAGE_RETRY_MAX_DELAY_MS);
+    }
+  }
+  return Math.min(PRICE_PAGE_RETRY_BASE_DELAY_MS * attempt, PRICE_PAGE_RETRY_MAX_DELAY_MS);
+}
+
+function waitBeforeRetry(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+/**
+ * Fetch one bounded source page. Retry transient transport/upstream failures;
+ * malformed successful responses and permanent 4xx errors fail fast.
+ * The injectable fetcher makes retry behaviour testable without live services.
+ */
+export async function fetchPricePage(
+  env: Pick<Env, "RATE_GPT_API_ORIGIN">,
   offset: number,
+  fetcher: typeof fetch = fetch,
 ): Promise<PricePage> {
   const origin = (env.RATE_GPT_API_ORIGIN || DEFAULT_API_ORIGIN)
     .trim()
-    .replace(/\/+$/, "");
+    .replace(/\\/+$/, "");
   const url = new URL("/api/v1/prices", origin);
   url.searchParams.set("limit", String(PAGE_SIZE));
   url.searchParams.set("offset", String(offset));
   url.searchParams.set("sort", "date_desc");
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  let response: Response | null = null;
+  for (let attempt = 1; attempt <= PRICE_PAGE_FETCH_ATTEMPTS; attempt += 1) {
+    try {
+      // A fresh timeout signal is required for each attempt.
+      response = await fetcher(url, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      if (attempt >= PRICE_PAGE_FETCH_ATTEMPTS) throw error;
+      console.warn(JSON.stringify({
+        event: "mandi_history_upstream_retry",
+        attempt,
+        nextAttempt: attempt + 1,
+        reason: "network_or_timeout",
+      }));
+      await waitBeforeRetry(PRICE_PAGE_RETRY_BASE_DELAY_MS * attempt);
+      continue;
+    }
+
+    if (
+      !response.ok &&
+      isRetryablePricePageStatus(response.status) &&
+      attempt < PRICE_PAGE_FETCH_ATTEMPTS
+    ) {
+      const delayMs = retryDelayForResponse(response, attempt);
+      console.warn(JSON.stringify({
+        event: "mandi_history_upstream_retry",
+        attempt,
+        nextAttempt: attempt + 1,
+        status: response.status,
+        delayMs,
+      }));
+      await waitBeforeRetry(delayMs);
+      continue;
+    }
+    break;
+  }
+
+  if (!response) throw new Error("The live government price feed did not return a response.");
   const payload = await response.json().catch(() => null) as PricePage | null;
   if (!response.ok || payload?.success !== true || !Array.isArray(payload.data) || !payload.meta) {
     throw new Error(`Live government prices request failed (HTTP ${response.status}).`);

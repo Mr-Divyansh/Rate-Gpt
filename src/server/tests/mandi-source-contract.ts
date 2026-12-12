@@ -77,6 +77,28 @@ function main(): void {
     "e-NAM trade prices remain a separate discovery-only price basis",
   );
   check(
+    MANDI_SOURCES.cedaAgmarknetMirror.lineageId === MANDI_SOURCES.ogdCurrentDaily.lineageId &&
+      !areVerifiedIndependentSources(MANDI_SOURCES.ogdCurrentDaily, MANDI_SOURCES.cedaAgmarknetMirror),
+    "CEDA's AGMARKNET API mirror is not counted as an independent provider",
+  );
+  check(
+    MANDI_SOURCES.desWeeklyWholesale.integrationStatus === "discovery-only" &&
+      MANDI_SOURCES.desWeeklyWholesale.priceBasis === "weekly-wholesale-market-report" &&
+      MANDI_SOURCES.desWeeklyWholesale.runtimeVerification !== "verified",
+    "DES weekly wholesale quotations remain disabled until machine access and lineage are verified",
+  );
+  check(
+    MANDI_SOURCES.consumerAffairsPriceMonitoring.integrationStatus === "discovery-only" &&
+      MANDI_SOURCES.consumerAffairsPriceMonitoring.priceBasis === "essential-commodity-price-reference",
+    "Consumer Affairs essential-commodity averages are not treated as mandi-level prices",
+  );
+  check(
+    MANDI_SOURCES.nhbHorticultureDaily.integrationStatus === "discovery-only" &&
+      MANDI_SOURCES.nhbHorticultureDaily.priceBasis === "horticulture-daily-market-report" &&
+      registry.find((source) => source.sourceId === MANDI_SOURCES.nhbHorticultureDaily.id)?.enabledForPrices === false,
+    "NHB horticulture prices stay disabled pending machine-access and reuse permission",
+  );
+  check(
     MANDI_SOURCES.ogdVarietyWise.lineageStatus === "possible-shared" &&
       !areVerifiedIndependentSources(
         MANDI_SOURCES.ogdCurrentDaily,

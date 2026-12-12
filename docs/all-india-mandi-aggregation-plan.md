@@ -17,6 +17,15 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - Candidate source: e-NAM exposes public trading/live-price pages, but an unattended documented API and reuse terms have not yet been verified. Treat it as a discovery candidate, not an integrated source.
 - The OGD “Variety-wise Daily Market Prices Data of Commodity” resource is related to the current mandi resource; establish data lineage before counting it as an independent feed.
 
+## Additional source verification findings (12 December 2026)
+
+- CEDA's published API documentation says it currently serves only AGMARKNET data. This is a potential alternate transport, not an independent price source.
+- DES Agricultural Prices describes a separate weekly wholesale quotation programme, including market visits and modal-price methodology. The current unattended feed, reuse terms, market coverage and record-level independence still need verification.
+- Consumer Affairs PMD reports 22 essential commodities across 555 centres, but its web system exposes login/CAPTCHA and its aggregate averages are not mandi-level observations.
+- NHB publishes daily horticulture price-arrival bulletins for selected centres. No documented unattended API was verified; written permission is required before commercial reuse.
+- HPSAMB's “Daily Rate” link resolves to AGMARKNET, so it is not a second source.
+- Result: **no second source currently passes all access, permission, coverage, freshness and lineage gates**. Do not enable fallback aggregation until one does.
+
 ## Ordered tasks
 
 ### Task 0 — Repository and production architecture audit
@@ -35,6 +44,9 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - [x] Create a first-pass source matrix recording known publishers, access evidence, fields/semantics, freshness/unit gaps, lineage uncertainty and integration decisions in `docs/mandi-source-discovery.md`.
 - [ ] Close the remaining source-verification gaps in that matrix: machine-access tests with production credentials, provider terms/reuse permission, and record-level coverage/lineage tests.
 - [ ] Re-test the official OGD resource and keep it as the primary adapter while it remains usable.
+- [x] Check whether HPSAMB is independent; its official Daily Rate link resolves to AGMARKNET.
+- [x] Check CEDA's API lineage; the published API docs say it currently serves AGMARKNET only.
+- [x] Discover DES weekly wholesale quotations, Consumer Affairs PMD and NHB daily horticulture bulletins; record why they are not production-eligible yet.
 - [ ] Verify whether the OGD variety-wise resource adds records or simply mirrors the same upstream webservice.
 - [ ] Investigate public e-NAM trade-price data as a distinct price basis; integrate only after documented unattended access and allowed reuse are confirmed.
 - [ ] Evaluate state agriculture marketing / APMC sources individually; do not assume one national API covers them.

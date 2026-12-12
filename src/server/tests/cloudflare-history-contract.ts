@@ -1,5 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { historyDateHelpersForTest } from "../../../cloudflare/mandi-history.js";
+import {
+  fetchPricePage,
+  historyDateHelpersForTest,
+} from "../../../cloudflare/mandi-history.js";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -7,6 +10,59 @@ function assert(condition: boolean, message: string): void {
 
 async function main(): Promise<void> {
   const helpers = historyDateHelpersForTest(new Date("2026-12-11T18:30:00.000Z"));
+  const emptyPricePage = {
+    success: true,
+    data: [],
+    meta: {
+      limit: 100,
+      offset: 0,
+      nextOffset: 0,
+      total: 0,
+      upstreamHasNext: false,
+      truncated: false,
+    },
+  };
+  let statusAttempts = 0;
+  const retriedStatusPage = await fetchPricePage(
+    { RATE_GPT_API_ORIGIN: "https://example.invalid" },
+    0,
+    async () => {
+      statusAttempts += 1;
+      return statusAttempts === 1
+        ? new Response("temporarily unavailable", { status: 503, headers: { "Retry-After": "0" } })
+        : Response.json(emptyPricePage);
+    },
+  );
+  assert(statusAttempts === 2 && retriedStatusPage.success, "transient 503 responses are retried once and a valid page is accepted");
+
+  let networkAttempts = 0;
+  await fetchPricePage(
+    { RATE_GPT_API_ORIGIN: "https://example.invalid" },
+    0,
+    async () => {
+      networkAttempts += 1;
+      if (networkAttempts === 1) throw new Error("temporary network failure");
+      return Response.json(emptyPricePage);
+    },
+  );
+  assert(networkAttempts === 2, "transient network failures are retried with a fresh request timeout");
+
+  let permanentAttempts = 0;
+  let permanentError = false;
+  try {
+    await fetchPricePage(
+      { RATE_GPT_API_ORIGIN: "https://example.invalid" },
+      0,
+      async () => {
+        permanentAttempts += 1;
+        return new Response("unauthorized", { status: 401 });
+      },
+    );
+  } catch {
+    permanentError = true;
+  }
+  assert(permanentError && permanentAttempts === 1, "permanent 4xx responses fail fast without retry");
+
   assert(helpers.today === "2026-12-12", "snapshot date rolls over at midnight India time");
   assert(helpers.fromDate === "2026-11-28", "15-day retention includes today and the previous 14 dates");
   assert(helpers.key.includes("smy baijnath") && helpers.key.endsWith("2026-12-12"), "fallback record identity includes market and arrival date");
