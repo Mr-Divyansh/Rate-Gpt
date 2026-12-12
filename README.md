@@ -4,10 +4,10 @@ Rate-GPT is a mandi-price discovery website for Indian farmers, traders, student
 
 ## Project leadership
 
-- **Founder & Lead Developer:** Mr. Divyansh — leads Rate-GPT's product vision, technical direction and platform development. [GitHub](https://github.com/Mr-Divyansh)
-- **Co-Founder:** Mr. Abhay — contributes to project development, implementation and continued improvement. [GitHub](https://github.com/AbhayWebWorld)
+- **Project Owner & Platform Lead:** Mr. Divyansh — leads Rate-GPT's product direction, technical strategy and platform development. [GitHub](https://github.com/Mr-Divyansh)
+- **Founder:** Abhay Gautam — founder of Rate-GPT, credited with starting the project and shaping its founding direction. [GitHub](https://github.com/AbhayWebWorld)
 
-Official team information: https://rate-gpt.vercel.app/about.html. These titles describe project roles; repository contribution statistics are a separate measure of recorded GitHub activity.
+Official team information: https://rategpt.cv/about.html. These labels describe the project's stated roles; repository contribution statistics are a separate measure of recorded GitHub activity and are not used to determine founder or owner status.
 
 Rate-GPT is not a price-prediction service. A successful fetch means the source was queried; it does not mean the observation is a real-time trading quote. Always check the arrival date, source and unit, and confirm a current offer with the relevant mandi.
 

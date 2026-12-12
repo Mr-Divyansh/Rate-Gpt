@@ -502,10 +502,12 @@ async function main() {
     aboutContributionsScript.includes('bar.animate(') &&
     !aboutContributionsScript.includes('bar.style.width'),
     "About contribution dashboard uses compact comparison tiles, mobile stacking and CSP-safe animated bars");
-  check(about.includes('role="img" aria-label="D Web Studio logo"') &&
-    about.includes('Images/AbhayWebDev.jpeg') &&
-    about.includes('loading="lazy" decoding="async"'),
-    "About team branding has a non-broken fallback and defers the below-the-fold teammate image");
+  check(about.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
+    about.includes('alt="Mr. Divyansh, project owner and platform lead of Rate-GPT."') &&
+    about.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
+    about.includes('alt="Abhay Gautam, founder of Rate-GPT."') &&
+    (about.match(/loading="lazy" decoding="async"/g) ?? []).length >= 2,
+    "About team displays the correct owner/founder portraits with descriptive alt text and deferred loading");
   check(/\.about-visual img\s*\{[^}]*height:\s*auto;[^}]*max-width:\s*100%;/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*480px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss),
