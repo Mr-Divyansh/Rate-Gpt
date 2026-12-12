@@ -325,6 +325,16 @@ function toSourceObservationStatement(
   );
 }
 
+async function hasSourceAwareStorage(db: HistoryDatabase): Promise<boolean> {
+  const result = await db.prepare(`
+    SELECT COUNT(*) AS total
+    FROM sqlite_master
+    WHERE type='table'
+      AND name IN ('mandi_source_observations', 'mandi_source_sync_runs')
+  `).first<{ total: number }>();
+  return Number(result?.total ?? 0) === 2;
+}
+
 function isRetryablePricePageStatus(status: number): boolean {
   return [408, 425, 429, 500, 502, 503, 504].includes(status);
 }
@@ -468,7 +478,7 @@ export async function handleMandiHistoryRequest(
     }
 
     try {
-      const [count, latest, sourceCount, sourceRuns] = await Promise.all([
+      const [count, latest] = await Promise.all([
         env.HISTORY_DB.prepare(
           "SELECT COUNT(*) AS total FROM mandi_price_history",
         ).first<{ total: number }>(),
@@ -477,16 +487,21 @@ export async function handleMandiHistoryRequest(
                  source_total,updated_at,completed_at,last_error
           FROM mandi_sync_runs ORDER BY sync_date DESC LIMIT 1
         `).first<SyncRun>(),
-        env.HISTORY_DB.prepare(
-          "SELECT COUNT(*) AS total FROM mandi_source_observations",
-        ).first<{ total: number }>(),
-        env.HISTORY_DB.prepare(`
-          SELECT source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
-                 source_total,updated_at,completed_at,last_error
-          FROM mandi_source_sync_runs
-          ORDER BY sync_date DESC, source_id ASC LIMIT 100
-        `).all<SourceSyncRun>(),
       ]);
+      const sourceAwareStorageAvailable = await hasSourceAwareStorage(env.HISTORY_DB);
+      const [sourceCount, sourceRuns] = sourceAwareStorageAvailable
+        ? await Promise.all([
+            env.HISTORY_DB.prepare(
+              "SELECT COUNT(*) AS total FROM mandi_source_observations",
+            ).first<{ total: number }>(),
+            env.HISTORY_DB.prepare(`
+              SELECT source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+                     source_total,updated_at,completed_at,last_error
+              FROM mandi_source_sync_runs
+              ORDER BY sync_date DESC, source_id ASC LIMIT 100
+            `).all<SourceSyncRun>(),
+          ])
+        : [null, { results: [] as SourceSyncRun[] }];
       return jsonResponse({
         success: true,
         data: {
@@ -495,10 +510,13 @@ export async function handleMandiHistoryRequest(
           priceStorage: "cloudflare-d1-15-day",
           storageConfigured: true,
           storageAvailable: true,
+          sourceAwareStorageAvailable,
           schedulerEnabled: true,
           retentionDays: HISTORY_RETENTION_DAYS,
           storedRecords: Number(count?.total ?? 0),
-          storedSourceObservations: Number(sourceCount?.total ?? 0),
+          storedSourceObservations: sourceAwareStorageAvailable
+            ? Number(sourceCount?.total ?? 0)
+            : null,
           sourceSyncRuns: (sourceRuns.results ?? []).map((run) => ({
             sourceId: run.source_id,
             date: run.sync_date,
@@ -666,6 +684,7 @@ export async function runMandiHistorySyncBatch(
   const lockStarted = now.toISOString();
   const lockUntil = new Date(now.getTime() + LOCK_DURATION_MS).toISOString();
   const epoch = "1970-01-01T00:00:00.000Z";
+  let sourceAwareStorageAvailable = false;
 
   await db.prepare(
     "INSERT OR IGNORE INTO mandi_sync_locks(lock_id,lock_until) VALUES(?,?)",
@@ -678,18 +697,21 @@ export async function runMandiHistorySyncBatch(
   }
 
   try {
+    sourceAwareStorageAvailable = await hasSourceAwareStorage(db);
     await db.prepare(`
       INSERT OR IGNORE INTO mandi_sync_runs (
         sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
         source_total,updated_at,completed_at,last_error
       ) VALUES (?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
     `).bind(snapshotDate, now.toISOString()).run();
-    await db.prepare(`
-      INSERT OR IGNORE INTO mandi_source_sync_runs (
-        source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
-        source_total,updated_at,completed_at,last_error
-      ) VALUES (?, ?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
-    `).bind(SOURCE_ID, snapshotDate, now.toISOString()).run();
+    if (sourceAwareStorageAvailable) {
+      await db.prepare(`
+        INSERT OR IGNORE INTO mandi_source_sync_runs (
+          source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+          source_total,updated_at,completed_at,last_error
+        ) VALUES (?, ?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
+      `).bind(SOURCE_ID, snapshotDate, now.toISOString()).run();
+    }
 
     let run = await db.prepare(
       "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
@@ -710,9 +732,11 @@ export async function runMandiHistorySyncBatch(
       await db.prepare(
         "UPDATE mandi_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE sync_date=?",
       ).bind(new Date().toISOString(), snapshotDate).run();
-      await db.prepare(
-        "UPDATE mandi_source_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE source_id=? AND sync_date=?",
-      ).bind(new Date().toISOString(), SOURCE_ID, snapshotDate).run();
+      if (sourceAwareStorageAvailable) {
+        await db.prepare(
+          "UPDATE mandi_source_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE source_id=? AND sync_date=?",
+        ).bind(new Date().toISOString(), SOURCE_ID, snapshotDate).run();
+      }
       run = { ...run, status: "running" };
     }
 
@@ -720,9 +744,11 @@ export async function runMandiHistorySyncBatch(
     await db.prepare(
       "DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?",
     ).bind(now.toISOString(), cutoff).run();
-    await db.prepare(
-      "DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?",
-    ).bind(now.toISOString(), cutoff).run();
+    if (sourceAwareStorageAvailable) {
+      await db.prepare(
+        "DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?",
+      ).bind(now.toISOString(), cutoff).run();
+    }
 
     let pagesThisBatch = 0;
     let savedThisBatch = 0;
@@ -735,17 +761,19 @@ export async function runMandiHistorySyncBatch(
         const statements = records.map((record) => toHistoryStatement(db, record, snapshotDate, fetchedAt, expiresAt));
         const writeResults = await db.batch(statements);
         savedThisBatch += writeResults.reduce((sum, result) => sum + Number(result.meta?.changes ?? 0), 0);
-        const sourceStatements = records.map((record) =>
-          toSourceObservationStatement(
-            db,
-            record,
-            snapshotDate,
-            fetchedAt,
-            page.meta.upstreamUpdatedAt ?? null,
-            expiresAt,
-          ),
-        );
-        await db.batch(sourceStatements);
+        if (sourceAwareStorageAvailable) {
+          const sourceStatements = records.map((record) =>
+            toSourceObservationStatement(
+              db,
+              record,
+              snapshotDate,
+              fetchedAt,
+              page.meta.upstreamUpdatedAt ?? null,
+              expiresAt,
+            ),
+          );
+          await db.batch(sourceStatements);
+        }
       }
 
       const offset = run.next_offset;
@@ -770,23 +798,25 @@ export async function runMandiHistorySyncBatch(
         completedAt,
         snapshotDate,
       ).run();
-      await db.prepare(`
-        UPDATE mandi_source_sync_runs
-        SET next_offset=?,pages_fetched=pages_fetched+1,records_seen=records_seen+?,
-            records_saved=records_saved+?,source_total=?,status=?,updated_at=?,
-            completed_at=?,last_error=NULL
-        WHERE source_id=? AND sync_date=?
-      `).bind(
-        nextOffset,
-        page.data.length,
-        records.length,
-        page.meta.total,
-        status,
-        new Date().toISOString(),
-        completedAt,
-        SOURCE_ID,
-        snapshotDate,
-      ).run();
+      if (sourceAwareStorageAvailable) {
+        await db.prepare(`
+          UPDATE mandi_source_sync_runs
+          SET next_offset=?,pages_fetched=pages_fetched+1,records_seen=records_seen+?,
+              records_saved=records_saved+?,source_total=?,status=?,updated_at=?,
+              completed_at=?,last_error=NULL
+          WHERE source_id=? AND sync_date=?
+        `).bind(
+          nextOffset,
+          page.data.length,
+          records.length,
+          page.meta.total,
+          status,
+          new Date().toISOString(),
+          completedAt,
+          SOURCE_ID,
+          snapshotDate,
+        ).run();
+      }
 
       pagesThisBatch += 1;
       run = (await db.prepare(
@@ -819,11 +849,13 @@ export async function runMandiHistorySyncBatch(
       SET status='failed',updated_at=?,last_error=?
       WHERE sync_date=?
     `).bind(failedAt, failureMessage, snapshotDate).run();
-    await db.prepare(`
-      UPDATE mandi_source_sync_runs
-      SET status='failed',updated_at=?,last_error=?
-      WHERE source_id=? AND sync_date=?
-    `).bind(failedAt, failureMessage, SOURCE_ID, snapshotDate).run();
+    if (sourceAwareStorageAvailable) {
+      await db.prepare(`
+        UPDATE mandi_source_sync_runs
+        SET status='failed',updated_at=?,last_error=?
+        WHERE source_id=? AND sync_date=?
+      `).bind(failedAt, failureMessage, SOURCE_ID, snapshotDate).run();
+    }
     throw error;
   } finally {
     await db.prepare(

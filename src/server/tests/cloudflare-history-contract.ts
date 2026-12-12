@@ -118,6 +118,7 @@ async function main(): Promise<void> {
   assert(sourceMigration.includes("FROM mandi_price_history") && sourceMigration.includes("FROM mandi_sync_runs"), "migration 0002 backfills retained OGD history and sync status instead of discarding existing snapshots");
   assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
   assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
+  assert(history.includes("hasSourceAwareStorage") && history.includes("if (sourceAwareStorageAvailable)"), "the Worker keeps legacy D1 history sync operational until migration 0002 is applied");
   assert(smoke.includes('process.env.RATE_GPT_BASE_URL || "https://rategpt.cv"') && smoke.includes('"cloudflare-d1-15-day"'), "production smoke tests target Cloudflare and require D1 history");
   assert(workflow.includes("BASE_URL: https://rategpt.cv") && workflow.includes("RATE_GPT_BASE_URL: https://rategpt.cv"), "the release workflow tests the public Cloudflare domain");
   assert(!ui.includes("MongoDB") && ui.includes("unitUnavailable: \"Unit not provided by source\""), "history UI has storage-provider-neutral errors and a defined unknown-unit label");
