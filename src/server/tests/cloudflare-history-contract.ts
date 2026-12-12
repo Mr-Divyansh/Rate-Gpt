@@ -67,19 +67,19 @@ async function main(): Promise<void> {
   assert(helpers.today === "2026-12-12", "snapshot date rolls over at midnight India time");
   assert(helpers.fromDate === "2026-11-28", "15-day retention includes today and the previous 14 dates");
   assert(helpers.key.includes("smy baijnath") && helpers.key.endsWith("2026-12-12"), "fallback record identity includes market and arrival date");
-  const coverage = regionCoverageHelpersForTest([
+  const regionCoverage = regionCoverageHelpersForTest([
     { state: "Andaman and Nicobar", observations: 10, districts: 1, markets: 1, unknownUnits: 10 },
     { state: "Andaman and Nicobar Islands", observations: 5, districts: 1, markets: 1, unknownUnits: 5 },
     { state: "Chattisgarh", observations: 4, districts: 2, markets: 3, unknownUnits: 4 },
     { state: "Keralam", observations: 7, districts: 2, markets: 2, unknownUnits: 7 },
     { state: "Himachal Pradesh", observations: 14, districts: 2, markets: 2, unknownUnits: 14 },
   ]);
-  assert(coverage.regionsWithObservationsCount === 4 && coverage.regionsWithObservations.find((row) => row.state === "Andaman and Nicobar Islands")?.observations === 15, "coverage helper canonicalizes state aliases and combines duplicate region labels");
-  assert(coverage.regionsWithoutObservationsCount === 32 && coverage.regionsWithoutObservations.includes("Meghalaya") && coverage.regionalPublicationCoveragePercent === 11.11, "coverage helper lists absent publication regions without claiming their mandis are closed");
+  assert(regionCoverage.regionsWithObservationsCount === 4 && regionCoverage.regionsWithObservations.find((row) => row.state === "Andaman and Nicobar Islands")?.observations === 15, "coverage helper canonicalizes state aliases and combines duplicate region labels");
+  assert(regionCoverage.regionsWithoutObservationsCount === 32 && regionCoverage.regionsWithoutObservations.includes("Meghalaya") && regionCoverage.regionalPublicationCoveragePercent === 11.11, "coverage helper lists absent publication regions without claiming their mandis are closed");
 
   const [
     worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript,
-    apiDocs, readme, architecture, deployment, environment, coverage, sourceMatrix,
+    apiDocs, readme, architecture, deployment, environment, coverageDoc, sourceMatrix,
     executionPlan, envExample,
   ] = await Promise.all([
     readFile("cloudflare/worker.ts", "utf8"),
@@ -140,8 +140,8 @@ async function main(): Promise<void> {
   assert(architecture.includes("Cloudflare Worker Cron") && architecture.includes("8 pages") && architecture.includes("legacy MongoDB"), "architecture documentation describes the public D1 scheduler, bounded sync and legacy origin path");
   assert(deployment.includes("No MongoDB URI or GitHub Actions cron secret is required for the public") && deployment.includes("rategpt.cv"), "deployment documentation does not make legacy MongoDB a public D1 prerequisite");
   assert(environment.includes("Legacy origin/local only") && environment.includes("Cloudflare Worker Cron"), "environment documentation separates legacy secrets from the public D1 scheduler");
-  assert(coverage.includes("AGMARKNET 2.0") && coverage.includes("directory") && coverage.includes("not a second price-observation feed"), "coverage documentation distinguishes the directory from an actual price feed");
-  assert(coverage.includes("All-India") && coverage.includes("source publication"), "coverage documentation does not claim every registered market publishes prices");
+  assert(coverageDoc.includes("AGMARKNET 2.0") && coverageDoc.includes("directory") && coverageDoc.includes("not a second price-observation feed"), "coverage documentation distinguishes the directory from an actual price feed");
+  assert(coverageDoc.includes("All-India") && coverageDoc.includes("source publication"), "coverage documentation does not claim every registered market publishes prices");
   assert(sourceMatrix.includes("Discovery candidate only") && sourceMatrix.includes("reuse permission") && sourceMatrix.includes("lineage"), "source discovery documents access, reuse and lineage gates");
   assert(executionPlan.includes("Task 0") && executionPlan.includes("Task 10") && executionPlan.includes("Task 3"), "the all-India implementation plan contains ordered engineering tasks");
   assert(envExample.includes("Legacy Vercel-origin / local Express") && envExample.includes("public D1 history path"), "the example environment file labels MongoDB as legacy-only");
