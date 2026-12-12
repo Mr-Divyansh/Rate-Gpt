@@ -61,10 +61,10 @@ export default {
     const url = new URL(request.url);
 
     if (isLegacyRoute(url.pathname)) {
-      return Response.redirect(
+      return addSecurityHeaders(Response.redirect(
         new URL(`/mandi-prices.html${url.search}`, url.origin),
         301,
-      );
+      ));
     }
 
     if (isApiRequest(url.pathname)) {
@@ -86,7 +86,7 @@ export default {
         // deployment, so its private server-side environment variables stay there.
         return addSecurityHeaders(await fetch(new Request(upstreamUrl.toString(), request)));
       } catch {
-        return Response.json(
+        return addSecurityHeaders(Response.json(
           {
             success: false,
             error: {
@@ -98,10 +98,9 @@ export default {
             status: 502,
             headers: {
               "Cache-Control": "no-store",
-              "X-Content-Type-Options": "nosniff",
             },
           },
-        );
+        ));
       }
     }
 
