@@ -86,4 +86,5 @@ The CI workflow runs deterministic tests, the public AGMARKNET directory check, 
 - [Deployment](docs/deployment.md)
 - [Cloudflare deployment](docs/cloudflare-deployment.md)
 - [Live-data coverage and limitations](docs/live-data-coverage.md)
+- [Mandi source discovery matrix](docs/mandi-source-discovery.md)
 - [All-India aggregation execution plan](docs/all-india-mandi-aggregation-plan.md)
