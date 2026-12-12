@@ -410,7 +410,7 @@ export async function fetchLivePrices(
   const limit = options.limit ?? 50;
   const offset = options.offset ?? 0;
   const url = buildUrl(options, getApiKey());
-  const payload = await requestGovernmentPage(url, fetcher);
+  const payload = await requestGovernmentPageCoalesced(url, fetcher);
   // data.gov.in normally returns { records: [...] }. Some upstream error
   // responses still use HTTP 200 and contain an error/message object instead.
   const rawRecords = Array.isArray(payload.records)
@@ -578,6 +578,37 @@ function sortLivePage(records: MandiRecord[], sort?: string): void {
     default:
       break;
   }
+}
+
+// Collapse concurrent identical upstream price requests within this process.
+// This is request coalescing, not a price-result cache. The WeakMap isolates
+// injected fetchers in tests; entries are removed on both success and failure.
+const governmentPageInFlight = new WeakMap<
+  typeof fetch,
+  Map<string, Promise<Record<string, unknown>>>
+>();
+
+function requestGovernmentPageCoalesced(
+  url: URL,
+  fetcher: typeof fetch,
+): Promise<Record<string, unknown>> {
+  let requests = governmentPageInFlight.get(fetcher);
+  if (!requests) {
+    requests = new Map<string, Promise<Record<string, unknown>>>();
+    governmentPageInFlight.set(fetcher, requests);
+  }
+
+  const key = url.toString();
+  const existing = requests.get(key);
+  if (existing) return existing;
+
+  let pending: Promise<Record<string, unknown>>;
+  pending = requestGovernmentPage(url, fetcher).finally(() => {
+    if (requests?.get(key) === pending) requests.delete(key);
+    if (requests?.size === 0) governmentPageInFlight.delete(fetcher);
+  });
+  requests.set(key, pending);
+  return pending;
 }
 
 async function requestGovernmentPage(
