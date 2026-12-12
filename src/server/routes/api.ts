@@ -316,7 +316,7 @@ router.get("/prices/aggregate", async (req: Request, res: Response) => {
       source.independentFallbackEligible,
     ).length;
     const availableIndependentFallbacks = registry.filter((source) =>
-      source.independentFallbackEligible && availableSourceIds.has(source.id),
+      source.independentFallbackEligible && availableSourceIds.has(source.sourceId),
     ).length;
     const verifiedAvailableSources = availableProviders.length;
     const sourceMeta = availableProviders[0]?.metadata ?? {};
