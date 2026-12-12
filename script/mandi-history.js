@@ -11,7 +11,7 @@ const presentButton = document.getElementById("viewPresent");
 const messages = {
   en: {
     loading: "Loading saved prices for this date…",
-    empty: "No saved snapshot exists for this date yet. Daily history appears as collection runs successfully.",
+    empty: "No saved price records match this selection and date. The government source may not have published a matching report, or that date may not have been collected yet.",
     failed: "Historical prices are temporarily unavailable because history storage could not be reached. Please retry shortly.",
     timeout: "The history request timed out. The server is not responding; please retry.",
     retry: "Retry",
@@ -22,7 +22,7 @@ const messages = {
   },
   hi: {
     loading: "इस तारीख के सेव किए गए भाव लोड हो रहे हैं…",
-    empty: "इस तारीख का सेव किया हुआ स्नैपशॉट अभी उपलब्ध नहीं है। सफल दैनिक संग्रह के बाद इतिहास दिखेगा।",
+    empty: "इस तारीख और चुने हुए फ़िल्टर के लिए कोई सेव किया हुआ भाव रिकॉर्ड नहीं मिला। सरकारी स्रोत ने मेल खाती रिपोर्ट प्रकाशित न की हो या उस तारीख का संग्रह उपलब्ध न हो सकता है।",
     failed: "पुराने भाव अभी उपलब्ध नहीं हैं क्योंकि हिस्ट्री स्टोरेज से कनेक्शन नहीं हो पा रहा है। थोड़ी देर बाद फिर कोशिश करें।",
     timeout: "हिस्ट्री रिक्वेस्ट का समय समाप्त हो गया। सर्वर जवाब नहीं दे रहा है; फिर कोशिश करें।",
     retry: "फिर कोशिश करें",
