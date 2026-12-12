@@ -1,0 +1,628 @@
+interface D1Meta {
+  changes?: number;
+  duration?: number;
+  last_row_id?: number;
+  rows_read?: number;
+  rows_written?: number;
+  size_after?: number;
+}
+
+interface D1Result<T = Record<string, unknown>> {
+  success: boolean;
+  results?: T[];
+  meta: D1Meta;
+}
+
+interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(columnName?: string): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  run<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+}
+
+export interface HistoryDatabase {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = Record<string, unknown>>(
+    statements: D1PreparedStatement[],
+  ): Promise<Array<D1Result<T>>>;
+}
+
+interface Env {
+  HISTORY_DB?: HistoryDatabase;
+  RATE_GPT_API_ORIGIN?: string;
+}
+
+interface MandiRecord {
+  id?: string | null;
+  state: string;
+  district: string;
+  market: string;
+  commodity: string;
+  variety?: string | null;
+  grade?: string | null;
+  arrival_date: string;
+  min_price: number | null;
+  max_price: number | null;
+  modal_price: number | null;
+  source_unit?: string | null;
+}
+
+interface PricePage {
+  success: boolean;
+  data: MandiRecord[];
+  meta: {
+    limit: number;
+    offset: number;
+    nextOffset: number;
+    total: number | null;
+    upstreamHasNext: boolean;
+    truncated: boolean;
+    upstreamUpdatedAt?: string | null;
+  };
+}
+
+interface SyncRun {
+  sync_date: string;
+  status: "running" | "complete" | "partial" | "failed";
+  next_offset: number;
+  pages_fetched: number;
+  records_seen: number;
+  records_saved: number;
+  source_total: number | null;
+  updated_at: string;
+  completed_at: string | null;
+  last_error: string | null;
+}
+
+const DEFAULT_API_ORIGIN = "https://rate-gpt.vercel.app";
+const HISTORY_RETENTION_DAYS = 15;
+const PAGE_SIZE = 100;
+const MAX_PAGES_PER_BATCH = 8;
+const MAX_SOURCE_OFFSET = 1_000_000;
+const LOCK_ID = "national-mandi-sync";
+const LOCK_DURATION_MS = 6 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 20_000;
+
+const HISTORY_SELECT = `
+  SELECT
+    id,
+    record_key AS recordKey,
+    snapshot_date AS snapshotDate,
+    fetched_at AS fetchedAt,
+    state,
+    district,
+    market,
+    commodity,
+    variety,
+    grade,
+    arrival_date,
+    min_price,
+    max_price,
+    modal_price,
+    source_unit
+  FROM mandi_price_history
+`;
+
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+): Response {
+  return Response.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      ...headers,
+    },
+  });
+}
+
+function indiaDateKey(date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function shiftDateKey(dateKey: string, days: number): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !Number.isInteger(days)) {
+    throw new TypeError("A YYYY-MM-DD date and integer offset are required.");
+  }
+  const date = new Date(`${dateKey}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== dateKey) {
+    throw new RangeError("The supplied snapshot date is invalid.");
+  }
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function retentionStartDate(now = new Date()): string {
+  return shiftDateKey(indiaDateKey(now), -(HISTORY_RETENTION_DAYS - 1));
+}
+
+function isTerminal(status: string): boolean {
+  return status === "complete" || status === "partial";
+}
+
+function validPrice(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
+function normaliseRecord(record: MandiRecord): MandiRecord | null {
+  if (
+    !record ||
+    typeof record.state !== "string" || !record.state.trim() ||
+    typeof record.district !== "string" || !record.district.trim() ||
+    typeof record.market !== "string" || !record.market.trim() ||
+    typeof record.commodity !== "string" || !record.commodity.trim() ||
+    typeof record.arrival_date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(record.arrival_date)
+  ) return null;
+
+  return {
+    id: typeof record.id === "string" ? record.id : null,
+    state: record.state.trim(),
+    district: record.district.trim(),
+    market: record.market.trim(),
+    commodity: record.commodity.trim(),
+    variety: typeof record.variety === "string" ? record.variety.trim() : null,
+    grade: typeof record.grade === "string" ? record.grade.trim() : null,
+    arrival_date: record.arrival_date,
+    min_price: validPrice(record.min_price),
+    max_price: validPrice(record.max_price),
+    modal_price: validPrice(record.modal_price),
+    source_unit: typeof record.source_unit === "string" && record.source_unit.trim()
+      ? record.source_unit.trim()
+      : "Not provided by source",
+  };
+}
+
+function recordIdentity(record: MandiRecord): string {
+  if (record.id?.trim()) return `source:${record.id.trim()}`;
+  return [
+    record.state,
+    record.district,
+    record.market,
+    record.commodity,
+    record.variety ?? "",
+    record.grade ?? "",
+    record.arrival_date,
+  ].map((value) => String(value).trim().toLocaleLowerCase()).join("|");
+}
+
+function toHistoryStatement(
+  db: HistoryDatabase,
+  record: MandiRecord,
+  snapshotDate: string,
+  fetchedAt: string,
+  expiresAt: string,
+): D1PreparedStatement {
+  const recordKey = recordIdentity(record);
+  const id = `${snapshotDate}:${recordKey}`;
+  return db.prepare(`
+    INSERT INTO mandi_price_history (
+      id, record_key, snapshot_date, fetched_at, expires_at,
+      state, district, market, commodity, variety, grade, arrival_date,
+      min_price, max_price, modal_price, source_unit
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(snapshot_date, record_key) DO UPDATE SET
+      fetched_at = excluded.fetched_at,
+      expires_at = excluded.expires_at,
+      state = excluded.state,
+      district = excluded.district,
+      market = excluded.market,
+      commodity = excluded.commodity,
+      variety = excluded.variety,
+      grade = excluded.grade,
+      arrival_date = excluded.arrival_date,
+      min_price = excluded.min_price,
+      max_price = excluded.max_price,
+      modal_price = excluded.modal_price,
+      source_unit = excluded.source_unit
+  `).bind(
+    id,
+    recordKey,
+    snapshotDate,
+    fetchedAt,
+    expiresAt,
+    record.state,
+    record.district,
+    record.market,
+    record.commodity,
+    record.variety ?? null,
+    record.grade ?? null,
+    record.arrival_date,
+    record.min_price,
+    record.max_price,
+    record.modal_price,
+    record.source_unit ?? "Not provided by source",
+  );
+}
+
+async function fetchPricePage(
+  env: Env,
+  offset: number,
+): Promise<PricePage> {
+  const origin = (env.RATE_GPT_API_ORIGIN || DEFAULT_API_ORIGIN)
+    .trim()
+    .replace(/\/+$/, "");
+  const url = new URL("/api/v1/prices", origin);
+  url.searchParams.set("limit", String(PAGE_SIZE));
+  url.searchParams.set("offset", String(offset));
+  url.searchParams.set("sort", "date_desc");
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  const payload = await response.json().catch(() => null) as PricePage | null;
+  if (!response.ok || payload?.success !== true || !Array.isArray(payload.data) || !payload.meta) {
+    throw new Error(`Live government prices request failed (HTTP ${response.status}).`);
+  }
+  const meta = payload.meta;
+  if (
+    !Number.isInteger(meta.limit) || meta.limit < 1 ||
+    !Number.isInteger(meta.offset) || meta.offset !== offset ||
+    !Number.isInteger(meta.nextOffset) || meta.nextOffset < offset ||
+    (meta.total !== null && (!Number.isInteger(meta.total) || meta.total < 0)) ||
+    typeof meta.upstreamHasNext !== "boolean" ||
+    typeof meta.truncated !== "boolean"
+  ) {
+    throw new Error("The live government price feed returned invalid pagination metadata.");
+  }
+  return payload;
+}
+
+function unavailableHistory(message = "Historical mandi prices are temporarily unavailable.") {
+  return jsonResponse({
+    success: false,
+    error: { code: "HISTORY_UNAVAILABLE", message },
+  }, 503);
+}
+
+export async function handleMandiHistoryRequest(
+  request: Request,
+  env: Env,
+): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/v1/sync-status" && request.method === "GET") {
+    if (!env.HISTORY_DB) {
+      return jsonResponse({
+        success: true,
+        data: {
+          mode: "live-only-degraded",
+          storage: "cloudflare-d1",
+          priceStorage: "cloudflare-d1-15-day",
+          storageConfigured: false,
+          storageAvailable: false,
+          schedulerEnabled: true,
+          retentionDays: HISTORY_RETENTION_DAYS,
+          storedRecords: 0,
+          latestSync: null,
+        },
+        message: "Live prices are available; history storage is not configured.",
+      });
+    }
+
+    try {
+      const [count, latest] = await Promise.all([
+        env.HISTORY_DB.prepare(
+          "SELECT COUNT(*) AS total FROM mandi_price_history",
+        ).first<{ total: number }>(),
+        env.HISTORY_DB.prepare(`
+          SELECT sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+                 source_total,updated_at,completed_at,last_error
+          FROM mandi_sync_runs ORDER BY sync_date DESC LIMIT 1
+        `).first<SyncRun>(),
+      ]);
+      return jsonResponse({
+        success: true,
+        data: {
+          mode: "live-plus-daily-snapshots",
+          storage: "cloudflare-d1",
+          priceStorage: "cloudflare-d1-15-day",
+          storageConfigured: true,
+          storageAvailable: true,
+          schedulerEnabled: true,
+          retentionDays: HISTORY_RETENTION_DAYS,
+          storedRecords: Number(count?.total ?? 0),
+          latestSync: latest ? {
+            date: latest.sync_date,
+            status: latest.status,
+            nextOffset: latest.next_offset,
+            pagesFetched: latest.pages_fetched,
+            recordsSeen: latest.records_seen,
+            recordsSaved: latest.records_saved,
+            sourceTotal: latest.source_total,
+            updatedAt: latest.updated_at,
+            completedAt: latest.completed_at,
+            lastError: latest.last_error,
+          } : null,
+          source: "Government of India OGD / AGMARKNET",
+          timestamp: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error(JSON.stringify({
+        event: "mandi_history_status_failed",
+        error: error instanceof Error ? error.message : String(error),
+      }));
+      return jsonResponse({
+        success: true,
+        data: {
+          mode: "live-only-degraded",
+          storage: "cloudflare-d1",
+          priceStorage: "cloudflare-d1-15-day",
+          storageConfigured: true,
+          storageAvailable: false,
+          schedulerEnabled: true,
+          retentionDays: HISTORY_RETENTION_DAYS,
+          storedRecords: 0,
+          latestSync: null,
+          source: "Government of India OGD / AGMARKNET",
+          timestamp: new Date().toISOString(),
+        },
+        message: "Live prices are available; historical storage is temporarily unreachable.",
+      });
+    }
+  }
+
+  if (url.pathname === "/api/v1/prices/trend" && request.method === "GET") {
+    if (!env.HISTORY_DB) return unavailableHistory("Historical storage is not configured.");
+    const days = Number(url.searchParams.get("days") ?? 15);
+    const limit = Number(url.searchParams.get("limit") ?? 500);
+    if (!Number.isInteger(days) || days < 1 || days > HISTORY_RETENTION_DAYS ||
+        !Number.isInteger(limit) || limit < 1 || limit > 5_000) {
+      return jsonResponse({
+        success: false,
+        error: { code: "VALIDATION_ERROR", message: "Invalid historical price query." },
+      }, 400);
+    }
+
+    try {
+      const where = ["snapshot_date >= ?"];
+      const values: unknown[] = [shiftDateKey(indiaDateKey(), -(days - 1))];
+      for (const field of ["state", "district", "market", "commodity"] as const) {
+        const value = url.searchParams.get(field)?.trim();
+        if (value) {
+          where.push(`${field} = ?`);
+          values.push(value);
+        }
+      }
+      values.push(limit);
+      const result = await env.HISTORY_DB.prepare(`
+        ${HISTORY_SELECT}
+        WHERE ${where.join(" AND ")}
+        ORDER BY snapshot_date DESC, arrival_date DESC, state ASC, market ASC
+        LIMIT ?
+      `).bind(...values).all<Record<string, unknown>>();
+      const records = (result.results ?? []).map((row) => ({
+        ...row,
+        snapshotDate: row.snapshotDate,
+        fetchedAt: row.fetchedAt,
+        min_price: row.min_price === null ? null : Number(row.min_price),
+        max_price: row.max_price === null ? null : Number(row.max_price),
+        modal_price: row.modal_price === null ? null : Number(row.modal_price),
+      }));
+      const total = await env.HISTORY_DB.prepare(`
+        SELECT COUNT(*) AS total FROM mandi_price_history WHERE ${where.slice(0, -1).join(" AND ")}
+      `).bind(...values.slice(0, -1)).first<{ total: number }>();
+      return jsonResponse({
+        success: true,
+        data: records,
+        meta: {
+          count: records.length,
+          total: Number(total?.total ?? 0),
+          fromDate: shiftDateKey(indiaDateKey(), -(days - 1)),
+          toDate: indiaDateKey(),
+          days,
+          retentionDays: HISTORY_RETENTION_DAYS,
+          source: "Rate-GPT daily Cloudflare D1 snapshots of Government of India OGD / AGMARKNET observations",
+        },
+        message: "Historical mandi prices retrieved",
+      });
+    } catch (error) {
+      console.error(JSON.stringify({
+        event: "mandi_history_query_failed",
+        error: error instanceof Error ? error.message : String(error),
+      }));
+      return unavailableHistory();
+    }
+  }
+
+  if (url.pathname === "/api/v1/" && request.method === "GET") {
+    const origin = (env.RATE_GPT_API_ORIGIN || DEFAULT_API_ORIGIN)
+      .trim()
+      .replace(/\/+$/, "");
+    try {
+      const upstream = await fetch(new URL("/api/v1/", origin), {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      const payload = await upstream.json().catch(() => null) as {
+        success?: boolean;
+        data?: Record<string, unknown>;
+        [key: string]: unknown;
+      } | null;
+      if (!upstream.ok || !payload?.data) return jsonResponse(payload, upstream.status);
+      payload.data.priceStorage = "cloudflare-d1-15-day";
+      payload.data.priceDataMode = "live-plus-daily-snapshots";
+      payload.data.description = "Live government-reported mandi prices with a rolling 15-day snapshot history stored in Cloudflare D1.";
+      payload.data.historyStorage = "Cloudflare D1";
+      return jsonResponse(payload, upstream.status);
+    } catch {
+      return jsonResponse({
+        success: false,
+        error: { code: "UPSTREAM_UNAVAILABLE", message: "The Rate-GPT API is temporarily unavailable." },
+      }, 502);
+    }
+  }
+
+  return null;
+}
+
+export async function runMandiHistorySyncBatch(
+  env: Env,
+  scheduledAt = new Date(),
+): Promise<Record<string, unknown>> {
+  const db = env.HISTORY_DB;
+  if (!db) throw new Error("Cloudflare D1 history binding is missing.");
+
+  const now = new Date();
+  const snapshotDate = indiaDateKey(scheduledAt);
+  const lockStarted = now.toISOString();
+  const lockUntil = new Date(now.getTime() + LOCK_DURATION_MS).toISOString();
+  const epoch = "1970-01-01T00:00:00.000Z";
+
+  await db.prepare(
+    "INSERT OR IGNORE INTO mandi_sync_locks(lock_id,lock_until) VALUES(?,?)",
+  ).bind(LOCK_ID, epoch).run();
+  const acquired = await db.prepare(
+    "UPDATE mandi_sync_locks SET lock_until=? WHERE lock_id=? AND lock_until<=?",
+  ).bind(lockUntil, LOCK_ID, now.toISOString()).run();
+  if (Number(acquired.meta?.changes ?? 0) !== 1) {
+    return { status: "busy", syncDate: snapshotDate, message: "Another national mandi sync batch is already running." };
+  }
+
+  try {
+    await db.prepare(`
+      INSERT OR IGNORE INTO mandi_sync_runs (
+        sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+        source_total,updated_at,completed_at,last_error
+      ) VALUES (?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
+    `).bind(snapshotDate, now.toISOString()).run();
+
+    let run = await db.prepare(
+      "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
+    ).bind(snapshotDate).first<SyncRun>();
+    if (!run) throw new Error("Could not initialise the daily D1 sync record.");
+    if (isTerminal(run.status)) {
+      return {
+        status: "already-complete",
+        syncDate: snapshotDate,
+        nextOffset: run.next_offset,
+        pagesFetched: run.pages_fetched,
+        recordsSaved: run.records_saved,
+        sourceTotal: run.source_total,
+        message: `Today's national mandi snapshot is already ${run.status}.`,
+      };
+    }
+    if (run.status === "failed") {
+      await db.prepare(
+        "UPDATE mandi_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE sync_date=?",
+      ).bind(new Date().toISOString(), snapshotDate).run();
+      run = { ...run, status: "running" };
+    }
+
+    const cutoff = retentionStartDate(scheduledAt);
+    await db.prepare(
+      "DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?",
+    ).bind(now.toISOString(), cutoff).run();
+
+    let pagesThisBatch = 0;
+    let savedThisBatch = 0;
+    while (pagesThisBatch < MAX_PAGES_PER_BATCH) {
+      const page = await fetchPricePage(env, run.next_offset);
+      const fetchedAt = new Date().toISOString();
+      const expiresAt = new Date(Date.parse(fetchedAt) + HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const records = page.data.map(normaliseRecord).filter((record): record is MandiRecord => record !== null);
+      if (records.length) {
+        const statements = records.map((record) => toHistoryStatement(db, record, snapshotDate, fetchedAt, expiresAt));
+        const writeResults = await db.batch(statements);
+        savedThisBatch += writeResults.reduce((sum, result) => sum + Number(result.meta?.changes ?? 0), 0);
+      }
+
+      const offset = run.next_offset;
+      const nextOffset = page.meta.nextOffset;
+      const hasMore = page.meta.upstreamHasNext && !page.meta.truncated;
+      const reachedLimit = page.meta.truncated || (hasMore && nextOffset >= MAX_SOURCE_OFFSET);
+      const status: SyncRun["status"] = reachedLimit ? "partial" : hasMore ? "running" : "complete";
+      const completedAt = status === "running" ? null : new Date().toISOString();
+      await db.prepare(`
+        UPDATE mandi_sync_runs
+        SET next_offset=?,pages_fetched=pages_fetched+1,records_seen=records_seen+?,
+            records_saved=records_saved+?,source_total=?,status=?,updated_at=?,
+            completed_at=?,last_error=NULL
+        WHERE sync_date=?
+      `).bind(
+        nextOffset,
+        page.data.length,
+        records.length,
+        page.meta.total,
+        status,
+        new Date().toISOString(),
+        completedAt,
+        snapshotDate,
+      ).run();
+
+      pagesThisBatch += 1;
+      run = (await db.prepare(
+        "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
+      ).bind(snapshotDate).first<SyncRun>())!;
+      if (status !== "running") break;
+      if (nextOffset <= offset) {
+        throw new Error("Government price pagination did not advance.");
+      }
+    }
+
+    return {
+      status: run.status,
+      syncDate: snapshotDate,
+      nextOffset: run.next_offset,
+      pagesFetched: pagesThisBatch,
+      recordsSaved: savedThisBatch,
+      sourceTotal: run.source_total,
+      message: run.status === "complete"
+        ? "National mandi snapshot completed successfully."
+        : run.status === "partial"
+          ? "Sync stopped at the supported upstream pagination limit; coverage is partial."
+          : "Batch saved. The next scheduled invocation will resume from the saved offset.",
+    };
+  } catch (error) {
+    await db.prepare(`
+      UPDATE mandi_sync_runs
+      SET status='failed',updated_at=?,last_error=?
+      WHERE sync_date=?
+    `).bind(
+      new Date().toISOString(),
+      error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error",
+      snapshotDate,
+    ).run();
+    throw error;
+  } finally {
+    await db.prepare(
+      "UPDATE mandi_sync_locks SET lock_until=? WHERE lock_id=? AND lock_until=?",
+    ).bind(epoch, LOCK_ID, lockUntil).run();
+  }
+}
+
+export function historyDateHelpersForTest(now: Date): {
+  today: string;
+  fromDate: string;
+  key: string;
+} {
+  const today = indiaDateKey(now);
+  return {
+    today,
+    fromDate: shiftDateKey(today, -(HISTORY_RETENTION_DAYS - 1)),
+    key: recordIdentity({
+      state: "Himachal Pradesh",
+      district: "Kangra",
+      market: "SMY Baijnath",
+      commodity: "Apple",
+      arrival_date: today,
+      min_price: null,
+      max_price: null,
+      modal_price: null,
+    }),
+  };
+}
