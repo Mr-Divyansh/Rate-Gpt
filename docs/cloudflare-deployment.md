@@ -17,7 +17,7 @@ Cloudflare Workers Builds uses:
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
 
-The root `wrangler.jsonc` declares the Worker entry point, static asset directory, D1 binding, Cron schedule and API-first routing. `assets.run_worker_first` routes only `/api` and `/api/*` through the Worker; other requests are served from built static assets.
+The root `wrangler.jsonc` declares the Worker entry point, static asset directory, D1 binding and Cron schedule. `assets.run_worker_first: true` sends all requests through the Worker so both API responses and static HTML/assets receive the same Content-Security-Policy, HSTS, `nosniff`, referrer and permissions headers. Static files are still served from the built asset binding.
 
 ## D1 database
 

@@ -30,8 +30,12 @@ async function main(): Promise<void> {
     entry.database_id === "8fc98258-0f67-43cb-9828-e7cbe0bf4751"
   ), "the deployed Worker binds the existing production D1 database");
   assert(wrangler.triggers?.crons?.includes("*/10 * * * *"), "the Worker has a ten-minute history sync trigger");
+  assert(wrangler.assets?.run_worker_first === true, "all static asset requests pass through the Worker so security headers are applied consistently");
   assert(wrangler.observability?.logs?.enabled && wrangler.observability?.traces?.enabled, "Worker logs and traces are enabled");
   assert(worker.includes("handleMandiHistoryRequest(request, env)") && worker.includes("scheduled("), "the Worker serves D1 history routes and runs the scheduled collector");
+  assert(worker.includes("return addSecurityHeaders(assetResponse)"), "static assets receive the shared security headers");
+  assert(worker.includes("return addSecurityHeaders(Response.redirect("), "legacy-route redirects receive the shared security headers");
+  assert(worker.includes("return addSecurityHeaders(Response.json("), "upstream failure responses receive the shared security headers");
   assert(history.includes("SYNC_TRIGGER_MOVED") && history.includes("Cloudflare Worker Cron"), "the legacy Mongo sync endpoint is retired on the public Worker API");
   assert(assetScript.includes('"openapi.json"') && assetScript.includes('"llms.txt"') && assetScript.includes('"docs/api.md"'), "the build publishes OpenAPI, llms and API reference files to the static Worker assets");
   assert(apiDocs.includes("Cloudflare D1") && !apiDocs.includes("MongoDB snapshot history"), "the public API reference describes the Cloudflare history store");
