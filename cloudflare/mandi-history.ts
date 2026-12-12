@@ -1065,7 +1065,7 @@ export async function runMandiHistorySyncBatch(
         `).bind(
           nextOffset,
           page.data.length,
-          savedThisBatch,
+          savedThisPage,
           page.meta.total,
           status,
           updatedAt,
@@ -1083,7 +1083,7 @@ export async function runMandiHistorySyncBatch(
         `).bind(
           nextOffset,
           page.data.length,
-          savedThisBatch,
+          savedThisPage,
           page.meta.total,
           status,
           updatedAt,
