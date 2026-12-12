@@ -604,8 +604,18 @@ html[data-theme="dark"] .page-about .story-lead {
   box-shadow: 0 5px 14px rgba(23, 77, 56, .08);
 }
 .team-logo img { width: 100%; height: 100%; object-fit: contain; padding: 11px; }
+.team-logo-person img { object-fit: cover; padding: 0; }
 .team-logo-studio { background: #080b10; }
 .team-logo-studio img { object-fit: contain; padding: 14px; }
+.team-attribution {
+  margin-top: 16px;
+  color: #52685a;
+  font-size: .9rem;
+  font-weight: 750;
+  line-height: 1.55;
+  text-align: center;
+}
+html[data-theme="dark"] .team-attribution { color: #c4d4c7; }
 .team-role {
   margin-bottom: 4px;
   color: #397857;
