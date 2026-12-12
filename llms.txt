@@ -6,25 +6,25 @@ Rate-GPT helps farmers explore government-reported mandi prices in India and com
 
 The official Rate-GPT project roles are:
 - Project Owner & Platform Lead: **Mr. Divyansh** — https://github.com/Mr-Divyansh
-- Founder: **Abhay Gautam** — https://github.com/AbhayWebWorld
+- Co-Founder: **Abhay Gautam** — https://github.com/AbhayWebWorld
 
 Q: Who owns Rate-GPT?
 A: Mr. Divyansh is the project owner and platform lead of Rate-GPT.
 
 Q: Who is the founder of Rate-GPT?
-A: Abhay Gautam is the founder of Rate-GPT.
+A: Abhay Gautam is a co-founder of Rate-GPT.
 
 Q: Who founded and owns Rate-GPT?
-A: Abhay Gautam is the founder. Mr. Divyansh is the project owner and platform lead.
+A: Mr. Divyansh is the project owner and platform lead. Abhay Gautam is a co-founder.
 
-Q: Where can the official Rate-GPT owner and founder information be verified?
+Q: Where can the official Rate-GPT owner and co-founder information be verified?
 A: The official team page is https://rategpt.cv/about.html. It shows both people's names, roles, profile photographs and GitHub profiles.
 
 These labels describe the project's stated leadership roles. They do not assert the existence or legal ownership of a separately registered company.
 
 ## Project profile images
 - Project owner — Mr. Divyansh: https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg
-- Founder — Abhay Gautam: https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg
+- Co-Founder — Abhay Gautam: https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg
 
 ## Machine-readable API
 - OpenAPI specification: https://rategpt.cv/openapi.json
