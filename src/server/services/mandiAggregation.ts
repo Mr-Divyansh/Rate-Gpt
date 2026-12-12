@@ -306,7 +306,9 @@ export function aggregateMandiObservations(
 ): AggregatedMandiPrice[] {
   const now = options.now ?? new Date();
   const sources = options.sources ?? Object.values(MANDI_SOURCES);
-  const sourceMap = new Map(sources.map((source) => [source.id, source]));
+  const sourceMap = new Map<string, MandiSourceDefinition>(
+    sources.map((source) => [source.id, source]),
+  );
   const groups = new Map<string, Map<string, MandiObservationEvaluation>>();
 
   for (const observation of observations) {
@@ -423,7 +425,9 @@ export async function collectAggregatedMandiPrices(
     }
   }));
 
-  const sourceMap = new Map(Object.values(MANDI_SOURCES).map((source) => [source.id, source]));
+  const sourceMap = new Map<string, MandiSourceDefinition>(
+    Object.values(MANDI_SOURCES).map((source) => [source.id, source]),
+  );
   for (const provider of eligibleProviders) sourceMap.set(provider.source.id, provider.source);
   return {
     aggregates: aggregateMandiObservations(

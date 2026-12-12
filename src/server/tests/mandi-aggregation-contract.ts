@@ -60,7 +60,7 @@ async function main(): Promise<void> {
   assert(mirrorResult.length === 1, "same market/crop/date observations from a confirmed mirror are grouped");
   assert(
     mirrorResult[0]?.observations.length === 1 &&
-      mirrorResult[0]?.observations[0]?.duplicateSourceIds.includes(MANDI_SOURCES.cedaAgmarknetMirror.id),
+      Boolean(mirrorResult[0]?.observations[0]?.duplicateSourceIds.includes(MANDI_SOURCES.cedaAgmarknetMirror.id)),
     "identical values from a confirmed shared lineage are collapsed and mirror provenance is retained",
   );
   assert(

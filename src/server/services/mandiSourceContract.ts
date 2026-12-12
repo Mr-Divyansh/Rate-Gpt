@@ -222,7 +222,27 @@ export interface ElectronicTradeObservation extends MandiObservationBase {
 
 export type MandiPriceObservation =
   | DailyMarketPriceObservation
+  | HorticultureDailyPriceObservation
+  | WeeklyWholesalePriceObservation
+  | EssentialCommodityPriceObservation
   | ElectronicTradeObservation;
+
+export function mandiObservationEventDate(observation: MandiPriceObservation): string {
+  switch (observation.priceBasis) {
+    case "daily-market-report":
+    case "horticulture-daily-market-report":
+      return observation.arrivalDate;
+    case "electronic-trade":
+      return observation.tradeDate;
+    case "weekly-wholesale-market-report":
+    case "essential-commodity-price-reference":
+      return observation.observationDate;
+    default: {
+      const exhaustive: never = observation;
+      return exhaustive;
+    }
+  }
+}
 
 function identityPart(value: string | null | undefined): string {
   return (value ?? "")
