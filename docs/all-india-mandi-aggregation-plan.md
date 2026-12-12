@@ -25,14 +25,15 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - [x] Record source-access limitations and do not assume unverified endpoints are usable.
 
 ### Task 1 — Correct architecture and operational documentation
-- [ ] Align README, architecture, deployment, environment, and live-data-coverage docs with the actual Cloudflare Worker + D1 public production path.
-- [ ] Explain that ordinary live price requests still go through the Vercel OGD adapter.
-- [ ] Distinguish the legacy Vercel-origin MongoDB history path from public `rategpt.cv` D1 history.
-- [ ] Document the 10-minute Cloudflare Cron, bounded resumable batches, 15-day retention, and the fact that the national sync is only as complete as the upstream OGD feed.
+- [x] Align README, architecture, deployment, environment, and live-data-coverage docs with the actual Cloudflare Worker + D1 public production path.
+- [x] Explain that ordinary live price requests still go through the Vercel OGD adapter.
+- [x] Distinguish the legacy Vercel-origin MongoDB history path from public `rategpt.cv` D1 history.
+- [x] Document the 10-minute Cloudflare Cron, bounded resumable batches, 15-day retention, and the fact that the national sync is only as complete as the upstream OGD feed.
 - **Acceptance:** no contradictory claim that public history is MongoDB-backed or scheduled by GitHub Actions; docs do not claim full market price coverage.
 
 ### Task 2 — Verify source candidates and data rights
-- [ ] Build a source matrix: publisher, access method, API/documentation, terms/reuse permission, coverage, fields, update cadence, unit, timestamps, rate limits, and lineage.
+- [x] Create a first-pass source matrix recording known publishers, access evidence, fields/semantics, freshness/unit gaps, lineage uncertainty and integration decisions in `docs/mandi-source-discovery.md`.
+- [ ] Close the remaining source-verification gaps in that matrix: machine-access tests with production credentials, provider terms/reuse permission, and record-level coverage/lineage tests.
 - [ ] Re-test the official OGD resource and keep it as the primary adapter while it remains usable.
 - [ ] Verify whether the OGD variety-wise resource adds records or simply mirrors the same upstream webservice.
 - [ ] Investigate public e-NAM trade-price data as a distinct price basis; integrate only after documented unattended access and allowed reuse are confirmed.
