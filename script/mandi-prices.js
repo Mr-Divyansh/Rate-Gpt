@@ -15,6 +15,7 @@ import {
   createCsvFilename, fetchAllMatchingRecords, recordsToCsv,
 } from "./csv-export.js";
 import { commodityImageUrl, resolveId } from "../scripts/commodity-image-map.js";
+import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";
 
 const PAGE_SIZE = 6;
 const $ = (id) => document.getElementById(id);
@@ -58,6 +59,7 @@ const state = {
   finderError: "",
   filterCoverage: null,
   controller: null,
+  alternativeController: null,
   exportController: null,
   exporting: false,
   exportStatus: null,
@@ -288,6 +290,7 @@ function toggleIndiaBrowse() {
 /* ============================ results ============================ */
 function resetResultState() {
   state.controller?.abort();
+  clearAlternativeMandis();
   state.records = [];
   state.meta = {
     limit: PAGE_SIZE, offset: 0, nextOffset: 0, total: 0,
@@ -681,19 +684,9 @@ function renderResults() {
 
   const busy = state.loading && state.records.length === 0;
   const unitControl = $("priceUnit");
-  // AGMARKNET's daily mandi price resource reports min/max/modal rates per
-  // quintal. Some upstream responses omit the optional unit field entirely;
-  // treat that documented resource default as quintal, while preserving any
-  // explicit non-quintal unit supplied by the source.
-  const isQuintalSourceUnit = (unit) =>
-    typeof unit !== "string" ||
-    !unit.trim() ||
-    /rs\.?\s*\/\s*quintal/i.test(unit) ||
-    /not provided by source/i.test(unit);
+  const hasConvertibleRows = state.records.some((record) => isQuintalSourceUnit(record.source_unit));
   if (unitControl) {
-    // Keep the switch usable even before records arrive so users can choose
-    // their preferred display unit before selecting a mandi.
-    unitControl.disabled = false;
+    unitControl.disabled = !hasConvertibleRows || busy;
     unitControl.value = state.priceUnit;
   }
   let announcement = "";
@@ -733,13 +726,14 @@ function renderResults() {
     announcement = message;
   } else {
     const displayRecords = state.records.map((record) => {
-      const isQuintal = isQuintalSourceUnit(record.source_unit);
-      const divisor = state.priceUnit === "kg" && isQuintal ? 100 : 1;
+      const divisor = priceUnitDivisor(record.source_unit, state.priceUnit);
       return {
         ...record,
-        display_unit: isQuintal
-          ? (state.priceUnit === "kg" ? "₹ / kg" : "₹ / Quintal")
-          : record.source_unit,
+        display_unit: displayUnitForSource(
+          record.source_unit,
+          state.priceUnit,
+          t("results.unitUnavailable"),
+        ),
         min_price: record.min_price === null ? null : record.min_price / divisor,
         max_price: record.max_price === null ? null : record.max_price / divisor,
         modal_price: record.modal_price === null ? null : record.modal_price / divisor,
@@ -886,8 +880,124 @@ async function exportCsv() {
   }
 }
 
+function clearAlternativeMandis() {
+  state.alternativeController?.abort();
+  state.alternativeController = null;
+  const container = $("alternativeMandis");
+  if (container) {
+    container.hidden = true;
+    container.replaceChildren();
+  }
+}
+
+async function loadAlternativeMandis() {
+  const container = $("alternativeMandis");
+  if (
+    !container || !state.market || state.allIndia ||
+    !state.location.state || $("cropSearch").value.trim()
+  ) return;
+
+  state.alternativeController?.abort();
+  const controller = new AbortController();
+  state.alternativeController = controller;
+  const selectedMarket = state.market;
+  const selectedState = state.location.state;
+  const selectedDistrict = state.location.district;
+
+  try {
+    const payload = await fetchPrices({
+      state: selectedState,
+      limit: "100",
+      offset: "0",
+      sort: "date_desc",
+    }, { signal: controller.signal });
+
+    if (
+      controller.signal.aborted ||
+      state.market !== selectedMarket ||
+      state.location.state !== selectedState ||
+      state.location.district !== selectedDistrict
+    ) return;
+
+    const groups = new Map();
+    for (const record of payload.data) {
+      if (!record.market || record.market === selectedMarket) continue;
+      const key = `${record.district}|${record.market}`;
+      const entry = groups.get(key) ?? {
+        district: record.district,
+        market: record.market,
+        latestArrival: record.arrival_date,
+        commodities: new Set(),
+      };
+      entry.commodities.add(record.commodity);
+      if (record.arrival_date > entry.latestArrival) {
+        entry.latestArrival = record.arrival_date;
+      }
+      groups.set(key, entry);
+    }
+
+    const alternatives = [...groups.values()]
+      .sort((a, b) =>
+        Number(b.district === selectedDistrict) - Number(a.district === selectedDistrict) ||
+        b.latestArrival.localeCompare(a.latestArrival) ||
+        a.market.localeCompare(b.market)
+      )
+      .slice(0, 4);
+
+    container.replaceChildren();
+    if (alternatives.length === 0) {
+      container.hidden = true;
+      return;
+    }
+
+    const heading = document.createElement("h3");
+    heading.textContent = t("alternatives.title");
+    const description = document.createElement("p");
+    description.textContent = t("alternatives.description");
+    const list = document.createElement("div");
+    list.className = "alternative-mandis-list";
+
+    for (const item of alternatives) {
+      const card = document.createElement("article");
+      card.className = "alternative-market";
+      const name = document.createElement("strong");
+      name.textContent = item.market;
+      const meta = document.createElement("p");
+      meta.textContent = t("alternatives.meta", {
+        district: item.district,
+        crops: item.commodities.size.toLocaleString("en-IN"),
+        date: formatDate(item.latestArrival),
+      });
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.textContent = t("alternatives.open");
+      button.addEventListener("click", () => {
+        clearAlternativeMandis();
+        void chooseDistrict(item.district, { market: item.market });
+      });
+      card.append(name, meta, button);
+      list.append(card);
+    }
+
+    container.append(heading, description, list);
+    container.hidden = false;
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      // Suggestions are optional: keep the primary empty-state message intact.
+      container.hidden = true;
+      container.replaceChildren();
+    }
+  } finally {
+    if (state.alternativeController === controller) {
+      state.alternativeController = null;
+    }
+  }
+}
+
 async function loadPrices({ append = false, offset = 0, preserveHistory = false } = {}) {
   if (!state.market && !state.allIndia) return;
+  clearAlternativeMandis();
   state.controller?.abort();
   const controller = new AbortController();
   state.controller = controller;
@@ -965,6 +1075,12 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
       state.loading = false;
       updateControls();
       renderResults();
+      if (
+        !state.error && state.records.length === 0 && state.market &&
+        !state.allIndia && !$("cropSearch").value.trim()
+      ) {
+        void loadAlternativeMandis();
+      }
     }
   }
 }
