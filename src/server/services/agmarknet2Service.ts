@@ -218,21 +218,57 @@ async function getCatalog(fetcher: typeof fetch = fetch): Promise<AgmarknetCatal
       throw new GovernmentApiError("AGMARKNET 2.0 returned an incomplete location catalogue.", 502);
     }
 
+    const stateData = uniqueBy(
+      states.filter((row) =>
+        Number.isInteger(row.state_id) &&
+        row.state_id > 0 &&
+        row.state_id < 100_000 &&
+        typeof row.state_name === "string" &&
+        row.state_name.trim().length > 0,
+      ),
+      (row) => String(row.state_id),
+    );
+    const stateIds = new Set(stateData.map((row) => row.state_id));
+    const districtData = uniqueBy(
+      districts.filter((row) =>
+        Number.isInteger(row.id) &&
+        row.id > 0 &&
+        Number.isInteger(row.state_id) &&
+        stateIds.has(row.state_id) &&
+        typeof row.district_name === "string" &&
+        row.district_name.trim().length > 0,
+      ),
+      (row) => String(row.id),
+    );
+    const districtsById = new Map(districtData.map((row) => [row.id, row]));
+    const marketData = uniqueBy(
+      markets.filter((row) => {
+        if (
+          !Number.isInteger(row.id) ||
+          row.id <= 0 ||
+          !Number.isInteger(row.state_id) ||
+          !stateIds.has(row.state_id) ||
+          !Number.isInteger(row.district_id) ||
+          typeof row.mkt_name !== "string" ||
+          !row.mkt_name.trim()
+        ) return false;
+        const district = districtsById.get(row.district_id);
+        return district?.state_id === row.state_id;
+      }),
+      (row) => String(row.id),
+    );
     const value: AgmarknetCatalog = {
-      state_data: uniqueBy(
-        states.filter((row) => Number.isInteger(row.state_id) && row.state_id > 0 && row.state_id < 100_000 && typeof row.state_name === "string"),
-        (row) => String(row.state_id),
-      ),
-      district_data: uniqueBy(
-        districts.filter((row) => Number.isInteger(row.id) && Number.isInteger(row.state_id) && typeof row.district_name === "string"),
-        (row) => String(row.id),
-      ),
-      market_data: uniqueBy(
-        markets.filter((row) => Number.isInteger(row.id) && Number.isInteger(row.state_id) && Number.isInteger(row.district_id) && typeof row.mkt_name === "string"),
-        (row) => String(row.id),
-      ),
+      state_data: stateData,
+      district_data: districtData,
+      market_data: marketData,
       cmdt_data: uniqueBy(
-        commodities.filter((row) => Number.isInteger(row.cmdt_id) && row.cmdt_id > 0 && row.cmdt_id < 100_000 && typeof row.cmdt_name === "string"),
+        commodities.filter((row) =>
+          Number.isInteger(row.cmdt_id) &&
+          row.cmdt_id > 0 &&
+          row.cmdt_id < 100_000 &&
+          typeof row.cmdt_name === "string" &&
+          row.cmdt_name.trim().length > 0,
+        ),
         (row) => String(row.cmdt_id),
       ),
     };
@@ -272,12 +308,12 @@ export async function fetchAgmarknet2Filters(
       markets: [],
       commodities: uniqueSorted(catalog.cmdt_data.map((row) => row.cmdt_name)),
       coverage: {
-        status: "complete",
+        status: "catalogue",
         pagesScanned: 1,
         recordsScanned: 0,
-        total: 0,
+        total: null,
         maxOffset: MAX_OFFSET,
-        message: "The selected state is not present in the current AGMARKNET 2.0 administrative catalogue.",
+        message: "The selected state/UT is not present in the current AGMARKNET 2.0 response. This is a source-directory coverage gap, not proof that the region has no mandis.",
       },
       cache: {
         status: "temporary-cache",
