@@ -286,7 +286,7 @@ export async function fetchPricePage(
 ): Promise<PricePage> {
   const origin = (env.RATE_GPT_API_ORIGIN || DEFAULT_API_ORIGIN)
     .trim()
-    .replace(/\\/+$/, "");
+    .replace(/\/+$/, "");
   const url = new URL("/api/v1/prices", origin);
   url.searchParams.set("limit", String(PAGE_SIZE));
   url.searchParams.set("offset", String(offset));
