@@ -38,6 +38,35 @@
 
 /* results */
 .results { display: grid; gap: 18px; padding-top: clamp(32px, 5vw, 56px); }
+
+.alternative-mandis {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+.alternative-mandis[hidden] { display: none; }
+.alternative-mandis h3 { margin: 0; font-size: 1.05rem; }
+.alternative-mandis > p { margin: 0; color: var(--muted); font-size: .94rem; }
+.alternative-mandis-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+.alternative-market {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.alternative-market > strong { overflow-wrap: anywhere; }
+.alternative-market > p { margin: 0; color: var(--muted); font-size: .88rem; }
+.alternative-market .btn { justify-self: start; min-height: 38px; }
 .results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 24px; }
 .results-head h2 { overflow-wrap: anywhere; }
 .count { margin-top: 6px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }

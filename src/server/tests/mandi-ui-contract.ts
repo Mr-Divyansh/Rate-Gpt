@@ -1,0 +1,62 @@
+import { readFile } from "node:fs/promises";
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}
+
+async function main(): Promise<void> {
+  const [priceScript, historyScript, homeScript, page, translations] = await Promise.all([
+    readFile("script/mandi-prices.js", "utf8"),
+    readFile("script/mandi-history.js", "utf8"),
+    readFile("script/home-market-preview.js", "utf8"),
+    readFile("mandi-prices.html", "utf8"),
+    readFile("script/i18n.js", "utf8"),
+  ]);
+
+  assert(
+    priceScript.includes('import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";'),
+    "the mandi results page uses the tested source-unit helpers",
+  );
+  assert(
+    !/typeof unit !== "string"\s*\|\|/.test(priceScript),
+    "missing source units are never assumed to be quintal",
+  );
+  assert(
+    priceScript.includes('displayUnitForSource(\n          record.source_unit,') &&
+      priceScript.includes("priceUnitDivisor(record.source_unit, state.priceUnit)"),
+    "price labels and kilogram conversions both use each record's reported source unit",
+  );
+  assert(
+    page.includes('<option value="source" data-i18n="results.unitUnavailable">') &&
+      page.includes('id="alternativeMandis"'),
+    "the page starts with an honest unknown-unit label and a dedicated alternate-market region",
+  );
+  assert(
+    priceScript.includes('record.market === selectedMarket') &&
+      priceScript.includes('state.records.length === 0 && state.market'),
+    "alternative suggestions are shown only for empty selected markets and exclude the selected market itself",
+  );
+  assert(
+    translations.includes('"alternatives.title": "Other mandis with reported prices"') &&
+      translations.includes('"alternatives.title": "दूसरी मंडियाँ जहाँ भाव उपलब्ध हैं"'),
+    "alternative mandi UI has English and Hindi translations",
+  );
+  assert(
+    homeScript.includes('displayUnitForSource(record.source_unit, "quintal", t("results.unitUnavailable"))'),
+    "the home preview never hides a missing source unit",
+  );
+  assert(
+    historyScript.includes("indiaDateWindow(15)") &&
+      historyScript.includes('timeZone: "UTC"') &&
+      historyScript.includes("requestController?.abort()") &&
+      !historyScript.includes("requestInFlight"),
+    "history uses the India date window and prevents stale requests overwriting newer selections",
+  );
+
+  console.log("Mandi UI contract tests passed.");
+}
+
+main().catch((error) => {
+  console.error("Mandi UI contract tests failed:", error);
+  process.exitCode = 1;
+});
