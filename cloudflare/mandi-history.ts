@@ -180,6 +180,27 @@ const HISTORY_SELECT = `
   FROM mandi_price_history
 `;
 
+const SOURCE_HISTORY_SELECT = `
+  SELECT
+    id,
+    record_key AS recordKey,
+    snapshot_date AS snapshotDate,
+    fetched_at AS fetchedAt,
+    state,
+    district,
+    market,
+    commodity,
+    variety,
+    grade,
+    event_date AS arrival_date,
+    min_price,
+    max_price,
+    modal_price,
+    unit AS source_unit
+  FROM mandi_source_observations
+  WHERE source_id = ? AND price_basis = ?
+`;
+
 function jsonResponse(
   body: unknown,
   status = 200,
@@ -360,6 +381,24 @@ function toSourceObservationStatement(
       max_price = excluded.max_price,
       modal_price = excluded.modal_price,
       unit = excluded.unit
+    WHERE source_lineage_id IS NOT excluded.source_lineage_id
+       OR lineage_status IS NOT excluded.lineage_status
+       OR price_basis IS NOT excluded.price_basis
+       OR source_record_id IS NOT excluded.source_record_id
+       OR event_date IS NOT excluded.event_date
+       OR source_updated_at IS NOT excluded.source_updated_at
+       OR source_url IS NOT excluded.source_url
+       OR expires_at IS NOT excluded.expires_at
+       OR state IS NOT excluded.state
+       OR district IS NOT excluded.district
+       OR market IS NOT excluded.market
+       OR commodity IS NOT excluded.commodity
+       OR variety IS NOT excluded.variety
+       OR grade IS NOT excluded.grade
+       OR min_price IS NOT excluded.min_price
+       OR max_price IS NOT excluded.max_price
+       OR modal_price IS NOT excluded.modal_price
+       OR unit IS NOT excluded.unit
   `).bind(
     `${SOURCE_ID}:${snapshotDate}:${recordKey}`,
     SOURCE_ID,
@@ -541,30 +580,59 @@ export async function handleMandiHistoryRequest(
     }
 
     try {
-      const [count, latest] = await Promise.all([
-        env.HISTORY_DB.prepare(
-          "SELECT COUNT(*) AS total FROM mandi_price_history",
-        ).first<{ total: number }>(),
-        env.HISTORY_DB.prepare(`
-          SELECT sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
-                 source_total,updated_at,completed_at,last_error
-          FROM mandi_sync_runs ORDER BY sync_date DESC LIMIT 1
-        `).first<SyncRun>(),
-      ]);
       const sourceAwareStorageAvailable = await hasSourceAwareStorage(env.HISTORY_DB);
-      const [sourceCount, sourceRuns] = sourceAwareStorageAvailable
-        ? await Promise.all([
-            env.HISTORY_DB.prepare(
-              "SELECT COUNT(*) AS total FROM mandi_source_observations",
-            ).first<{ total: number }>(),
-            env.HISTORY_DB.prepare(`
-              SELECT source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
-                     source_total,updated_at,completed_at,last_error
-              FROM mandi_source_sync_runs
-              ORDER BY sync_date DESC, source_id ASC LIMIT 100
-            `).all<SourceSyncRun>(),
-          ])
-        : [null, { results: [] as SourceSyncRun[] }];
+      let storedRecords = 0;
+      let storedSourceObservations: number | null = null;
+      let latestSync: SyncRun | SourceSyncRun | null = null;
+      let sourceSyncRuns: Array<Record<string, unknown>> = [];
+
+      if (sourceAwareStorageAvailable) {
+        const [counts, runs] = await Promise.all([
+          env.HISTORY_DB.prepare(`
+            SELECT COUNT(*) AS total,
+                   SUM(CASE WHEN source_id=? AND price_basis=? THEN 1 ELSE 0 END) AS active_total
+            FROM mandi_source_observations
+          `).bind(SOURCE_ID, SOURCE_PRICE_BASIS)
+            .first<{ total: number; active_total: number }>(),
+          env.HISTORY_DB.prepare(`
+            SELECT source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+                   source_total,updated_at,completed_at,last_error
+            FROM mandi_source_sync_runs
+            ORDER BY sync_date DESC, source_id ASC LIMIT 100
+          `).all<SourceSyncRun>(),
+        ]);
+        storedRecords = Number(counts?.active_total ?? 0);
+        storedSourceObservations = Number(counts?.total ?? 0);
+        sourceSyncRuns = (runs.results ?? []).map((run) => ({
+          sourceId: run.source_id,
+          date: run.sync_date,
+          status: run.status,
+          nextOffset: run.next_offset,
+          pagesFetched: run.pages_fetched,
+          recordsSeen: run.records_seen,
+          recordsSaved: run.records_saved,
+          sourceTotal: run.source_total,
+          updatedAt: run.updated_at,
+          completedAt: run.completed_at,
+          lastError: run.last_error,
+        }));
+        const activeRun = (runs.results ?? []).find((run) => run.source_id === SOURCE_ID);
+        latestSync = activeRun ?? null;
+      } else {
+        const [count, latest] = await Promise.all([
+          env.HISTORY_DB.prepare(
+            "SELECT COUNT(*) AS total FROM mandi_price_history",
+          ).first<{ total: number }>(),
+          env.HISTORY_DB.prepare(`
+            SELECT sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+                   source_total,updated_at,completed_at,last_error
+            FROM mandi_sync_runs ORDER BY sync_date DESC LIMIT 1
+          `).first<SyncRun>(),
+        ]);
+        storedRecords = Number(count?.total ?? 0);
+        latestSync = latest;
+      }
+
       return jsonResponse({
         success: true,
         data: {
@@ -576,34 +644,20 @@ export async function handleMandiHistoryRequest(
           sourceAwareStorageAvailable,
           schedulerEnabled: true,
           retentionDays: HISTORY_RETENTION_DAYS,
-          storedRecords: Number(count?.total ?? 0),
-          storedSourceObservations: sourceAwareStorageAvailable
-            ? Number(sourceCount?.total ?? 0)
-            : null,
-          sourceSyncRuns: (sourceRuns.results ?? []).map((run) => ({
-            sourceId: run.source_id,
-            date: run.sync_date,
-            status: run.status,
-            nextOffset: run.next_offset,
-            pagesFetched: run.pages_fetched,
-            recordsSeen: run.records_seen,
-            recordsSaved: run.records_saved,
-            sourceTotal: run.source_total,
-            updatedAt: run.updated_at,
-            completedAt: run.completed_at,
-            lastError: run.last_error,
-          })),
-          latestSync: latest ? {
-            date: latest.sync_date,
-            status: latest.status,
-            nextOffset: latest.next_offset,
-            pagesFetched: latest.pages_fetched,
-            recordsSeen: latest.records_seen,
-            recordsSaved: latest.records_saved,
-            sourceTotal: latest.source_total,
-            updatedAt: latest.updated_at,
-            completedAt: latest.completed_at,
-            lastError: latest.last_error,
+          storedRecords,
+          storedSourceObservations,
+          sourceSyncRuns,
+          latestSync: latestSync ? {
+            date: latestSync.sync_date,
+            status: latestSync.status,
+            nextOffset: latestSync.next_offset,
+            pagesFetched: latestSync.pages_fetched,
+            recordsSeen: latestSync.records_seen,
+            recordsSaved: latestSync.records_saved,
+            sourceTotal: latestSync.source_total,
+            updatedAt: latestSync.updated_at,
+            completedAt: latestSync.completed_at,
+            lastError: latestSync.last_error,
           } : null,
           source: "Government of India OGD / AGMARKNET",
           timestamp: new Date().toISOString(),
@@ -638,7 +692,14 @@ export async function handleMandiHistoryRequest(
   if (url.pathname === "/api/v1/prices/coverage" && request.method === "GET") {
     if (!env.HISTORY_DB) return unavailableHistory("Published price coverage is unavailable because D1 storage is not configured.");
     try {
-      const latest = await env.HISTORY_DB.prepare("SELECT MAX(snapshot_date) AS snapshot_date FROM mandi_price_history").first<{ snapshot_date: string | null }>();
+      const sourceAwareStorageAvailable = await hasSourceAwareStorage(env.HISTORY_DB);
+      const latest = sourceAwareStorageAvailable
+        ? await env.HISTORY_DB.prepare(
+            "SELECT MAX(snapshot_date) AS snapshot_date FROM mandi_source_observations WHERE source_id=? AND price_basis=?",
+          ).bind(SOURCE_ID, SOURCE_PRICE_BASIS).first<{ snapshot_date: string | null }>()
+        : await env.HISTORY_DB.prepare(
+            "SELECT MAX(snapshot_date) AS snapshot_date FROM mandi_price_history",
+          ).first<{ snapshot_date: string | null }>();
       const snapshotDate = latest?.snapshot_date ?? null;
       if (!snapshotDate) {
         return jsonResponse({
@@ -658,13 +719,38 @@ export async function handleMandiHistoryRequest(
           message: "No daily price snapshot has been stored yet.",
         });
       }
+
+      const table = sourceAwareStorageAvailable ? "mandi_source_observations" : "mandi_price_history";
+      const unitColumn = sourceAwareStorageAvailable ? "unit" : "source_unit";
+      const eventDateColumn = sourceAwareStorageAvailable ? "event_date" : "arrival_date";
+      const sourceFilter = sourceAwareStorageAvailable ? "source_id=? AND price_basis=? AND " : "";
+      const sourceBindings: unknown[] = sourceAwareStorageAvailable
+        ? [SOURCE_ID, SOURCE_PRICE_BASIS, snapshotDate]
+        : [snapshotDate];
       const [summary, stateRows] = await Promise.all([
         env.HISTORY_DB.prepare(
-          "SELECT COUNT(*) AS total_observations, COUNT(DISTINCT state) AS raw_state_labels, COUNT(DISTINCT state || '|' || district) AS districts, COUNT(DISTINCT state || '|' || district || '|' || market) AS markets, COUNT(DISTINCT commodity) AS commodities, SUM(CASE WHEN source_unit IS NULL OR trim(source_unit)='' OR lower(trim(source_unit))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units, SUM(CASE WHEN min_price IS NULL OR max_price IS NULL OR modal_price IS NULL THEN 1 ELSE 0 END) AS incomplete_price_observations, SUM(CASE WHEN min_price < 0 OR max_price < 0 OR modal_price < 0 THEN 1 ELSE 0 END) AS negative_price_observations, MIN(arrival_date) AS oldest_event_date, MAX(arrival_date) AS newest_event_date FROM mandi_price_history WHERE snapshot_date=?"
-        ).bind(snapshotDate).first<Record<string, number | string | null>>(),
+          `SELECT COUNT(*) AS total_observations,
+                  COUNT(DISTINCT state) AS raw_state_labels,
+                  COUNT(DISTINCT state || '|' || district) AS districts,
+                  COUNT(DISTINCT state || '|' || district || '|' || market) AS markets,
+                  COUNT(DISTINCT commodity) AS commodities,
+                  SUM(CASE WHEN ${unitColumn} IS NULL OR trim(${unitColumn})='' OR lower(trim(${unitColumn}))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units,
+                  SUM(CASE WHEN min_price IS NULL OR max_price IS NULL OR modal_price IS NULL THEN 1 ELSE 0 END) AS incomplete_price_observations,
+                  SUM(CASE WHEN min_price < 0 OR max_price < 0 OR modal_price < 0 THEN 1 ELSE 0 END) AS negative_price_observations,
+                  MIN(${eventDateColumn}) AS oldest_event_date,
+                  MAX(${eventDateColumn}) AS newest_event_date
+           FROM ${table}
+           WHERE ${sourceFilter}snapshot_date=?`
+        ).bind(...sourceBindings).first<Record<string, number | string | null>>(),
         env.HISTORY_DB.prepare(
-          "SELECT state, COUNT(*) AS observations, COUNT(DISTINCT district) AS districts, COUNT(DISTINCT market) AS markets, SUM(CASE WHEN source_unit IS NULL OR trim(source_unit)='' OR lower(trim(source_unit))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units FROM mandi_price_history WHERE snapshot_date=? GROUP BY state ORDER BY observations DESC, state ASC"
-        ).bind(snapshotDate).all<{ state: string; observations: number; districts: number; markets: number; unknown_units: number }>(),
+          `SELECT state, COUNT(*) AS observations,
+                  COUNT(DISTINCT district) AS districts,
+                  COUNT(DISTINCT market) AS markets,
+                  SUM(CASE WHEN ${unitColumn} IS NULL OR trim(${unitColumn})='' OR lower(trim(${unitColumn}))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units
+           FROM ${table}
+           WHERE ${sourceFilter}snapshot_date=?
+           GROUP BY state ORDER BY observations DESC, state ASC`
+        ).bind(...sourceBindings).all<{ state: string; observations: number; districts: number; markets: number; unknown_units: number }>(),
       ]);
       const regional = buildPublishedRegionCoverage((stateRows.results ?? []).map((row) => ({
         state: row.state,
@@ -727,22 +813,33 @@ export async function handleMandiHistoryRequest(
     }
 
     try {
+      const sourceAwareStorageAvailable = await hasSourceAwareStorage(env.HISTORY_DB);
       const where = ["snapshot_date >= ?"];
-      const values: unknown[] = [shiftDateKey(indiaDateKey(), -(days - 1))];
+      const filterValues: unknown[] = [shiftDateKey(indiaDateKey(), -(days - 1))];
       for (const field of ["state", "district", "market", "commodity"] as const) {
         const value = url.searchParams.get(field)?.trim();
         if (value) {
           where.push(`${field} = ?`);
-          values.push(value);
+          filterValues.push(value);
         }
       }
-      values.push(limit);
-      const result = await env.HISTORY_DB.prepare(`
-        ${HISTORY_SELECT}
-        WHERE ${where.join(" AND ")}
-        ORDER BY snapshot_date DESC, arrival_date DESC, state ASC, market ASC
-        LIMIT ?
-      `).bind(...values).all<Record<string, unknown>>();
+      const sourceBindings: unknown[] = sourceAwareStorageAvailable
+        ? [SOURCE_ID, SOURCE_PRICE_BASIS]
+        : [];
+      const query = sourceAwareStorageAvailable
+        ? `${SOURCE_HISTORY_SELECT} AND ${where.join(" AND ")}`
+        : `${HISTORY_SELECT} WHERE ${where.join(" AND ")}`;
+      const countPrefix = sourceAwareStorageAvailable ? "source_id=? AND price_basis=? AND " : "";
+      const countSql = `SELECT COUNT(*) AS total FROM ${sourceAwareStorageAvailable ? "mandi_source_observations" : "mandi_price_history"} WHERE ${countPrefix}${where.join(" AND ")}`;
+      const values = [...sourceBindings, ...filterValues];
+      const [result, total] = await Promise.all([
+        env.HISTORY_DB.prepare(`
+          ${query}
+          ORDER BY snapshot_date DESC, arrival_date DESC, state ASC, market ASC
+          LIMIT ?
+        `).bind(...values, limit).all<Record<string, unknown>>(),
+        env.HISTORY_DB.prepare(countSql).bind(...values).first<{ total: number }>(),
+      ]);
       const records = (result.results ?? []).map((row) => ({
         ...row,
         snapshotDate: row.snapshotDate,
@@ -751,9 +848,6 @@ export async function handleMandiHistoryRequest(
         max_price: row.max_price === null ? null : Number(row.max_price),
         modal_price: row.modal_price === null ? null : Number(row.modal_price),
       }));
-      const total = await env.HISTORY_DB.prepare(`
-        SELECT COUNT(*) AS total FROM mandi_price_history WHERE ${where.join(" AND ")}
-      `).bind(...values.slice(0, -1)).first<{ total: number }>();
       return jsonResponse({
         success: true,
         data: records,
@@ -827,7 +921,28 @@ export async function runMandiHistorySyncBatch(
   const lockStarted = now.toISOString();
   const lockUntil = new Date(now.getTime() + LOCK_DURATION_MS).toISOString();
   const epoch = "1970-01-01T00:00:00.000Z";
-  let sourceAwareStorageAvailable = false;
+
+  // Avoid any lock writes once today's snapshot is terminal. This keeps the
+  // ten-minute Cron from consuming D1 write quota for an already-complete day.
+  const sourceAwareStorageAvailable = await hasSourceAwareStorage(db);
+  const preflightRun = sourceAwareStorageAvailable
+    ? await db.prepare(
+        "SELECT * FROM mandi_source_sync_runs WHERE source_id=? AND sync_date=?",
+      ).bind(SOURCE_ID, snapshotDate).first<SourceSyncRun>()
+    : await db.prepare(
+        "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
+      ).bind(snapshotDate).first<SyncRun>();
+  if (preflightRun && isTerminal(preflightRun.status)) {
+    return {
+      status: "already-complete",
+      syncDate: snapshotDate,
+      nextOffset: preflightRun.next_offset,
+      pagesFetched: preflightRun.pages_fetched,
+      recordsSaved: preflightRun.records_saved,
+      sourceTotal: preflightRun.source_total,
+      message: `Today's national mandi snapshot is already ${preflightRun.status}.`,
+    };
+  }
 
   await db.prepare(
     "INSERT OR IGNORE INTO mandi_sync_locks(lock_id,lock_until) VALUES(?,?)",
@@ -840,13 +955,6 @@ export async function runMandiHistorySyncBatch(
   }
 
   try {
-    sourceAwareStorageAvailable = await hasSourceAwareStorage(db);
-    await db.prepare(`
-      INSERT OR IGNORE INTO mandi_sync_runs (
-        sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
-        source_total,updated_at,completed_at,last_error
-      ) VALUES (?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
-    `).bind(snapshotDate, now.toISOString()).run();
     if (sourceAwareStorageAvailable) {
       await db.prepare(`
         INSERT OR IGNORE INTO mandi_source_sync_runs (
@@ -854,12 +962,25 @@ export async function runMandiHistorySyncBatch(
           source_total,updated_at,completed_at,last_error
         ) VALUES (?, ?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
       `).bind(SOURCE_ID, snapshotDate, now.toISOString()).run();
+    } else {
+      await db.prepare(`
+        INSERT OR IGNORE INTO mandi_sync_runs (
+          sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
+          source_total,updated_at,completed_at,last_error
+        ) VALUES (?, 'running', 0, 0, 0, 0, NULL, ?, NULL, NULL)
+      `).bind(snapshotDate, now.toISOString()).run();
     }
 
-    let run = await db.prepare(
-      "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
-    ).bind(snapshotDate).first<SyncRun>();
+    const readActiveRun = () => sourceAwareStorageAvailable
+      ? db.prepare(
+          "SELECT * FROM mandi_source_sync_runs WHERE source_id=? AND sync_date=?",
+        ).bind(SOURCE_ID, snapshotDate).first<SourceSyncRun>()
+      : db.prepare(
+          "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
+        ).bind(snapshotDate).first<SyncRun>();
+    let run = await readActiveRun();
     if (!run) throw new Error("Could not initialise the daily D1 sync record.");
+
     if (isTerminal(run.status)) {
       return {
         status: "already-complete",
@@ -871,26 +992,33 @@ export async function runMandiHistorySyncBatch(
         message: `Today's national mandi snapshot is already ${run.status}.`,
       };
     }
+
     if (run.status === "failed") {
-      await db.prepare(
-        "UPDATE mandi_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE sync_date=?",
-      ).bind(new Date().toISOString(), snapshotDate).run();
       if (sourceAwareStorageAvailable) {
         await db.prepare(
           "UPDATE mandi_source_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE source_id=? AND sync_date=?",
         ).bind(new Date().toISOString(), SOURCE_ID, snapshotDate).run();
+      } else {
+        await db.prepare(
+          "UPDATE mandi_sync_runs SET status='running',updated_at=?,last_error=NULL WHERE sync_date=?",
+        ).bind(new Date().toISOString(), snapshotDate).run();
       }
       run = { ...run, status: "running" };
     }
 
-    const cutoff = retentionStartDate(scheduledAt);
-    await db.prepare(
-      "DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?",
-    ).bind(now.toISOString(), cutoff).run();
-    if (sourceAwareStorageAvailable) {
-      await db.prepare(
-        "DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?",
-      ).bind(now.toISOString(), cutoff).run();
+    // Cleanup is a once-per-snapshot operation. The canonical source table
+    // replaces the legacy table as the active store after migration 0002.
+    if (run.pages_fetched === 0) {
+      const cutoff = retentionStartDate(scheduledAt);
+      if (sourceAwareStorageAvailable) {
+        await db.prepare(
+          "DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?",
+        ).bind(now.toISOString(), cutoff).run();
+      } else {
+        await db.prepare(
+          "DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?",
+        ).bind(now.toISOString(), cutoff).run();
+      }
     }
 
     let pagesThisBatch = 0;
@@ -898,25 +1026,25 @@ export async function runMandiHistorySyncBatch(
     while (pagesThisBatch < MAX_PAGES_PER_BATCH) {
       const page = await fetchPricePage(env, run.next_offset);
       const fetchedAt = new Date().toISOString();
-      const expiresAt = new Date(Date.parse(fetchedAt) + HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const expiresAt = new Date(Date.parse(fetchedAt) + HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1_000).toISOString();
       const records = page.data.map(normaliseRecord).filter((record): record is MandiRecord => record !== null);
+
       if (records.length) {
-        const statements = records.map((record) => toHistoryStatement(db, record, snapshotDate, fetchedAt, expiresAt));
-        const writeResults = await db.batch(statements);
-        savedThisBatch += writeResults.reduce((sum, result) => sum + Number(result.meta?.changes ?? 0), 0);
-        if (sourceAwareStorageAvailable) {
-          const sourceStatements = records.map((record) =>
-            toSourceObservationStatement(
+        const statements = sourceAwareStorageAvailable
+          ? records.map((record) => toSourceObservationStatement(
               db,
               record,
               snapshotDate,
               fetchedAt,
               page.meta.upstreamUpdatedAt ?? null,
               expiresAt,
-            ),
-          );
-          await db.batch(sourceStatements);
-        }
+            ))
+          : records.map((record) => toHistoryStatement(db, record, snapshotDate, fetchedAt, expiresAt));
+        const writeResults = await db.batch(statements);
+        savedThisBatch += writeResults.reduce(
+          (sum, result) => sum + Number(result.meta?.changes ?? 0),
+          0,
+        );
       }
 
       const offset = run.next_offset;
@@ -925,22 +1053,8 @@ export async function runMandiHistorySyncBatch(
       const reachedLimit = page.meta.truncated || (hasMore && nextOffset >= MAX_SOURCE_OFFSET);
       const status: SyncRun["status"] = reachedLimit ? "partial" : hasMore ? "running" : "complete";
       const completedAt = status === "running" ? null : new Date().toISOString();
-      await db.prepare(`
-        UPDATE mandi_sync_runs
-        SET next_offset=?,pages_fetched=pages_fetched+1,records_seen=records_seen+?,
-            records_saved=records_saved+?,source_total=?,status=?,updated_at=?,
-            completed_at=?,last_error=NULL
-        WHERE sync_date=?
-      `).bind(
-        nextOffset,
-        page.data.length,
-        records.length,
-        page.meta.total,
-        status,
-        new Date().toISOString(),
-        completedAt,
-        snapshotDate,
-      ).run();
+      const updatedAt = new Date().toISOString();
+
       if (sourceAwareStorageAvailable) {
         await db.prepare(`
           UPDATE mandi_source_sync_runs
@@ -951,20 +1065,36 @@ export async function runMandiHistorySyncBatch(
         `).bind(
           nextOffset,
           page.data.length,
-          records.length,
+          savedThisBatch,
           page.meta.total,
           status,
-          new Date().toISOString(),
+          updatedAt,
           completedAt,
           SOURCE_ID,
+          snapshotDate,
+        ).run();
+      } else {
+        await db.prepare(`
+          UPDATE mandi_sync_runs
+          SET next_offset=?,pages_fetched=pages_fetched+1,records_seen=records_seen+?,
+              records_saved=records_saved+?,source_total=?,status=?,updated_at=?,
+              completed_at=?,last_error=NULL
+          WHERE sync_date=?
+        `).bind(
+          nextOffset,
+          page.data.length,
+          savedThisBatch,
+          page.meta.total,
+          status,
+          updatedAt,
+          completedAt,
           snapshotDate,
         ).run();
       }
 
       pagesThisBatch += 1;
-      run = (await db.prepare(
-        "SELECT * FROM mandi_sync_runs WHERE sync_date=?",
-      ).bind(snapshotDate).first<SyncRun>())!;
+      run = await readActiveRun();
+      if (!run) throw new Error("The daily D1 sync progress record disappeared.");
       if (status !== "running") break;
       if (nextOffset <= offset) {
         throw new Error("Government price pagination did not advance.");
@@ -987,23 +1117,40 @@ export async function runMandiHistorySyncBatch(
   } catch (error) {
     const failedAt = new Date().toISOString();
     const failureMessage = error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error";
-    await db.prepare(`
-      UPDATE mandi_sync_runs
-      SET status='failed',updated_at=?,last_error=?
-      WHERE sync_date=?
-    `).bind(failedAt, failureMessage, snapshotDate).run();
-    if (sourceAwareStorageAvailable) {
-      await db.prepare(`
-        UPDATE mandi_source_sync_runs
-        SET status='failed',updated_at=?,last_error=?
-        WHERE source_id=? AND sync_date=?
-      `).bind(failedAt, failureMessage, SOURCE_ID, snapshotDate).run();
+    try {
+      if (sourceAwareStorageAvailable) {
+        await db.prepare(`
+          UPDATE mandi_source_sync_runs
+          SET status='failed',updated_at=?,last_error=?
+          WHERE source_id=? AND sync_date=?
+        `).bind(failedAt, failureMessage, SOURCE_ID, snapshotDate).run();
+      } else {
+        await db.prepare(`
+          UPDATE mandi_sync_runs
+          SET status='failed',updated_at=?,last_error=?
+          WHERE sync_date=?
+        `).bind(failedAt, failureMessage, snapshotDate).run();
+      }
+    } catch (statusError) {
+      console.error(JSON.stringify({
+        event: "mandi_history_failure_status_write_failed",
+        error: statusError instanceof Error ? statusError.message : String(statusError),
+      }));
     }
     throw error;
   } finally {
-    await db.prepare(
-      "UPDATE mandi_sync_locks SET lock_until=? WHERE lock_id=? AND lock_until=?",
-    ).bind(epoch, LOCK_ID, lockUntil).run();
+    try {
+      await db.prepare(
+        "UPDATE mandi_sync_locks SET lock_until=? WHERE lock_id=? AND lock_until=?",
+      ).bind(epoch, LOCK_ID, lockUntil).run();
+    } catch (lockError) {
+      // If D1 is over quota, the lease naturally expires. Do not replace the
+      // original upstream/write error with a secondary lock-release error.
+      console.error(JSON.stringify({
+        event: "mandi_history_lock_release_failed",
+        error: lockError instanceof Error ? lockError.message : String(lockError),
+      }));
+    }
   }
 }
 
