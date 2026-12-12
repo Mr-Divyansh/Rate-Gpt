@@ -72,7 +72,7 @@ jobs:
           if [ "$sync_state" = "partial" ]; then
             echo "::warning::The latest $SOURCE_ID sync is partial; inspect the persisted cursor and next scheduled batch."
           fi
-          echo "D1 source-aware history is available; $SOURCE_ID status=$sync_state age=\${age_seconds}s."
+          echo "D1 source-aware history is available; $SOURCE_ID status=$sync_state age=${age_seconds}s."
 
       - name: Verify the live source-aware aggregate endpoint
         run: |
@@ -100,3 +100,34 @@ jobs:
             echo "::warning::The upstream price dataset is marked stale."
           fi
           echo "Aggregate endpoint healthy; mode=$mode availableIndependentFallbacks=$fallback_count freshness=$freshness."
+
+      - name: Check published-price coverage and data quality
+        run: |
+          set -euo pipefail
+          coverage="$(curl --fail --silent --show-error --max-time 20 \
+            "https://rategpt.cv/api/v1/prices/coverage")"
+          echo "$coverage" | jq -e '
+            .success == true
+            and .data.coverageScope == "published-price-observations"
+            and .data.expectedRegionCount == 36
+            and (.data.snapshotDate // "") != ""
+            and (.data.regionsWithObservationsCount // 0) >= 0
+            and (.data.regionsWithoutObservations | type) == "array"
+            and .data.directoryComparisonAvailable == false
+          ' >/dev/null || {
+            echo "::error::Published-price coverage endpoint is unavailable or returned an invalid coverage contract."
+            exit 1
+          }
+
+          observed="$(echo "$coverage" | jq -r '.data.regionsWithObservationsCount')"
+          expected="$(echo "$coverage" | jq -r '.data.expectedRegionCount')"
+          unknown_unit_pct="$(echo "$coverage" | jq -r '.data.unknownUnitPercent // 0')"
+          missing_regions="$(echo "$coverage" | jq -r '.data.regionsWithoutObservations | join(", ")')"
+
+          if [ "$observed" -lt "$expected" ]; then
+            echo "::warning::Published OGD observations cover $observed/$expected state/UT regions. Missing regions: $missing_regions. This is not proof their mandis are closed or unregistered."
+          fi
+          if [ "$(awk -v pct="$unknown_unit_pct" 'BEGIN { print (pct > 0) }')" -eq 1 ]; then
+            echo "::warning::" "$unknown_unit_pct" "% of source observations have no published unit. Do not assume a unit or convert these prices."
+          fi
+          echo "Published price coverage: $observed/$expected regions; unknown source units: $unknown_unit_pct%."
