@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   check(Boolean(spec?.openapi === "3.1.0" && spec?.paths), "source OpenAPI document is valid OpenAPI 3.1 JSON");
   check(sourceText === publicText, "public OpenAPI copy exactly matches the source specification");
 
-  const expected = ["/", "/health", "/meta/filters", "/meta/sources", "/prices", "/prices/aggregate", "/prices/compare", "/commodities/search", "/prices/trend", "/sync-status", "/contact"];
+  const expected = ["/", "/health", "/meta/filters", "/meta/sources", "/prices", "/prices/aggregate", "/prices/compare", "/commodities/search", "/prices/trend", "/prices/coverage", "/sync-status", "/contact"];
   for (const path of expected) {
     check(Boolean(spec?.paths?.[path]), `OpenAPI documents ${path}`);
   }
@@ -73,6 +73,7 @@ async function main(): Promise<void> {
     "aggregate API exposes pagination, freshness and only counts independent providers that are actually available",
   );
   check(/GET \/prices\/aggregate/.test(apiDocs), "human-readable API guide documents the source-aware aggregation endpoint");
+  check(/GET \/prices\/coverage/.test(apiDocs), "human-readable API guide documents published price coverage and its limitations");
   check(/POST \/contact/.test(apiDocs), "human-readable API guide documents contact submission");
   check(
     !/Read-only API for/.test(spec?.info?.description ?? ""),

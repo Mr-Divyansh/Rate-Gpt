@@ -78,6 +78,69 @@ interface SourceSyncRun extends SyncRun {
   source_id: string;
 }
 
+
+const EXPECTED_INDIAN_REGIONS = [
+  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+  "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa",
+  "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka",
+  "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+  "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim",
+  "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+] as const;
+
+const STATE_LABEL_ALIASES: Record<string, string> = {
+  "andaman and nicobar": "Andaman and Nicobar Islands",
+  "chattisgarh": "Chhattisgarh",
+  "keralam": "Kerala",
+  "nct of delhi": "Delhi",
+};
+
+interface StateCoverageRow {
+  state: string;
+  observations: number;
+  districts: number;
+  markets: number;
+  unknownUnits: number;
+}
+
+function buildPublishedRegionCoverage(rows: readonly StateCoverageRow[]) {
+  const byRegion = new Map<string, StateCoverageRow>();
+  const unexpectedStateLabels: string[] = [];
+  const expected = new Set<string>(EXPECTED_INDIAN_REGIONS);
+  for (const row of rows) {
+    const raw = row.state.trim();
+    const canonical = STATE_LABEL_ALIASES[raw.toLocaleLowerCase("en-IN")] ?? raw;
+    if (!expected.has(canonical)) unexpectedStateLabels.push(raw);
+    const current = byRegion.get(canonical);
+    if (current) {
+      current.observations += row.observations;
+      current.districts += row.districts;
+      current.markets += row.markets;
+      current.unknownUnits += row.unknownUnits;
+    } else {
+      byRegion.set(canonical, { ...row, state: canonical });
+    }
+  }
+  const regionsWithObservations = [...byRegion.values()]
+    .filter((row) => row.observations > 0)
+    .sort((left, right) => right.observations - left.observations || left.state.localeCompare(right.state));
+  const observed = new Set(regionsWithObservations.map((row) => row.state));
+  const regionsWithoutObservations = EXPECTED_INDIAN_REGIONS.filter((region) => !observed.has(region));
+  return {
+    expectedRegionCount: EXPECTED_INDIAN_REGIONS.length,
+    regionsWithObservations,
+    regionsWithoutObservations,
+    unexpectedStateLabels: [...new Set(unexpectedStateLabels)].sort(),
+    regionsWithObservationsCount: regionsWithObservations.length,
+    regionsWithoutObservationsCount: regionsWithoutObservations.length,
+    regionalPublicationCoveragePercent: Math.round(regionsWithObservations.length / EXPECTED_INDIAN_REGIONS.length * 10000) / 100,
+  };
+}
+
+export function regionCoverageHelpersForTest(rows: readonly StateCoverageRow[]) {
+  return buildPublishedRegionCoverage(rows);
+}
+
 const SOURCE_ID = "ogd-agmarknet-current-daily";
 const SOURCE_LINEAGE_ID = "agmarknet-current-daily-feed";
 const SOURCE_PRICE_BASIS = "daily-market-report";
@@ -568,6 +631,86 @@ export async function handleMandiHistoryRequest(
         },
         message: "Live prices are available; historical storage is temporarily unreachable.",
       });
+    }
+  }
+
+
+  if (url.pathname === "/api/v1/prices/coverage" && request.method === "GET") {
+    if (!env.HISTORY_DB) return unavailableHistory("Published price coverage is unavailable because D1 storage is not configured.");
+    try {
+      const latest = await env.HISTORY_DB.prepare("SELECT MAX(snapshot_date) AS snapshot_date FROM mandi_price_history").first<{ snapshot_date: string | null }>();
+      const snapshotDate = latest?.snapshot_date ?? null;
+      if (!snapshotDate) {
+        return jsonResponse({
+          success: true,
+          data: {
+            source: "Government of India OGD / AGMARKNET",
+            sourceId: SOURCE_ID,
+            coverageScope: "published-price-observations",
+            snapshotDate: null,
+            totalObservations: 0,
+            expectedRegionCount: EXPECTED_INDIAN_REGIONS.length,
+            regionsWithObservations: [],
+            regionsWithoutObservations: [...EXPECTED_INDIAN_REGIONS],
+            regionalPublicationCoveragePercent: 0,
+            directoryComparisonAvailable: false,
+          },
+          message: "No daily price snapshot has been stored yet.",
+        });
+      }
+      const [summary, stateRows] = await Promise.all([
+        env.HISTORY_DB.prepare(
+          "SELECT COUNT(*) AS total_observations, COUNT(DISTINCT state) AS raw_state_labels, COUNT(DISTINCT state || '|' || district) AS districts, COUNT(DISTINCT state || '|' || district || '|' || market) AS markets, COUNT(DISTINCT commodity) AS commodities, SUM(CASE WHEN source_unit IS NULL OR trim(source_unit)='' OR lower(trim(source_unit))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units, SUM(CASE WHEN min_price IS NULL OR max_price IS NULL OR modal_price IS NULL THEN 1 ELSE 0 END) AS incomplete_price_observations, SUM(CASE WHEN min_price < 0 OR max_price < 0 OR modal_price < 0 THEN 1 ELSE 0 END) AS negative_price_observations, MIN(arrival_date) AS oldest_event_date, MAX(arrival_date) AS newest_event_date FROM mandi_price_history WHERE snapshot_date=?"
+        ).bind(snapshotDate).first<Record<string, number | string | null>>(),
+        env.HISTORY_DB.prepare(
+          "SELECT state, COUNT(*) AS observations, COUNT(DISTINCT district) AS districts, COUNT(DISTINCT market) AS markets, SUM(CASE WHEN source_unit IS NULL OR trim(source_unit)='' OR lower(trim(source_unit))='not provided by source' THEN 1 ELSE 0 END) AS unknown_units FROM mandi_price_history WHERE snapshot_date=? GROUP BY state ORDER BY observations DESC, state ASC"
+        ).bind(snapshotDate).all<{ state: string; observations: number; districts: number; markets: number; unknown_units: number }>(),
+      ]);
+      const regional = buildPublishedRegionCoverage((stateRows.results ?? []).map((row) => ({
+        state: row.state,
+        observations: Number(row.observations ?? 0),
+        districts: Number(row.districts ?? 0),
+        markets: Number(row.markets ?? 0),
+        unknownUnits: Number(row.unknown_units ?? 0),
+      })));
+      const totalObservations = Number(summary?.total_observations ?? 0);
+      const unknownUnits = Number(summary?.unknown_units ?? 0);
+      return jsonResponse({
+        success: true,
+        data: {
+          source: "Government of India OGD / AGMARKNET",
+          sourceId: SOURCE_ID,
+          coverageScope: "published-price-observations",
+          coverageStatus: regional.regionsWithoutObservationsCount > 0 ? "partial" : "regional-publication-observed",
+          snapshotDate,
+          totalObservations,
+          rawStateLabelCount: Number(summary?.raw_state_labels ?? 0),
+          regionsWithObservations: regional.regionsWithObservations,
+          regionsWithObservationsCount: regional.regionsWithObservationsCount,
+          regionsWithoutObservations: regional.regionsWithoutObservations,
+          regionsWithoutObservationsCount: regional.regionsWithoutObservationsCount,
+          expectedRegionCount: regional.expectedRegionCount,
+          regionalPublicationCoveragePercent: regional.regionalPublicationCoveragePercent,
+          unexpectedStateLabels: regional.unexpectedStateLabels,
+          districts: Number(summary?.districts ?? 0),
+          markets: Number(summary?.markets ?? 0),
+          commodities: Number(summary?.commodities ?? 0),
+          unknownUnitObservations: unknownUnits,
+          unknownUnitPercent: totalObservations > 0 ? Math.round(unknownUnits / totalObservations * 10000) / 100 : 0,
+          incompletePriceObservations: Number(summary?.incomplete_price_observations ?? 0),
+          negativePriceObservations: Number(summary?.negative_price_observations ?? 0),
+          oldestEventDate: summary?.oldest_event_date ?? null,
+          newestEventDate: summary?.newest_event_date ?? null,
+          directoryComparisonAvailable: false,
+          marketsWithoutObservation: null,
+          interpretation: "This endpoint reports records published by the active price source in the selected national snapshot. A region absent here has no observation in this snapshot; this does not mean its mandi is closed, unregistered or permanently unsupported. Market-level gaps require a separate join with the administrative mandi directory.",
+          timestamp: new Date().toISOString(),
+        },
+        message: "Published mandi price source coverage",
+      });
+    } catch (error) {
+      console.error(JSON.stringify({ event: "mandi_price_coverage_failed", error: error instanceof Error ? error.message : String(error) }));
+      return unavailableHistory("Published price coverage is temporarily unavailable.");
     }
   }
 

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import {
   fetchPricePage,
   historyDateHelpersForTest,
+  regionCoverageHelpersForTest,
 } from "../../../cloudflare/mandi-history.js";
 
 function assert(condition: boolean, message: string): void {
@@ -66,6 +67,15 @@ async function main(): Promise<void> {
   assert(helpers.today === "2026-12-12", "snapshot date rolls over at midnight India time");
   assert(helpers.fromDate === "2026-11-28", "15-day retention includes today and the previous 14 dates");
   assert(helpers.key.includes("smy baijnath") && helpers.key.endsWith("2026-12-12"), "fallback record identity includes market and arrival date");
+  const coverage = regionCoverageHelpersForTest([
+    { state: "Andaman and Nicobar", observations: 10, districts: 1, markets: 1, unknownUnits: 10 },
+    { state: "Andaman and Nicobar Islands", observations: 5, districts: 1, markets: 1, unknownUnits: 5 },
+    { state: "Chattisgarh", observations: 4, districts: 2, markets: 3, unknownUnits: 4 },
+    { state: "Keralam", observations: 7, districts: 2, markets: 2, unknownUnits: 7 },
+    { state: "Himachal Pradesh", observations: 14, districts: 2, markets: 2, unknownUnits: 14 },
+  ]);
+  assert(coverage.regionsWithObservationsCount === 4 && coverage.regionsWithObservations.find((row) => row.state === "Andaman and Nicobar Islands")?.observations === 15, "coverage helper canonicalizes state aliases and combines duplicate region labels");
+  assert(coverage.regionsWithoutObservationsCount === 32 && coverage.regionsWithoutObservations.includes("Meghalaya") && coverage.regionalPublicationCoveragePercent === 11.11, "coverage helper lists absent publication regions without claiming their mandis are closed");
 
   const [
     worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript,
@@ -119,6 +129,8 @@ async function main(): Promise<void> {
   assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
   assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
   assert(history.includes("hasSourceAwareStorage") && history.includes("if (sourceAwareStorageAvailable)"), "the Worker keeps legacy D1 history sync operational until migration 0002 is applied");
+  assert(history.includes('url.pathname === "/api/v1/prices/coverage"') && history.includes("regionsWithoutObservations") && history.includes("unknownUnitObservations"), "coverage route reports published regions and unknown units");
+  assert(history.includes("directoryComparisonAvailable: false") && history.includes("marketsWithoutObservation: null"), "coverage route does not claim an unimplemented administrative-directory join");
   assert(smoke.includes('process.env.RATE_GPT_BASE_URL || "https://rategpt.cv"') && smoke.includes('"cloudflare-d1-15-day"'), "production smoke tests target Cloudflare and require D1 history");
   assert(workflow.includes("BASE_URL: https://rategpt.cv") && workflow.includes("RATE_GPT_BASE_URL: https://rategpt.cv"), "the release workflow tests the public Cloudflare domain");
   assert(!ui.includes("MongoDB") && ui.includes("unitUnavailable: \"Unit not provided by source\""), "history UI has storage-provider-neutral errors and a defined unknown-unit label");

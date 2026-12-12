@@ -489,6 +489,20 @@
           }
         }
       }
+    },
+    "/prices/coverage": {
+      "get": {
+        "summary": "Report coverage of published mandi price observations",
+        "description": "Returns the latest stored OGD/AGMARKNET snapshot's observed state/UT coverage, district, market and commodity counts, unknown-unit count and price-field quality. An absent region means no observation was published in that snapshot; this endpoint does not infer that mandis are closed or unregistered and does not claim a complete administrative-directory join.",
+        "responses": {
+          "200": {
+            "description": "Latest published-price snapshot coverage and data-quality summary"
+          },
+          "503": {
+            "description": "D1 history storage is unavailable"
+          }
+        }
+      }
     }
   }
 }

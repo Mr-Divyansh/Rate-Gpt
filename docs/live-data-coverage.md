@@ -1,5 +1,26 @@
 # Live mandi data coverage and source limitations
 
+## Verified production snapshot audit
+
+A read-only query of production D1 history on **12 December 2026** found that the latest stored snapshot, dated 2026-12-12, contains:
+
+| Measure | Verified value |
+| --- | ---: |
+| Published observation rows | 8,619 |
+| Canonical state / UT regions with observations | 25 of 36 (69.44%) |
+| Districts represented | 414 |
+| Markets with at least one observation | 1,099 |
+| Commodities represented | 208 |
+| Records with unknown source unit | 8,619 (100%) |
+| Records missing min, max or modal price | 0 |
+| Records with negative price fields | 0 |
+
+The 11 expected regions without an observation in this snapshot were Arunachal Pradesh, Dadra and Nagar Haveli and Daman and Diu, Delhi, Jharkhand, Ladakh, Lakshadweep, Manipur, Meghalaya, Mizoram, Puducherry and Sikkim. Known publisher-label variants Andaman and Nicobar, Chattisgarh and Keralam were normalized to their expected administrative labels for this comparison.
+
+These are **published OGD / AGMARKNET observations**, not a complete registered-mandi inventory. A region missing from one snapshot is not necessarily unregistered, closed or unsupported. A market-by-market missing-observation report requires an actual join against the administrative directory. All 8,619 rows had no source-reported unit; never assume ₹/quintal or ₹/kg from this data.
+
+The Worker exposes GET /api/v1/prices/coverage for the latest snapshot's observed regions and quality counts. It explicitly sets directoryComparisonAvailable to false until a reliable directory join is implemented.
+
 ## Current live price source
 
 Rate-GPT currently retrieves live price observations from the Government of India's OGD resource:
