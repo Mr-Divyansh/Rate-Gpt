@@ -311,6 +311,16 @@ router.get("/prices/aggregate", async (req: Request, res: Response) => {
     const conflictCount = result.aggregates.filter((aggregate) =>
       aggregate.comparisonStatus === "conflict",
     ).length;
+    const sourceMeta = availableProviders[0]?.metadata ?? {};
+    const limit = Number.isInteger(sourceMeta.limit) ? Number(sourceMeta.limit) : (query.limit ?? 50);
+    const offset = Number.isInteger(sourceMeta.offset) ? Number(sourceMeta.offset) : (query.offset ?? 0);
+    const nextOffset = Number.isInteger(sourceMeta.nextOffset) ? Number(sourceMeta.nextOffset) : offset;
+    const upstreamHasNext = sourceMeta.upstreamHasNext === true;
+    const truncated = sourceMeta.truncated === true;
+    const hasNext = upstreamHasNext && !truncated && nextOffset > offset;
+    const total = typeof sourceMeta.total === "number" && Number.isFinite(sourceMeta.total)
+      ? sourceMeta.total
+      : null;
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300, max-age=0");
     res.setHeader("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=300");
     return sendSuccess(
@@ -326,6 +336,19 @@ router.get("/prices/aggregate", async (req: Request, res: Response) => {
         providerStatus: result.providers,
         count: result.aggregates.length,
         conflictCount,
+        limit,
+        offset,
+        nextOffset,
+        total,
+        hasNext,
+        upstreamHasNext,
+        truncated,
+        source: typeof sourceMeta.source === "string" ? sourceMeta.source : "Government of India OGD / AGMARKNET",
+        sourceId: availableProviders[0]?.sourceId ?? null,
+        fetchedAt: typeof sourceMeta.fetchedAt === "string" ? sourceMeta.fetchedAt : null,
+        upstreamUpdatedAt: typeof sourceMeta.sourceUpdatedAt === "string" ? sourceMeta.sourceUpdatedAt : null,
+        cacheStatus: typeof sourceMeta.cacheStatus === "string" ? sourceMeta.cacheStatus : "live",
+        freshnessStatus: typeof sourceMeta.freshnessStatus === "string" ? sourceMeta.freshnessStatus : "unknown",
         query: {
           state: query.state ?? null,
           district: query.district ?? null,

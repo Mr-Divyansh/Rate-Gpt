@@ -14,6 +14,11 @@ async function main(): Promise<void> {
   ]);
 
   assert(
+    priceScript.includes("fetchAggregatedPrices") && priceScript.includes("aggregationWarning") &&
+      priceScript.includes("sync.singleSource") && priceScript.includes("sync.conflicts"),
+    "the mandi page loads source-aware daily aggregates and visibly reports single-source, fallback and conflict states",
+  );
+  assert(
     priceScript.includes('import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";'),
     "the mandi results page uses the tested source-unit helpers",
   );
@@ -38,7 +43,9 @@ async function main(): Promise<void> {
   );
   assert(
     translations.includes('"alternatives.title": "Other mandis with reported prices"') &&
-      translations.includes('"alternatives.title": "दूसरी मंडियाँ जहाँ भाव उपलब्ध हैं"'),
+      translations.includes('"alternatives.title": "दूसरी मंडियाँ जहाँ भाव उपलब्ध हैं"') &&
+      translations.includes('"sync.singleSource": "अभी केवल एक सत्यापित मूल्य स्रोत सक्रिय है; अलग स्रोत से भाव का मिलान नहीं हुआ है।"') &&
+      translations.includes('"sync.aggregationFallback": "एग्रीगेशन सेवा उपलब्ध नहीं; सामान्य सरकारी डेटा दिखाया गया है।"'),
     "alternative mandi UI has English and Hindi translations",
   );
   assert(

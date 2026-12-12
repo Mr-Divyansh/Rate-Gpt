@@ -53,6 +53,7 @@ const ogdProvider: MandiPriceProviderAdapter = {
         upstreamHasNext: result.meta.upstreamHasNext,
         truncated: result.meta.truncated,
         cacheStatus: result.meta.cacheStatus,
+        freshnessStatus: result.meta.freshnessStatus,
       },
     };
   },

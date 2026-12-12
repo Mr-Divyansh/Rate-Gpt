@@ -429,11 +429,34 @@ export async function collectAggregatedMandiPrices(
     Object.values(MANDI_SOURCES).map((source) => [source.id, source]),
   );
   for (const provider of eligibleProviders) sourceMap.set(provider.source.id, provider.source);
+  const aggregates = aggregateMandiObservations(
+    results.flatMap((result) => result.observations),
+    { now, sources: [...sourceMap.values()] },
+  );
+  const sort = query.sort ?? "date_desc";
+  const compareText = (left: string, right: string) => left.localeCompare(right, "en-IN");
+  const comparePrice = (left: AggregatedMandiPrice, right: AggregatedMandiPrice) => {
+    const a = left.selectedObservation?.priceValue;
+    const b = right.selectedObservation?.priceValue;
+    if (a === null || a === undefined) return b === null || b === undefined ? 0 : 1;
+    if (b === null || b === undefined) return -1;
+    return a - b;
+  };
+  aggregates.sort((left, right) => {
+    switch (sort) {
+      case "modal_price_asc": return comparePrice(left, right);
+      case "modal_price_desc": return comparePrice(right, left);
+      case "market_asc": return compareText(left.location.market, right.location.market);
+      case "market_desc": return compareText(right.location.market, left.location.market);
+      case "date_asc": return left.eventDate.localeCompare(right.eventDate);
+      case "commodity_asc": return compareText(left.crop.commodity, right.crop.commodity);
+      case "commodity_desc": return compareText(right.crop.commodity, left.crop.commodity);
+      case "date_desc":
+      default: return right.eventDate.localeCompare(left.eventDate);
+    }
+  });
   return {
-    aggregates: aggregateMandiObservations(
-      results.flatMap((result) => result.observations),
-      { now, sources: [...sourceMap.values()] },
-    ),
+    aggregates,
     providers: results.map((result) => result.status),
   };
 }
