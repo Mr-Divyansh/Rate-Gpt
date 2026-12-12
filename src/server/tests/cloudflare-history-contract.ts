@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   assert(helpers.fromDate === "2026-11-28", "15-day retention includes today and the previous 14 dates");
   assert(helpers.key.includes("smy baijnath") && helpers.key.endsWith("2026-12-12"), "fallback record identity includes market and arrival date");
 
-  const [worker, history, wranglerText, migration, smoke, workflow, ui] = await Promise.all([
+  const [worker, history, wranglerText, migration, smoke, workflow, ui, assetScript, apiDocs] = await Promise.all([
     readFile("cloudflare/worker.ts", "utf8"),
     readFile("cloudflare/mandi-history.ts", "utf8"),
     readFile("wrangler.jsonc", "utf8"),
@@ -19,6 +19,8 @@ async function main(): Promise<void> {
     readFile("src/server/tests/production-smoke.ts", "utf8"),
     readFile(".github/workflows/production-smoke.yml", "utf8"),
     readFile("script/mandi-history.js", "utf8"),
+    readFile("scripts/prepare-public-assets.js", "utf8"),
+    readFile("docs/api.md", "utf8"),
   ]);
   const wrangler = JSON.parse(wranglerText);
 
@@ -30,6 +32,9 @@ async function main(): Promise<void> {
   assert(wrangler.triggers?.crons?.includes("*/10 * * * *"), "the Worker has a ten-minute history sync trigger");
   assert(wrangler.observability?.logs?.enabled && wrangler.observability?.traces?.enabled, "Worker logs and traces are enabled");
   assert(worker.includes("handleMandiHistoryRequest(request, env)") && worker.includes("scheduled("), "the Worker serves D1 history routes and runs the scheduled collector");
+  assert(history.includes("SYNC_TRIGGER_MOVED") && history.includes("Cloudflare Worker Cron"), "the legacy Mongo sync endpoint is retired on the public Worker API");
+  assert(assetScript.includes('"openapi.json"') && assetScript.includes('"llms.txt"') && assetScript.includes('"docs/api.md"'), "the build publishes OpenAPI, llms and API reference files to the static Worker assets");
+  assert(apiDocs.includes("Cloudflare D1") && !apiDocs.includes("MongoDB snapshot history"), "the public API reference describes the Cloudflare history store");
   assert(history.includes("ON CONFLICT(snapshot_date, record_key) DO UPDATE"), "daily collection is idempotent for each snapshot and source record");
   assert(history.includes("UPDATE mandi_sync_runs") && history.includes("next_offset"), "the sync cursor is persisted so interrupted batches can resume");
   assert(history.includes("upstreamHasNext") && history.includes("reachedLimit ? \"partial\""), "truncated upstream pagination is not marked as fully complete");
