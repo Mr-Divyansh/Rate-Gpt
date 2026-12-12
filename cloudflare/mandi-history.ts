@@ -470,7 +470,7 @@ export async function handleMandiHistoryRequest(
       payload.data.historyStorage = "Cloudflare D1";
       payload.data.scheduler = "Cloudflare Worker Cron: every 10 minutes";
       if (payload.data.endpoints && typeof payload.data.endpoints === "object") {
-        delete payload.data.endpoints.historySync;
+        delete (payload.data.endpoints as Record<string, unknown>).historySync;
       }
       payload.data.openapi = "https://rategpt.cv/openapi.json";
       payload.data.documentation = "https://rategpt.cv/docs/api.md";
