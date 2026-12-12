@@ -68,6 +68,7 @@ $("watchDemo")?.addEventListener("click", () => {
   demoDialog?.showModal();
 });
 demoDialog?.addEventListener("close", stopDemoVideo);
+$("startQuickTour")?.addEventListener("click", () => showFirstVisitWelcome({ openImmediately: true }));
 $("demoTutorialAgain")?.addEventListener("click", () => {
   // A replay is an explicit request, so open the introduction immediately.
   if (demoDialog?.open) demoDialog.close();

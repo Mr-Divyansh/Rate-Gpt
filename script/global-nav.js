@@ -416,28 +416,7 @@ if(!footer){footer=document.createElement("footer");document.body.append(footer)
 renderFooter(footer);
 applyI18n();
 
-// Track a visit in this browser profile, not just completion of the welcome
-// dialog. localStorage is scoped to this site and browser profile, so a new
-// device/profile gets its own first-visit experience.
-const DEVICE_VISIT_KEY = "rateGptDeviceVisited";
-let hasVisitedSite = false;
-try {
-  hasVisitedSite =
-    window.localStorage.getItem(DEVICE_VISIT_KEY) === "1" ||
-    window.localStorage.getItem("rateGptWelcomeSeen") === "1" ||
-    // Older visitors may already have a saved language preference from before
-    // device-visit tracking was introduced.
-    window.localStorage.getItem("rategpt.lang") !== null;
-  if (!hasVisitedSite) window.localStorage.setItem(DEVICE_VISIT_KEY, "1");
-} catch {
-  // If browser storage is blocked, the welcome can still be shown this visit.
-}
-
-// The welcome is homepage-only. A device that has already visited any
-// Rate-GPT page will not see it later; manual replay remains available.
-if (!hasVisitedSite && currentPage === "index.html" && document.body.classList.contains("page-home")) {
-  showFirstVisitWelcome();
-}
+// Onboarding is opt-in: visitors can browse immediately and start the tour from the homepage or demo dialog.
 function applySharedTranslations() {
   const hi = getLang() === "hi";
   const labels = {

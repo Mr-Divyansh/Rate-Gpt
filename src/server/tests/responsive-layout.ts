@@ -420,14 +420,14 @@ async function main() {
   check(!globalNav.includes("function demoMenu()") &&
     !globalNav.includes("demo-menu-trigger") &&
     globalNav.includes("actions.append(languageToggle(), themeToggle(), toggle)") &&
-    globalNav.includes('const DEVICE_VISIT_KEY = "rateGptDeviceVisited"') &&
-    globalNav.includes('window.localStorage.getItem(DEVICE_VISIT_KEY) === "1"') &&
-    globalNav.includes('window.localStorage.getItem("rateGptWelcomeSeen") === "1"') &&
-    globalNav.includes('window.localStorage.getItem("rategpt.lang") !== null') &&
-    globalNav.includes("if (!hasVisitedSite && currentPage === \"index.html\"") &&
-    globalNav.includes("showFirstVisitWelcome();") &&
-    onboardingScript.includes('window.localStorage.setItem("rateGptDeviceVisited", "1")'),
-    "welcome onboarding appears only on a new browser profile's first site visit and stays dismissed on returning devices");
+    !globalNav.includes("DEVICE_VISIT_KEY") &&
+    !globalNav.includes("showFirstVisitWelcome();") &&
+    home.includes('id="startQuickTour"') &&
+    home.includes('data-i18n="home.takeTour"') &&
+    homePreviewScript.includes('$("startQuickTour")?.addEventListener("click", () => showFirstVisitWelcome({ openImmediately: true }))') &&
+    i18n.includes('"home.takeTour": "Take a quick tour"') &&
+    i18n.includes('"home.takeTour": "छोटी-सी गाइड देखें"'),
+    "onboarding never interrupts first page load and opens only from the accessible homepage quick-tour action");
   check(home.includes('href="style/mandi-nav-guide.css"') &&
     mandiNavGuideCss.includes(".mandi-nav-guide") &&
     onboardingCss.includes(".onboarding-farmer-cta") &&
