@@ -224,17 +224,19 @@ async function main() {
   const home = await readFile("index.html", "utf8");
   const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   let schemaValid = false;
+  let homepageGraph: any[] = [];
   if (jsonLd) {
     try {
       const schema = JSON.parse(jsonLd[1]);
-      const graph = Array.isArray(schema["@graph"]) ? schema["@graph"] : [schema];
-      const website = graph.find((entry: any) =>
+      homepageGraph = Array.isArray(schema["@graph"]) ? schema["@graph"] : [schema];
+      const website = homepageGraph.find((entry: any) =>
         entry?.["@type"] === "WebSite" &&
         entry?.url === "https://rategpt.cv/",
       );
       schemaValid = schema["@context"] === "https://schema.org" && Boolean(website);
     } catch {
       schemaValid = false;
+      homepageGraph = [];
     }
   }
   check(schemaValid, "homepage WebSite JSON-LD parses and contains verified identity fields");
@@ -242,9 +244,9 @@ async function main() {
   const expectedOwnerId = "https://rategpt.cv/about.html#divyansh";
   const expectedFounderId = "https://rategpt.cv/about.html#abhay-gautam";
   const organization = schemaValid
-    ? graph.find((entry: any) => entry?.["@type"] === "Organization" && entry?.["@id"] === "https://rategpt.cv/#organization")
+    ? homepageGraph.find((entry: any) => entry?.["@type"] === "Organization" && entry?.["@id"] === "https://rategpt.cv/#organization")
     : null;
-  const people = schemaValid ? graph.filter((entry: any) => entry?.["@type"] === "Person") : [];
+  const people = schemaValid ? homepageGraph.filter((entry: any) => entry?.["@type"] === "Person") : [];
   const owner = people.find((entry: any) => entry?.["@id"] === expectedOwnerId);
   const founder = people.find((entry: any) => entry?.["@id"] === expectedFounderId);
   check(organization?.member?.["@id"] === expectedOwnerId && owner?.name === "Mr. Divyansh" && owner?.jobTitle === "Project Owner and Platform Lead",
@@ -262,6 +264,16 @@ async function main() {
     aboutHtml.includes('data-i18n="about.member2.role">Founder') &&
     aboutHtml.includes('data-i18n="about.member2.name">Abhay Gautam'),
     "About page visibly pairs each person with the requested photograph and project role");
+  const translations = await readFile("script/i18n.js", "utf8");
+  check(translations.includes('"about.member1.role": "Project Owner & Platform Lead"') &&
+    translations.includes('"about.member2.role": "Founder"') &&
+    translations.includes('"about.member2.name": "Abhay Gautam"'),
+    "English About translations use the official owner and founder names");
+  check(translations.includes('"about.member1.role": "प्रोजेक्ट ओनर एवं प्लेटफ़ॉर्म प्रमुख"') &&
+    translations.includes('"about.member2.role": "संस्थापक"') &&
+    translations.includes('"about.member2.name": "अभय गौतम"'),
+    "Hindi About translations use the official owner and founder names");
+
   const aboutSchemaMatch = aboutHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   let aboutSchemaValid = false;
   if (aboutSchemaMatch) {
