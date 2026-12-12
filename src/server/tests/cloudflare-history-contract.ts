@@ -129,7 +129,15 @@ async function main(): Promise<void> {
   assert(sourceMigration.includes("FROM mandi_price_history") && sourceMigration.includes("FROM mandi_sync_runs"), "migration 0002 backfills retained OGD history and sync status instead of discarding existing snapshots");
   assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
   assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
-  assert(history.includes("hasSourceAwareStorage") && history.includes("if (sourceAwareStorageAvailable)"), "the Worker keeps legacy D1 history sync operational until migration 0002 is applied");
+  assert(history.includes("const SOURCE_HISTORY_SELECT") && history.includes("event_date AS arrival_date") && history.includes("unit AS source_unit"), "source-aware observations map back to the unchanged public history response contract");
+  assert(history.includes("FROM mandi_source_observations WHERE source_id=? AND price_basis=?"), "source-aware history routes read only the canonical active price source");
+  assert(history.includes("WHERE source_id=? AND price_basis=? AND snapshot_date=?"), "coverage metrics are scoped to the active provider and snapshot");
+  assert(history.includes("if (run.pages_fetched === 0)") && !history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?").includes("if (run.pages_fetched === 0)"), "retention cleanup runs only at the start of a daily snapshot");
+  assert(history.includes("const preflightRun") && history.includes("already-complete"), "completed daily snapshots return before acquiring and writing a Cron lock");
+  assert(history.includes("if (sourceAwareStorageAvailable)\n          ? records.map") && history.includes("toHistoryStatement(db, record"), "source-aware deployments use one canonical write table and retain legacy storage only as a pre-migration fallback");
+  assert(history.includes("lock_release_failed") && history.includes("failure_status_write_failed"), "quota-related secondary status/lock failures do not hide the original collector error");
+  assert(history.includes("OR unit IS NOT excluded.unit"), "duplicate source records skip no-op updates to reduce D1 writes");
+  assert(history.includes("hasSourceAwareStorage") && history.includes("const sourceAwareStorageAvailable = await hasSourceAwareStorage(db)"), "the Worker detects the source-aware schema before selecting the canonical store");
   assert(history.includes('url.pathname === "/api/v1/prices/coverage"') && history.includes("regionsWithoutObservations") && history.includes("unknownUnitObservations"), "coverage route reports published regions and unknown units");
   assert(history.includes("directoryComparisonAvailable: false") && history.includes("marketsWithoutObservation: null"), "coverage route does not claim an unimplemented administrative-directory join");
   assert(smoke.includes('process.env.RATE_GPT_BASE_URL || "https://rategpt.cv"') && smoke.includes('"cloudflare-d1-15-day"'), "production smoke tests target Cloudflare and require D1 history");
