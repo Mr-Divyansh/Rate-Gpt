@@ -32,7 +32,7 @@ Apply schema migrations to the existing production database only when the migrat
 npx wrangler d1 migrations apply rate-gpt-history --remote
 ```
 
-The production database is bound in `wrangler.jsonc`. Do not create a second database or change the existing database ID as part of a routine code deployment.
+The production database is bound in `wrangler.jsonc`. Apply migrations in numerical order before deploying a Worker version that depends on them. Migration 0003 is index-only and reduces write amplification on the source-aware history table; do not create a second database or change the existing database ID as part of a routine code deployment.
 
 ## Legacy Vercel-origin compatibility
 
