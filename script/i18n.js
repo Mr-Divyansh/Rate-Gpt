@@ -333,7 +333,23 @@ const STRINGS = {
     "about.member2.name": "Abhay Gautam",
     "about.member2.bio": "Co-Founder of Rate-GPT, contributing to the project vision, product direction and continued development.",
     "about.member2.focus": "Co-Founder · Project vision · Product direction",
-    "about.team.attribution": "Rate-GPT project owner: Mr. Divyansh. Co-Founder: Abhay Gautam."
+    "about.team.attribution": "Rate-GPT project owner: Mr. Divyansh. Co-Founder: Abhay Gautam.",
+    "about.brands.kicker": "The creative teams",
+    "about.brands.title": "The brands behind the build",
+    "about.brand1.role": "Development studio",
+    "about.brand1.bio": "Web development, product design and technical implementation.",
+    "about.brand2.role": "Development brand",
+    "about.brand2.bio": "A creative development identity represented in the Rate-GPT project.",
+    "about.leadership.kicker": "Meet the people behind Rate-GPT",
+    "about.leadership.title": "Project leadership",
+    "about.leadership.lede": "The people guiding the vision, product direction and development of Rate-GPT.",
+    "about.leadership.owner.role": "Project Owner & Platform Lead",
+    "about.leadership.owner.name": "Mr. Divyansh",
+    "about.leadership.owner.bio": "Responsible for Rate-GPT’s product direction, technical strategy and platform development.",
+    "about.leadership.cofounder.role": "Co-Founder",
+    "about.leadership.cofounder.name": "Abhay Gautam",
+    "about.leadership.cofounder.bio": "Co-founded Rate-GPT and contributes to the project vision, product direction and continued development.",
+    "about.leadership.attribution": "Rate-GPT is owned and led as a project by Mr. Divyansh, with Abhay Gautam as Co-Founder."
   },
   hi: {
     "nav.skip": "मुख्य सामग्री पर जाएँ",
@@ -666,7 +682,23 @@ const STRINGS = {
     "about.member2.name": "अभय गौतम",
     "about.member2.bio": "Rate-GPT के सह-संस्थापक। प्रोजेक्ट विज़न, प्रोडक्ट दिशा और इसके निरंतर विकास में योगदान देते हैं।",
     "about.member2.focus": "सह-संस्थापक · प्रोजेक्ट विज़न · प्रोडक्ट दिशा",
-    "about.team.attribution": "Rate-GPT के प्रोजेक्ट ओनर: श्री दिव्यांश। सह-संस्थापक: अभय गौतम।"
+    "about.team.attribution": "Rate-GPT के प्रोजेक्ट ओनर: श्री दिव्यांश। सह-संस्थापक: अभय गौतम।",
+    "about.brands.kicker": "क्रिएटिव टीम",
+    "about.brands.title": "इस प्रोजेक्ट के पीछे के ब्रांड",
+    "about.brand1.role": "डेवलपमेंट स्टूडियो",
+    "about.brand1.bio": "वेब डेवलपमेंट, प्रोडक्ट डिज़ाइन और तकनीकी कार्यान्वयन।",
+    "about.brand2.role": "डेवलपमेंट ब्रांड",
+    "about.brand2.bio": "Rate-GPT प्रोजेक्ट से जुड़ी एक क्रिएटिव डेवलपमेंट पहचान।",
+    "about.leadership.kicker": "Rate-GPT के पीछे के लोग",
+    "about.leadership.title": "प्रोजेक्ट नेतृत्व",
+    "about.leadership.lede": "वे लोग जो Rate-GPT के विज़न, प्रोडक्ट दिशा और विकास का मार्गदर्शन करते हैं।",
+    "about.leadership.owner.role": "प्रोजेक्ट ओनर एवं प्लेटफ़ॉर्म प्रमुख",
+    "about.leadership.owner.name": "श्री दिव्यांश",
+    "about.leadership.owner.bio": "Rate-GPT की प्रोडक्ट दिशा, तकनीकी रणनीति और प्लेटफ़ॉर्म विकास की ज़िम्मेदारी संभालते हैं।",
+    "about.leadership.cofounder.role": "सह-संस्थापक",
+    "about.leadership.cofounder.name": "अभय गौतम",
+    "about.leadership.cofounder.bio": "Rate-GPT के सह-संस्थापक हैं और प्रोजेक्ट विज़न, प्रोडक्ट दिशा तथा निरंतर विकास में योगदान देते हैं।",
+    "about.leadership.attribution": "Rate-GPT के प्रोजेक्ट ओनर और प्रमुख श्री दिव्यांश हैं, जबकि अभय गौतम सह-संस्थापक हैं।"
   }
 };
 
