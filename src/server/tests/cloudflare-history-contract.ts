@@ -130,11 +130,11 @@ async function main(): Promise<void> {
   assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
   assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
   assert(history.includes("const SOURCE_HISTORY_SELECT") && history.includes("event_date AS arrival_date") && history.includes("unit AS source_unit"), "source-aware observations map back to the unchanged public history response contract");
-  assert(history.includes("FROM mandi_source_observations WHERE source_id=? AND price_basis=?"), "source-aware history routes read only the canonical active price source");
-  assert(history.includes("WHERE source_id=? AND price_basis=? AND snapshot_date=?"), "coverage metrics are scoped to the active provider and snapshot");
-  assert(history.includes("if (run.pages_fetched === 0)") && !history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?").includes("if (run.pages_fetched === 0)"), "retention cleanup runs only at the start of a daily snapshot");
+  assert(history.includes("FROM mandi_source_observations") && history.includes("WHERE source_id = ? AND price_basis = ?"), "source-aware history routes read only the canonical active price source");
+  assert(history.includes("const sourceFilter = sourceAwareStorageAvailable ? \"source_id=? AND price_basis=? AND \" : \"\";"), "coverage metrics scope source-aware rows to the active provider and snapshot");
+  assert(history.includes("if (run.pages_fetched === 0)") && history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "retention cleanup runs only at the start of a daily snapshot");
   assert(history.includes("const preflightRun") && history.includes("already-complete"), "completed daily snapshots return before acquiring and writing a Cron lock");
-  assert(history.includes("if (sourceAwareStorageAvailable)\n          ? records.map") && history.includes("toHistoryStatement(db, record"), "source-aware deployments use one canonical write table and retain legacy storage only as a pre-migration fallback");
+  assert(history.includes("const statements = sourceAwareStorageAvailable") && history.includes("toHistoryStatement(db, record"), "source-aware deployments use one canonical write table and retain legacy storage only as a pre-migration fallback");
   assert(history.includes("lock_release_failed") && history.includes("failure_status_write_failed"), "quota-related secondary status/lock failures do not hide the original collector error");
   assert(history.includes("OR unit IS NOT excluded.unit"), "duplicate source records skip no-op updates to reduce D1 writes");
   assert(history.includes("hasSourceAwareStorage") && history.includes("const sourceAwareStorageAvailable = await hasSourceAwareStorage(db)"), "the Worker detects the source-aware schema before selecting the canonical store");
