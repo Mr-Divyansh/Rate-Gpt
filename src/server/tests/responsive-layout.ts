@@ -505,9 +505,14 @@ async function main() {
   check(about.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
     about.includes('alt="Mr. Divyansh, project owner and platform lead of Rate-GPT."') &&
     about.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
-    about.includes('alt="Abhay Gautam, founder of Rate-GPT."') &&
-    (about.match(/loading="lazy" decoding="async"/g) ?? []).length >= 2,
-    "About team displays the correct owner/founder portraits with descriptive alt text and deferred loading");
+    about.includes('alt="Abhay Gautam, co-founder of Rate-GPT."') &&
+    about.includes('src="/Images/DWebStudioLogo.png"') &&
+    about.includes('src="/Images/AbhayWebDev.jpeg"') &&
+    about.includes('class="leadership-section wrap"') &&
+    about.includes('data-i18n="about.leadership.owner.role">Project Owner &amp; Platform Lead') &&
+    about.includes('data-i18n="about.leadership.cofounder.role">Co-Founder') &&
+    (about.match(/loading="lazy" decoding="async"/g) ?? []).length >= 4,
+    "About page keeps brand logos separate from owner/co-founder portraits with descriptive alt text and deferred loading");
   check(/\.about-visual img\s*\{[^}]*height:\s*auto;[^}]*max-width:\s*100%;/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*480px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss),
