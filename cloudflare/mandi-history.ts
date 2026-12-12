@@ -586,12 +586,14 @@ export async function handleMandiHistoryRequest(
       let sourceSyncRuns: Array<Record<string, unknown>> = [];
 
       if (sourceAwareStorageAvailable) {
+        const cutoff = retentionStartDate(new Date());
         const [counts, runs] = await Promise.all([
           env.HISTORY_DB.prepare(`
-            SELECT COUNT(*) AS total,
-                   SUM(CASE WHEN source_id=? AND price_basis=? THEN 1 ELSE 0 END) AS active_total
-            FROM mandi_source_observations
-          `).bind(SOURCE_ID, SOURCE_PRICE_BASIS)
+            SELECT COALESCE(SUM(records_saved),0) AS total,
+                   COALESCE(SUM(CASE WHEN source_id=? THEN records_saved ELSE 0 END),0) AS active_total
+            FROM mandi_source_sync_runs
+            WHERE sync_date >= ?
+          `).bind(SOURCE_ID, cutoff)
             .first<{ total: number; active_total: number }>(),
           env.HISTORY_DB.prepare(`
             SELECT source_id,sync_date,status,next_offset,pages_fetched,records_seen,records_saved,
@@ -1012,6 +1014,9 @@ export async function runMandiHistorySyncBatch(
         await db.prepare(
           "DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?",
         ).bind(now.toISOString(), cutoff).run();
+        await db.prepare(
+          "DELETE FROM mandi_source_sync_runs WHERE sync_date<?",
+        ).bind(cutoff).run();
       } else {
         await db.prepare(
           "DELETE FROM mandi_price_history WHERE expires_at<=? OR snapshot_date<?",
@@ -1101,12 +1106,31 @@ export async function runMandiHistorySyncBatch(
       }
     }
 
+    if (sourceAwareStorageAvailable && isTerminal(run.status)) {
+      const finalCount = await db.prepare(`
+        SELECT COUNT(*) AS total
+        FROM mandi_source_observations
+        WHERE source_id=? AND price_basis=? AND snapshot_date=?
+      `).bind(SOURCE_ID, SOURCE_PRICE_BASIS, snapshotDate)
+        .first<{ total: number }>();
+      await db.prepare(`
+        UPDATE mandi_source_sync_runs SET records_saved=?,updated_at=?
+        WHERE source_id=? AND sync_date=?
+      `).bind(
+        Number(finalCount?.total ?? 0),
+        new Date().toISOString(),
+        SOURCE_ID,
+        snapshotDate,
+      ).run();
+      run = await readActiveRun() ?? run;
+    }
+
     return {
       status: run.status,
       syncDate: snapshotDate,
       nextOffset: run.next_offset,
       pagesFetched: pagesThisBatch,
-      recordsSaved: savedThisBatch,
+      recordsSaved: run.records_saved,
       sourceTotal: run.source_total,
       message: run.status === "complete"
         ? "National mandi snapshot completed successfully."
