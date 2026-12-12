@@ -67,6 +67,16 @@
         }
       }
     },
+    "/meta/sources": {
+      "get": {
+        "summary": "List registered mandi data sources and their operational roles",
+        "responses": {
+          "200": {
+            "description": "Credential-free source registry with active price providers, selector directories, data basis, lineage and discovery status"
+          }
+        }
+      }
+    },
     "/prices": {
       "get": {
         "summary": "Fetch live government-reported mandi prices",

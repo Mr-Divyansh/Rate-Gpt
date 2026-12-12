@@ -1,0 +1,269 @@
+/**
+ * Canonical contracts for source-aware mandi price ingestion.
+ *
+ * This module deliberately separates provider discovery from provider
+ * activation. A public page is not an integration, and a directory is not
+ * a price-observation feed.
+ */
+
+export type MandiSourceRole = "price-observation" | "administrative-directory";
+export type MandiPriceBasis = "daily-market-report" | "electronic-trade";
+export type MandiIntegrationStatus = "integrated" | "discovery-only";
+export type MandiLineageStatus =
+  | "confirmed"
+  | "possible-shared"
+  | "unknown"
+  | "not-applicable";
+
+export interface MandiSourceDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly publisher: string;
+  readonly role: MandiSourceRole;
+  readonly integrationStatus: MandiIntegrationStatus;
+  readonly runtimeVerification: "verified" | "not-verified";
+  readonly endpoint: string;
+  readonly priceBasis: MandiPriceBasis | null;
+  readonly lineageId: string | null;
+  readonly lineageStatus: MandiLineageStatus;
+  readonly notes: string;
+}
+
+export const MANDI_SOURCES = {
+  ogdCurrentDaily: {
+    id: "ogd-agmarknet-current-daily",
+    name: "OGD current daily mandi prices",
+    publisher: "Ministry of Agriculture and Farmers Welfare / Directorate of Marketing and Inspection",
+    role: "price-observation",
+    integrationStatus: "integrated",
+    runtimeVerification: "verified",
+    endpoint: "https://api.data.gov.in/resource",
+    priceBasis: "daily-market-report",
+    lineageId: "agmarknet-current-daily-feed",
+    lineageStatus: "confirmed",
+    notes: "Existing server-side price adapter. Runtime availability, market coverage and source unit must be checked from actual responses.",
+  },
+  agmarknet2Directory: {
+    id: "agmarknet2-administrative-directory",
+    name: "AGMARKNET 2.0 administrative filters",
+    publisher: "Government of India / AGMARKNET",
+    role: "administrative-directory",
+    integrationStatus: "integrated",
+    runtimeVerification: "not-verified",
+    endpoint: "https://api.agmarknet.gov.in/v1/daily-price-arrival/filters",
+    priceBasis: null,
+    lineageId: null,
+    lineageStatus: "not-applicable",
+    notes: "Directory of states, districts, markets and commodities. It is not a price feed.",
+  },
+  ogdVarietyWise: {
+    id: "ogd-variety-wise-daily-market-prices",
+    name: "OGD variety-wise daily market prices",
+    publisher: "Ministry of Agriculture and Farmers Welfare / Directorate of Marketing and Inspection",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://data.gov.in/resource/variety-wise-daily-market-prices-data-commodity",
+    priceBasis: "daily-market-report",
+    lineageId: "agmarknet-current-daily-feed",
+    lineageStatus: "possible-shared",
+    notes: "Related OGD dataset. Compare record-level coverage and lineage before enabling; do not count as independent confirmation while shared lineage remains possible.",
+  },
+  enamTradingDetails: {
+    id: "enam-trading-details",
+    name: "e-NAM trading details",
+    publisher: "National Agriculture Market (e-NAM), Government of India",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://www.enam.gov.in/web/trading-details",
+    priceBasis: "electronic-trade",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "Potential transaction/trade-price dataset. No unattended documented API, reuse permission or independent lineage has been verified for production ingestion.",
+  },
+} as const satisfies Record<string, MandiSourceDefinition>;
+
+export type MandiSourceId = typeof MANDI_SOURCES[keyof typeof MANDI_SOURCES]["id"];
+
+export interface MandiObservationLocation {
+  state: string;
+  district: string;
+  market: string;
+  sourceStateId?: string | null;
+  sourceDistrictId?: string | null;
+  sourceMarketId?: string | null;
+  canonicalMarketId?: string | null;
+}
+
+export interface MandiObservationCommodity {
+  commodity: string;
+  variety?: string | null;
+  grade?: string | null;
+  sourceCommodityId?: string | null;
+  canonicalCommodityId?: string | null;
+}
+
+export interface MandiObservationBase {
+  sourceId: MandiSourceId;
+  sourceRecordId?: string | null;
+  sourceUrl: string;
+  sourceUpdatedAt?: string | null;
+  fetchedAt: string;
+  unit: string | null;
+  location: MandiObservationLocation;
+  crop: MandiObservationCommodity;
+  rawPayloadHash?: string | null;
+}
+
+export interface DailyMarketPriceObservation extends MandiObservationBase {
+  priceBasis: "daily-market-report";
+  arrivalDate: string;
+  minPrice: number | null;
+  maxPrice: number | null;
+  modalPrice: number | null;
+}
+
+export interface ElectronicTradeObservation extends MandiObservationBase {
+  priceBasis: "electronic-trade";
+  tradeDate: string;
+  tradePrice: number | null;
+  quantityTraded: number | null;
+}
+
+export type MandiPriceObservation =
+  | DailyMarketPriceObservation
+  | ElectronicTradeObservation;
+
+function identityPart(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFKC")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("en-IN");
+}
+
+/**
+ * Identity is provider-scoped. Two sources reporting the same market/date
+ * remain separate observations until explicit lineage-aware reconciliation.
+ */
+export function buildMandiObservationIdentity(
+  observation: MandiPriceObservation,
+): string {
+  if (observation.sourceRecordId?.trim()) {
+    return [
+      observation.sourceId,
+      observation.priceBasis,
+      "record",
+      identityPart(observation.sourceRecordId),
+    ].join("|");
+  }
+
+  const eventDate = observation.priceBasis === "daily-market-report"
+    ? observation.arrivalDate
+    : observation.tradeDate;
+
+  return [
+    observation.sourceId,
+    observation.priceBasis,
+    identityPart(observation.location.canonicalMarketId) ||
+      identityPart(observation.location.sourceMarketId) ||
+      identityPart(observation.location.state),
+    identityPart(observation.location.district),
+    identityPart(observation.location.market),
+    identityPart(observation.crop.canonicalCommodityId) ||
+      identityPart(observation.crop.sourceCommodityId) ||
+      identityPart(observation.crop.commodity),
+    identityPart(observation.crop.variety),
+    identityPart(observation.crop.grade),
+    identityPart(eventDate),
+    identityPart(observation.unit),
+  ].join("|");
+}
+
+export function haveConfirmedSharedLineage(
+  left: MandiSourceDefinition,
+  right: MandiSourceDefinition,
+): boolean {
+  return Boolean(
+    left.lineageId &&
+    right.lineageId &&
+    left.lineageId === right.lineageId &&
+    left.lineageStatus === "confirmed" &&
+    right.lineageStatus === "confirmed",
+  );
+}
+
+/**
+ * Be conservative: unknown or possible-shared lineage is never treated as
+ * proof that two providers are independent.
+ */
+export function areVerifiedIndependentSources(
+  left: MandiSourceDefinition,
+  right: MandiSourceDefinition,
+): boolean {
+  if (left.id === right.id || !left.lineageId || !right.lineageId) return false;
+  if (
+    left.lineageStatus !== "confirmed" ||
+    right.lineageStatus !== "confirmed"
+  ) return false;
+  return left.lineageId !== right.lineageId;
+}
+
+export function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function isValidNonNegativePrice(value: number | null): boolean {
+  return value === null || (Number.isFinite(value) && value >= 0);
+}
+
+
+export interface MandiSourceSummary {
+  sourceId: string;
+  name: string;
+  publisher: string;
+  role: MandiSourceRole;
+  integrationStatus: MandiIntegrationStatus;
+  runtimeVerification: "verified" | "not-verified";
+  endpoint: string;
+  priceBasis: MandiPriceBasis | null;
+  lineageId: string | null;
+  lineageStatus: MandiLineageStatus;
+  enabledForPrices: boolean;
+  enabledForFilters: boolean;
+  independentFallbackEligible: boolean;
+}
+
+/** Public, credential-free registry. Discovery candidates are never activated automatically. */
+export function listMandiSourceSummaries(): MandiSourceSummary[] {
+  return Object.values(MANDI_SOURCES).map((source) => {
+    // Widen the literal union so future verified providers can be evaluated
+    // without TypeScript narrowing the only currently enabled source to never.
+    const candidate: MandiSourceDefinition = source;
+    const enabledForPrices = candidate.role === "price-observation" &&
+      candidate.integrationStatus === "integrated" &&
+      candidate.runtimeVerification === "verified";
+    const enabledForFilters = candidate.role === "administrative-directory" &&
+      candidate.integrationStatus === "integrated";
+    return {
+      sourceId: candidate.id,
+      name: candidate.name,
+      publisher: candidate.publisher,
+      role: candidate.role,
+      integrationStatus: candidate.integrationStatus,
+      runtimeVerification: candidate.runtimeVerification,
+      endpoint: candidate.endpoint,
+      priceBasis: candidate.priceBasis,
+      lineageId: candidate.lineageId,
+      lineageStatus: candidate.lineageStatus,
+      enabledForPrices,
+      enabledForFilters,
+      independentFallbackEligible: enabledForPrices &&
+        candidate.id !== MANDI_SOURCES.ogdCurrentDaily.id &&
+        candidate.lineageStatus === "confirmed" && Boolean(candidate.lineageId),
+    };
+  });
+}

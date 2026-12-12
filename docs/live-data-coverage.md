@@ -1,60 +1,89 @@
 # Live mandi data coverage and source limitations
 
-## Current price source
+## Current live price source
 
-Rate-GPT fetches price observations on demand from the Government of India's OGD resource:
+Rate-GPT currently retrieves live price observations from the Government of India's OGD resource:
 
 - Resource: `9ef84268-d588-465a-a308-a864a43d0070`
 - Dataset: Current Daily Price of Various Commodities from Various Markets (Mandi)
 - Publisher: Ministry of Agriculture and Farmers Welfare / Directorate of Marketing and Inspection
-- Price fields: minimum, maximum and modal price, with the reported arrival date
+- Values: minimum, maximum and modal price, plus the reported arrival date when supplied
+- Access in the application: server-side OGD resource API using `DATA_GOV_API_KEY`
 
-Live price observations are fetched on demand and are not treated as a persistent live cache. A separate history service is designed to store daily national snapshots in MongoDB with a 15-day TTL. The snapshot store contains only observations collected after a successful scheduled sync; it cannot be populated retroactively from the current OGD feed. The API's `meta.total` is the number of records returned by the selected OGD query, not the number of registered mandis in that state.
+The live API returns the rows actually published and returned by that resource. A successful request does not mean that every registered mandi has published a price for the requested date, and it does not guarantee a real-time trading quote.
 
-## Administrative directory
+## Administrative directory is not price coverage
 
-The public AGMARKNET 2.0 filters endpoint is used for the administrative selectors:
+AGMARKNET 2.0 is a registered-market directory and **not a second price-observation feed**. A directory entry is not evidence of a current crop price.
+
+Rate-GPT uses the public AGMARKNET 2.0 filters endpoint for the administrative selectors:
 
 `https://api.agmarknet.gov.in/v1/daily-price-arrival/filters`
 
-It provides the state, district, market and commodity directory. Rate-GPT caches this directory in process memory for 15 minutes. This cache does not apply to price records.
+It supplies state, district, market and commodity directory data. The application caches this catalogue for 15 minutes in process memory. It does not provide the price observations used by the live price table.
 
-A market appearing in the directory means it is registered in the directory. It does not mean that the market published a price observation on the requested date. The UI must distinguish registered markets from markets with returned price records.
+A market in the directory means that the market is registered in the directory. It does not prove that the market published a price observation on a particular day. The UI and API must distinguish registered markets from markets with returned price records.
 
-## Historical date availability
+## Source candidates and lineage
 
-The OGD resource includes an `arrival_date` value on returned observations, but that field is not exposed as a reliable query filter by the public resource API. A date parameter can therefore be ignored upstream; filtering only the first returned page would incorrectly make older observations appear missing.
+| Source or dataset | What is established | Integration status |
+|---|---|---|
+| OGD current daily mandi price resource | Current primary price resource already used by Rate-GPT | Integrated |
+| AGMARKNET 2.0 filters endpoint | Administrative directory; not a price feed | Integrated for filters only |
+| OGD “Variety-wise Daily Market Prices Data of Commodity” | OGD describes it as sourced from the current daily mandi-price webservice | Related dataset; do not count as an independent feed without record-level lineage testing |
+| AGMARKNET 2.0 daily/date-wise price reports | Existing live CI verification observed `TOKEN_OR_CAPTCHA_REQUIRED` | Not automated; CAPTCHA is not bypassed |
+| e-NAM public trading/live-price pages | Public pages expose trading-detail and live-price views; an unattended documented API, allowed reuse and underlying data lineage have not yet been verified for this project | Discovery candidate only |
+| State agriculture marketing boards / APMC portals | May publish additional local market observations, but access and data formats vary by state | Requires source-by-source verification |
 
-Rate-GPT does not backfill historical prices or crawl the live feed to simulate an upstream archive. It can display only the daily snapshots that its own scheduled MongoDB sync successfully collected during the rolling 15-day retention window. The Mandi Prices page's live table displays the exact arrival date attached to each observation returned by the live API; the history view displays the separate snapshot date and original arrival date. If the source returns an older arrival date because a market reported late, that real source date remains visible.
+A provider is not added merely because its website displays prices. Before automatic ingestion, verify its documented machine-access method, terms and reuse permissions, coverage, record schema, update cadence, unit semantics, rate limits, and lineage. Do not bypass CAPTCHA, login, rate limits or other access controls.
 
-The AGMARKNET 2.0 historical/report endpoints tested by this project require a CAPTCHA token and are not automated. No CAPTCHA is bypassed and no historical prices are generated. The internal trend endpoint reads only Rate-GPT's own saved snapshots and returns a temporary-unavailable response when MongoDB cannot be reached; it does not substitute current live records for historical data.
+Related official references:
+- OGD current daily mandi price dataset: https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi
+- OGD resource API details: https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070
+- OGD variety-wise daily market-price resource: https://data.gov.in/resource/variety-wise-daily-market-prices-data-commodity
+- e-NAM public live-price page: https://www.enam.gov.in/web/dashboard/live_price
+- e-NAM trading-details page: https://www.enam.gov.in/web/trading-details
 
-## CAPTCHA-protected price reports
+## Historical-date availability
 
-The AGMARKNET 2.0 daily market-report and date-wise commodity-report endpoints were tested from the CI runner. The price-report endpoint returned HTTP 400 with:
+The OGD resource includes an `arrival_date` value on returned observations, but the field is not exposed as a reliable query filter by the public resource API. A date parameter can therefore be ignored upstream; filtering only the first returned page would incorrectly make older observations appear missing.
 
-`TOKEN_OR_CAPTCHA_REQUIRED`
+Rate-GPT does not backfill historical prices or crawl the live feed to simulate an upstream archive. It can display only the daily snapshots that its own scheduled collection successfully stored during the rolling 15-day window. If a source returns an older arrival date because a market reported late, that actual source date remains visible.
 
-Those endpoints are therefore not automated by Rate-GPT. The application does not attempt to solve, bypass or fabricate CAPTCHA values. The public directory endpoint remains usable, while price observations continue to come from the key-authenticated OGD resource.
+## Cloudflare D1 national snapshot collector
+
+On the public `rategpt.cv` domain, daily history is stored in Cloudflare D1:
+
+- D1 database binding: `HISTORY_DB`
+- Database: `rate-gpt-history`
+- Scheduler: Cloudflare Worker Cron every 10 minutes
+- Per invocation: at most 8 pages, with up to 100 records per page
+- Progress: persisted offset, page counts and sync status allow later invocations to resume
+- Retention: 15 calendar dates, including today and the previous 14 dates
+
+The snapshot job reads the existing live `/api/v1/prices` response through the Vercel API origin. It is a bounded collector, not an instant full-database crawl on every user visit. A truncated or offset-limited run is marked `partial`; only an upstream-complete run is marked `complete`.
+
+The Vercel Express codebase still contains a legacy MongoDB history implementation for direct-origin/local compatibility. The public Worker intercepts history, trend and sync-status routes and uses D1. For public production health, use `https://rategpt.cv/api/v1/sync-status`.
 
 ## Price-unit provenance
 
-The OGD resource response used by Rate-GPT does not include a per-record unit field. When the upstream record does not provide a unit, Rate-GPT returns `Not provided by source`. It does not assume `Rs/Quintal`, convert to per-kilogram prices, or compare records whose units are unknown.
+The current OGD price response does not provide a per-record unit in every observation. When the source does not provide a unit, Rate-GPT returns `Not provided by source`. It does not assume `Rs/Quintal`, convert to per-kilogram prices, or compare observations whose units are unknown.
 
-When an upstream source explicitly provides a unit, that unit is preserved and conversions/comparisons are limited to compatible units.
+When a source explicitly provides a unit, preserve that unit and compare only compatible units. Do not infer the unit from the commodity, market or another website.
 
 ## Coverage semantics
 
 - Root filter metadata is an administrative catalogue, not a price-coverage scan.
-- State-scoped filter metadata describes registered districts and markets from the AGMARKNET directory.
-- Price totals and pagination describe only the actual OGD price rows returned by the upstream source.
-- Missing price rows are not synthesized. A registered market without a returned observation must remain visibly without a price.
+- State-scoped filters describe registered districts and markets from the AGMARKNET directory.
+- Price totals and pagination describe only actual rows returned by the selected OGD query.
+- The public state/UT list is not proof that every state/UT has price observations.
+- Missing price rows are not synthesized. A registered mandi without a returned observation must remain visibly without a price.
 - Commodity suggestions come from the government catalogue, while displayed prices still require an actual price observation.
-
-## History service operational requirements
-
-The scheduled workflow invokes `POST /api/v1/internal/mandi-sync` in resumable batches. It requires `MONGODB_URI`, `CRON_SECRET`, a matching GitHub Actions secret named `RATE_GPT_CRON_SECRET`, and a network path from the production API to Atlas that is present in the Atlas IP access list. The status endpoint distinguishes configured storage from reachable storage. A configured URI alone is not proof that snapshots are being collected.
+- A mirror of the same underlying government feed is not an independent confirmation.
+- “All India” is the collection and search target; actual coverage remains bounded by source publication and endpoint availability.
 
 ## What is needed for wider price coverage
 
-To show latest available observations across more markets and dates without CAPTCHA automation, Rate-GPT needs another official government data resource/API that provides those price observations through an unattended, documented access method. Until such a source is verified, the application must report the OGD feed's actual coverage rather than claim complete statewide price coverage.
+Rate-GPT needs additional independent, permitted, unattended price-observation sources to fill genuine OGD gaps. Each candidate must pass the source verification requirements above before it is counted or added. Until then, the application must report the actual OGD coverage rather than claim complete statewide or all-mandi price coverage.
+
+The ordered implementation work is tracked in [the All-India aggregation execution plan](all-india-mandi-aggregation-plan.md).

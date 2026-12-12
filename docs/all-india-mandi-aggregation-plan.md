@@ -1,0 +1,107 @@
+# All-India Mandi Data Aggregation — Execution Plan
+
+## Objective
+
+Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT. The public user flow should remain simple: open the site, choose a location/commodity, and see the latest *available* observations with source and arrival-date context. The platform must never invent a quote, relabel stale data as today's price, or treat mirrors of the same upstream feed as independent confirmations.
+
+## Repository baseline (12 December 2026)
+
+- Default branch: `main`.
+- Public production architecture: Cloudflare Worker + static assets, with the Worker proxying ordinary API requests to the existing Vercel Express API.
+- Live price source currently implemented: Government of India OGD / AGMARKNET resource `9ef84268-d588-465a-a308-a864a43d0070`.
+- AGMARKNET 2.0 `/daily-price-arrival/filters` is used for the administrative state/district/market/commodity directory; it is not currently a second price feed.
+- Cloudflare D1 binding `HISTORY_DB` stores 15-day snapshots. The Worker Cron is configured every 10 minutes and processes bounded resumable batches.
+- The Vercel-origin code still contains a legacy MongoDB history implementation. The public Cloudflare domain intercepts history/status routes and uses D1; docs must distinguish the public path from legacy origin/local behaviour.
+- The current price feed does not expose a reliable arrival-date query filter or per-record unit in every response. Missing units must remain unknown.
+- The AGMARKNET 2.0 price-report endpoints have returned `TOKEN_OR_CAPTCHA_REQUIRED` in existing live CI checks. Do not bypass CAPTCHA or automate protected endpoints.
+- Candidate source: e-NAM exposes public trading/live-price pages, but an unattended documented API and reuse terms have not yet been verified. Treat it as a discovery candidate, not an integrated source.
+- The OGD “Variety-wise Daily Market Prices Data of Commodity” resource is related to the current mandi resource; establish data lineage before counting it as an independent feed.
+
+## Ordered tasks
+
+### Task 0 — Repository and production architecture audit
+- [x] Confirm repository access, default branch, current commit, existing Worker/D1 configuration, live OGD adapter, AGMARKNET directory adapter, and existing test commands.
+- [x] Identify documentation that still describes MongoDB/GitHub Actions as the public production history system.
+- [x] Record source-access limitations and do not assume unverified endpoints are usable.
+
+### Task 1 — Correct architecture and operational documentation
+- [x] Align README, architecture, deployment, environment, and live-data-coverage docs with the actual Cloudflare Worker + D1 public production path.
+- [x] Explain that ordinary live price requests still go through the Vercel OGD adapter.
+- [x] Distinguish the legacy Vercel-origin MongoDB history path from public `rategpt.cv` D1 history.
+- [x] Document the 10-minute Cloudflare Cron, bounded resumable batches, 15-day retention, and the fact that the national sync is only as complete as the upstream OGD feed.
+- **Acceptance:** no contradictory claim that public history is MongoDB-backed or scheduled by GitHub Actions; docs do not claim full market price coverage.
+
+### Task 2 — Verify source candidates and data rights
+- [x] Create a first-pass source matrix recording known publishers, access evidence, fields/semantics, freshness/unit gaps, lineage uncertainty and integration decisions in `docs/mandi-source-discovery.md`.
+- [ ] Close the remaining source-verification gaps in that matrix: machine-access tests with production credentials, provider terms/reuse permission, and record-level coverage/lineage tests.
+- [ ] Re-test the official OGD resource and keep it as the primary adapter while it remains usable.
+- [ ] Verify whether the OGD variety-wise resource adds records or simply mirrors the same upstream webservice.
+- [ ] Investigate public e-NAM trade-price data as a distinct price basis; integrate only after documented unattended access and allowed reuse are confirmed.
+- [ ] Evaluate state agriculture marketing / APMC sources individually; do not assume one national API covers them.
+- **Acceptance:** every integrated source has a tested, permitted unattended access path and documented lineage; CAPTCHA/login-protected sources are not bypassed.
+
+### Task 3 — Define canonical source and observation contracts
+- [ ] Define typed source metadata (stable source ID, publisher, URL, source family/lineage, authority, update cadence, freshness policy, enabled state).
+- [ ] Define a normalized observation contract preserving source ID, source record ID, source event/arrival date, source update time, fetch time, raw unit, market and commodity identifiers, and raw provenance.
+- [ ] Keep transaction/trade prices distinct from AGMARKNET min/max/modal daily market observations.
+- **Acceptance:** source identity and provenance survive normalization and API responses.
+
+### Task 4 — Canonical India market and commodity directory
+- [ ] Reconcile canonical state/UT and district names with government directory IDs.
+- [ ] Preserve source-native market and commodity IDs and aliases.
+- [ ] Record directory refresh time and per-source coverage; distinguish registered markets from markets with published prices.
+- [ ] Add regression coverage for legacy state spellings, combined UT aliases, and Baijnath/Kangra.
+- **Acceptance:** a directory listing never implies that today's price exists.
+
+### Task 5 — Persistent source-aware ingestion storage
+- [ ] Design D1 migrations for source registry, per-source sync runs, and source observations (or document why a separate store is required).
+- [ ] Add indexes and idempotent source-scoped record keys.
+- [ ] Preserve raw values needed for audits and future re-normalization without storing secrets.
+- **Acceptance:** two sources can report the same market/commodity/date without overwriting each other's original observations.
+
+### Task 6 — Automated national ingestion
+- [ ] Extend the existing bounded Cron/queue workflow to schedule each verified source independently.
+- [ ] Use resumable cursors, locks, retry/backoff for transient failures, and per-source time/record budgets.
+- [ ] Prevent one failing provider from blocking healthy providers.
+- [ ] Add source-specific health, freshness, and last-success metrics.
+- **Acceptance:** scheduled work can resume safely, is idempotent, and reports partial coverage honestly.
+
+### Task 7 — Reconciliation, deduplication, and freshness
+- [ ] Match market and commodity using canonical IDs/aliases, not fuzzy display-name equality alone.
+- [ ] Deduplicate only within the same source/lineage and equivalent observation identity.
+- [ ] Preserve conflicting observations across independent sources; do not average them silently.
+- [ ] Select/display the best-supported observation using explicit authority, event-date, update-time, unit, and freshness rules.
+- [ ] Mark stale, delayed, unknown-date, unit-unknown, and conflicting observations explicitly.
+- **Acceptance:** no old observation is presented as a current quote and no independent source is silently erased.
+
+### Task 8 — Aggregated read API and cache policy
+- [ ] Add a versioned aggregate endpoint without breaking the existing `/api/v1/prices` contract.
+- [ ] Support filters for state, district, mandi, commodity, variety and date as appropriate to source capabilities.
+- [ ] Return source coverage, chosen observation, alternatives/conflicts, freshness and provenance.
+- [ ] Add bounded caching and request coalescing; a user refresh must not trigger an unbounded national crawl.
+- **Acceptance:** responses distinguish “no observation” from “source unavailable” and “stale observation”.
+
+### Task 9 — Website integration
+- [ ] Integrate the aggregate response into the mandi page while preserving the existing user flow.
+- [ ] Display source, arrival date, fetched time, unit and freshness/conflict state.
+- [ ] Keep a manual refresh action bounded and user-safe; background collection remains the normal path.
+- [ ] Add an accurate empty state for registered mandis with no published observation.
+- **Acceptance:** the user does not need to understand data providers; the interface still exposes enough provenance to trust the quote.
+
+### Task 10 — Automated tests, monitoring, and rollout
+- [ ] Add deterministic tests for duplicates, mirror lineage, conflicting prices, stale dates, missing units, API timeouts, partial pagination, and source isolation.
+- [ ] Add Baijnath brinjal regression coverage without hardcoding an unverified current quote.
+- [ ] Add coverage/freshness reporting and alerting for source failures or stalled cursors.
+- [ ] Run unit, integration, lint, build, CI and production smoke checks.
+- [ ] Roll out by PR and staged verification; do not deploy unverified data-source changes directly to production.
+- **Acceptance:** tests pass, the production Worker/API reports the intended release, and actual source results—not demo fixtures—are used to verify live data.
+
+## Execution rules
+
+1. Work in this feature branch; do not push directly to `main`.
+2. Complete tasks in order and update this checklist as evidence is obtained.
+3. Do not add a provider merely because its website displays prices. Verify machine access, reuse terms, schema, freshness, and source lineage first.
+4. Do not bypass CAPTCHA, authentication, rate limits, or access controls.
+5. Never fabricate prices, units, source timestamps, mandi coverage, or “live” labels.
+6. Keep existing endpoints backward-compatible unless a separately reviewed API version is introduced.
+7. A task is complete only after code/docs and relevant tests have been checked; creating a file is not proof that runtime behaviour changed.

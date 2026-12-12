@@ -11,7 +11,11 @@ async function main(): Promise<void> {
   assert(helpers.fromDate === "2026-11-28", "15-day retention includes today and the previous 14 dates");
   assert(helpers.key.includes("smy baijnath") && helpers.key.endsWith("2026-12-12"), "fallback record identity includes market and arrival date");
 
-  const [worker, history, wranglerText, migration, smoke, workflow, ui, assetScript, apiDocs] = await Promise.all([
+  const [
+    worker, history, wranglerText, migration, smoke, workflow, ui, assetScript,
+    apiDocs, readme, architecture, deployment, environment, coverage, sourceMatrix,
+    executionPlan, envExample,
+  ] = await Promise.all([
     readFile("cloudflare/worker.ts", "utf8"),
     readFile("cloudflare/mandi-history.ts", "utf8"),
     readFile("wrangler.jsonc", "utf8"),
@@ -21,6 +25,14 @@ async function main(): Promise<void> {
     readFile("script/mandi-history.js", "utf8"),
     readFile("scripts/prepare-public-assets.js", "utf8"),
     readFile("docs/api.md", "utf8"),
+    readFile("README.md", "utf8"),
+    readFile("docs/architecture.md", "utf8"),
+    readFile("docs/deployment.md", "utf8"),
+    readFile("docs/environment.md", "utf8"),
+    readFile("docs/live-data-coverage.md", "utf8"),
+    readFile("docs/mandi-source-discovery.md", "utf8"),
+    readFile("docs/all-india-mandi-aggregation-plan.md", "utf8"),
+    readFile(".env.example", "utf8"),
   ]);
   const wrangler = JSON.parse(wranglerText);
 
@@ -47,6 +59,17 @@ async function main(): Promise<void> {
   assert(smoke.includes('process.env.RATE_GPT_BASE_URL || "https://rategpt.cv"') && smoke.includes('"cloudflare-d1-15-day"'), "production smoke tests target Cloudflare and require D1 history");
   assert(workflow.includes("BASE_URL: https://rategpt.cv") && workflow.includes("RATE_GPT_BASE_URL: https://rategpt.cv"), "the release workflow tests the public Cloudflare domain");
   assert(!ui.includes("MongoDB") && ui.includes("unitUnavailable: \"Unit not provided by source\""), "history UI has storage-provider-neutral errors and a defined unknown-unit label");
+
+
+  assert(readme.includes("Cloudflare D1") && readme.includes("All-India aggregation execution plan"), "README explains the public D1 architecture and links the all-India execution plan");
+  assert(architecture.includes("Cloudflare Worker Cron") && architecture.includes("8 pages") && architecture.includes("legacy MongoDB"), "architecture documentation describes the public D1 scheduler, bounded sync and legacy origin path");
+  assert(deployment.includes("No MongoDB URI or GitHub Actions cron secret is required for the public") && deployment.includes("rategpt.cv"), "deployment documentation does not make legacy MongoDB a public D1 prerequisite");
+  assert(environment.includes("Legacy origin/local only") && environment.includes("Cloudflare Worker Cron"), "environment documentation separates legacy secrets from the public D1 scheduler");
+  assert(coverage.includes("AGMARKNET 2.0") && coverage.includes("directory") && coverage.includes("not a second price-observation feed"), "coverage documentation distinguishes the directory from an actual price feed");
+  assert(coverage.includes("All-India") && coverage.includes("source publication"), "coverage documentation does not claim every registered market publishes prices");
+  assert(sourceMatrix.includes("Discovery candidate only") && sourceMatrix.includes("reuse permission") && sourceMatrix.includes("lineage"), "source discovery documents access, reuse and lineage gates");
+  assert(executionPlan.includes("Task 0") && executionPlan.includes("Task 10") && executionPlan.includes("Task 3"), "the all-India implementation plan contains ordered engineering tasks");
+  assert(envExample.includes("Legacy Vercel-origin / local Express") && envExample.includes("public D1 history path"), "the example environment file labels MongoDB as legacy-only");
 
   console.log("Cloudflare D1 history contract tests passed.");
 }
