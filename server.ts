@@ -61,10 +61,10 @@ export function createApiApp() {
         styleSrc: ["'self'", "https://fonts.googleapis.com"],
         styleSrcAttr: ["'unsafe-inline'"],
         fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-        imgSrc: ["'self'", "blob:", "data:", "https://cdn.weatherapi.com"],
+        imgSrc: ["'self'", "blob:", "data:"],
         connectSrc: process.env.NODE_ENV === "production"
-          ? ["'self'", "https://api.weatherapi.com", "https://api.web3forms.com", "https://ep1.adtrafficquality.google"]
-          : ["'self'", "https://api.weatherapi.com", "https://api.web3forms.com", "ws://localhost:*", "ws://127.0.0.1:*"],
+          ? ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.web3forms.com", "https://ep1.adtrafficquality.google"]
+          : ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.web3forms.com", "ws://localhost:*", "ws://127.0.0.1:*"],
         formAction: ["'self'", "https://api.web3forms.com"],
         frameSrc: ["'self'", "https://www.youtube-nocookie.com", "https://www.youtube.com", "https://googleads.g.doubleclick.net"],
         frameAncestors: ["'none'"],

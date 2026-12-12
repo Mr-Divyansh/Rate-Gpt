@@ -22,29 +22,30 @@ try{
   const page=await context.newPage();
   const errors=[],searchQueries=[],weatherQueries=[],forecastDayParams=[];
   page.on("pageerror",e=>errors.push(e.message));
-  await page.route("https://api.weatherapi.com/v1/search.json**",async route=>{
-   const q=new URL(route.request().url()).searchParams.get("q")||"";
+  await page.route("https://geocoding-api.open-meteo.com/v1/search**",async route=>{
+   const q=new URL(route.request().url()).searchParams.get("name")||"";
    searchQueries.push(q);
    await new Promise(resolve=>setTimeout(resolve,100));
-   const matches=q.toLowerCase().includes("no-such")?[]:[
-    {id:1,name:"Mandi",region:"Himachal Pradesh",country:"India",lat:31.708,lon:76.932},
-    {id:2,name:"Mandi Dabwali",region:"Haryana",country:"India",lat:29.98,lon:74.7}
+   const results=q.toLowerCase().includes("no-such")?[]:[
+    {id:1,name:"Mandi",admin1:"Himachal Pradesh",country:"India",latitude:31.708,longitude:76.932},
+    {id:2,name:"Mandi Dabwali",admin1:"Haryana",country:"India",latitude:29.98,longitude:74.7}
    ];
-   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(matches)});
+   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({results})});
   });
-  await page.route("https://api.weatherapi.com/v1/forecast.json**",async route=>{
+  await page.route("https://api.open-meteo.com/v1/forecast**",async route=>{
    const requestUrl=new URL(route.request().url());
-   const q=requestUrl.searchParams.get("q")||"";
+   const q=`${requestUrl.searchParams.get("latitude")},${requestUrl.searchParams.get("longitude")}`;
    weatherQueries.push(q);
-   forecastDayParams.push(requestUrl.searchParams.get("days"));
+   forecastDayParams.push(requestUrl.searchParams.get("forecast_days"));
    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
-    location:{name:q==="auto:ip"?"Approximate Area":"Mandi",region:"Himachal Pradesh",country:"India",localtime:"2026-11-21 17:00"},
-    current:{temp_c:21,feelslike_c:22,humidity:45,wind_kph:6,pressure_mb:1012,uv:3,condition:{text:"Partly cloudy",icon:""}},
-    forecast:{forecastday:[
-     {date:"2026-11-23",day:{maxtemp_c:23,mintemp_c:12,condition:{text:"Partly cloudy"},daily_chance_of_rain:10}},
-     {date:"2026-11-24",day:{maxtemp_c:22,mintemp_c:11,condition:{text:"Sunny"},daily_chance_of_rain:0}},
-     {date:"2026-11-25",day:{maxtemp_c:20,mintemp_c:10,condition:{text:"Light rain"},daily_chance_of_rain:65}}
-    ]}
+    current:{time:"2026-11-21T17:00",temperature_2m:21,apparent_temperature:22,relative_humidity_2m:45,wind_speed_10m:6,surface_pressure:1012,uv_index:3,weather_code:2},
+    daily:{
+     time:["2026-11-23","2026-11-24","2026-11-25"],
+     temperature_2m_max:[23,22,20],
+     temperature_2m_min:[12,11,10],
+     weather_code:[2,0,61],
+     precipitation_probability_max:[10,0,65]
+    }
    })});
   });
   const response=await page.goto(baseUrl+"/weather.html",{waitUntil:"domcontentloaded"});
@@ -85,8 +86,10 @@ try{
 
   await page.locator("#useApproxLocationBtn").click();
   await page.waitForFunction(()=>document.querySelector("#weatherSourceLabel")?.textContent==="APPROXIMATE LOCATION");
-  assert.equal(weatherQueries.at(-1),"auto:ip");
-  pass(viewport.name+": approximate IP location is opt-in and labelled");
+  assert.equal(weatherQueries.at(-1),"31.708,76.932");
+  const approximateOptions=await page.evaluate(()=>window.__weatherGeoOptions);
+  assert.deepEqual(approximateOptions,{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
+  pass(viewport.name+": approximate low-accuracy location is opt-in and labelled");
 
   await page.locator('[data-lang="hi"]').click();
   await page.waitForFunction(()=>document.documentElement.lang==="hi"&&document.querySelector("#weatherPageTitle")?.textContent?.trim()==="आपके आस-पास का मौसम");
