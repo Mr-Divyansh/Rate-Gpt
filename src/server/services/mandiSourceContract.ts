@@ -139,6 +139,19 @@ export const MANDI_SOURCES = {
     lineageStatus: "unknown",
     notes: "Public daily price-arrival reports cover a limited horticulture crop/market-centre scope. No documented unattended API or independent record lineage has been verified. NHB's website policy limits unauthorised reuse to non-commercial purposes; obtain written permission before commercial ingestion or republication.",
   },
+  meghalayaMarketPrices: {
+    id: "meghalaya-megamb-market-prices",
+    name: "Meghalaya State Agricultural Marketing Board market prices",
+    publisher: "Meghalaya State Agricultural Marketing Board / Government of Meghalaya",
+    role: "price-observation",
+    integrationStatus: "discovery-only",
+    runtimeVerification: "not-verified",
+    endpoint: "https://megamb.gov.in/Public/MegambDaily.aspx",
+    priceBasis: "daily-market-report",
+    lineageId: null,
+    lineageStatus: "unknown",
+    notes: "Official state portal publishes daily and weekly market reports and its copyright notice permits accurate reproduction with prominent attribution. A documented unattended machine interface, response schema and record-level overlap with AGMARKNET have not yet been verified; keep disabled until those checks pass.",
+  },
 } as const satisfies Record<string, MandiSourceDefinition>;
 
 export type MandiSourceId = typeof MANDI_SOURCES[keyof typeof MANDI_SOURCES]["id"];
@@ -181,6 +194,25 @@ export interface DailyMarketPriceObservation extends MandiObservationBase {
   modalPrice: number | null;
 }
 
+export interface WeeklyWholesalePriceObservation extends MandiObservationBase {
+  priceBasis: "weekly-wholesale-market-report";
+  observationDate: string;
+  minPrice: number | null;
+  maxPrice: number | null;
+  modalPrice: number | null;
+}
+
+export interface HorticultureDailyPriceObservation extends Omit<DailyMarketPriceObservation, "priceBasis"> {
+  priceBasis: "horticulture-daily-market-report";
+}
+
+export interface EssentialCommodityPriceObservation extends MandiObservationBase {
+  priceBasis: "essential-commodity-price-reference";
+  observationDate: string;
+  priceType: "wholesale" | "retail";
+  price: number | null;
+}
+
 export interface ElectronicTradeObservation extends MandiObservationBase {
   priceBasis: "electronic-trade";
   tradeDate: string;
@@ -216,9 +248,7 @@ export function buildMandiObservationIdentity(
     ].join("|");
   }
 
-  const eventDate = observation.priceBasis === "daily-market-report"
-    ? observation.arrivalDate
-    : observation.tradeDate;
+  const eventDate = mandiObservationEventDate(observation);
 
   return [
     observation.sourceId,

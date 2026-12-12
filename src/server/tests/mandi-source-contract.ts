@@ -99,6 +99,12 @@ function main(): void {
     "NHB horticulture prices stay disabled pending machine-access and reuse permission",
   );
   check(
+    MANDI_SOURCES.meghalayaMarketPrices.integrationStatus === "discovery-only" &&
+      MANDI_SOURCES.meghalayaMarketPrices.runtimeVerification === "not-verified" &&
+      MANDI_SOURCES.meghalayaMarketPrices.lineageStatus === "unknown",
+    "MEGAMB is registered as a distinct state-board candidate but remains disabled until machine access and row lineage are verified",
+  );
+  check(
     MANDI_SOURCES.ogdVarietyWise.lineageStatus === "possible-shared" &&
       !areVerifiedIndependentSources(
         MANDI_SOURCES.ogdCurrentDaily,

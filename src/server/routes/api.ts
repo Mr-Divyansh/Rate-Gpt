@@ -15,6 +15,7 @@ import {
   searchLiveCommodities,
 } from "../services/mandiDataService.js";
 import { listMandiSourceSummaries } from "../services/mandiSourceContract.js";
+import { fetchAggregatedMandiPrices } from "../services/mandiAggregationService.js";
 import {
   fetchAgmarknet2Filters,
   normalizeAgmarknetStateName,
@@ -37,6 +38,7 @@ router.get("/", (_req: Request, res: Response) => {
       filters: "/api/v1/meta/filters",
       sources: "/api/v1/meta/sources",
       prices: "/api/v1/prices",
+      aggregatePrices: "/api/v1/prices/aggregate",
       compare: "/api/v1/prices/compare",
       commoditySearch: "/api/v1/commodities/search",
       syncStatus: "/api/v1/sync-status",
@@ -254,6 +256,101 @@ router.get("/prices", async (req: Request, res: Response) => {
       res,
       "UPSTREAM_ERROR",
       "Failed to fetch live mandi prices",
+      502,
+    );
+  }
+});
+
+/**
+ * Source-aware price aggregation endpoint.
+ * Each source is queried independently; observations retain their original
+ * basis and lineage. Conflicts are returned, never averaged.
+ * GET /prices/aggregate?state=&district=&market=&commodity=&limit=&offset=
+ */
+router.get("/prices/aggregate", async (req: Request, res: Response) => {
+  if (req.query.date !== undefined) {
+    return sendError(
+      res,
+      "HISTORICAL_DATE_UNAVAILABLE",
+      "The configured price providers do not expose a reliable historical date filter.",
+      410,
+    );
+  }
+
+  const parsed = pricesQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return sendError(
+      res,
+      "VALIDATION_ERROR",
+      "Invalid query parameters for aggregated mandi prices",
+      400,
+      parsed.error.format(),
+    );
+  }
+
+  try {
+    const query = {
+      ...parsed.data,
+      state: parsed.data.state ? normalizeAgmarknetStateName(parsed.data.state) : undefined,
+    };
+    const result = await fetchAggregatedMandiPrices(query);
+    const availableProviders = result.providers.filter((provider) => provider.status === "available");
+    if (availableProviders.length === 0) {
+      return sendError(
+        res,
+        "UPSTREAM_ERROR",
+        "All configured mandi price sources are temporarily unavailable.",
+        503,
+        { providers: result.providers },
+      );
+    }
+
+    const registry = listMandiSourceSummaries();
+    const activeSources = registry.filter((source) => source.enabledForPrices);
+    const failedProviders = result.providers.filter((provider) => provider.status === "unavailable");
+    const conflictCount = result.aggregates.filter((aggregate) =>
+      aggregate.comparisonStatus === "conflict",
+    ).length;
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300, max-age=0");
+    res.setHeader("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=300");
+    return sendSuccess(
+      res,
+      result.aggregates,
+      {
+        mode: activeSources.length > 1 ? "multi-source" : "single-source",
+        aggregationPolicy: "Preserve each source and price basis; report conflicts; never average independent observations.",
+        activePriceSources: activeSources.length,
+        independentFallbacks: registry.filter((source) => source.independentFallbackEligible).length,
+        availableProviders: availableProviders.length,
+        failedProviders,
+        providerStatus: result.providers,
+        count: result.aggregates.length,
+        conflictCount,
+        query: {
+          state: query.state ?? null,
+          district: query.district ?? null,
+          market: query.market ?? null,
+          commodity: query.commodity ?? null,
+          limit: query.limit,
+          offset: query.offset,
+        },
+      },
+      "Source-aware mandi price observations aggregated",
+    );
+  } catch (error: any) {
+    if (error instanceof GovernmentApiError) {
+      return sendError(res, "UPSTREAM_ERROR", error.message, error.httpStatus, {
+        upstreamStatus: error.upstreamStatus,
+      });
+    }
+    console.error("[Route /prices/aggregate] Operation=getAggregatedMandiPrices failed", {
+      name: error?.name,
+      code: error?.code,
+    });
+    return sendError(
+      res,
+      "UPSTREAM_ERROR",
+      "Failed to aggregate live mandi prices",
       502,
     );
   }

@@ -49,13 +49,15 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - [x] Discover DES weekly wholesale quotations, Consumer Affairs PMD and NHB daily horticulture bulletins; record why they are not production-eligible yet.
 - [ ] Verify whether the OGD variety-wise resource adds records or simply mirrors the same upstream webservice.
 - [ ] Investigate public e-NAM trade-price data as a distinct price basis; integrate only after documented unattended access and allowed reuse are confirmed.
+- [x] Verify MEGAMB's official reproduction terms and independent state-board publisher; keep machine access and record-level lineage as open gates.
+- [x] Verify MEGAMB as a high-priority state-board candidate and record its reproduction policy; unattended machine access and row-level lineage remain open.
 - [ ] Evaluate state agriculture marketing / APMC sources individually; do not assume one national API covers them.
 - **Acceptance:** every integrated source has a tested, permitted unattended access path and documented lineage; CAPTCHA/login-protected sources are not bypassed.
 
 ### Task 3 — Define canonical source and observation contracts
-- [ ] Define typed source metadata (stable source ID, publisher, URL, source family/lineage, authority, update cadence, freshness policy, enabled state).
-- [ ] Define a normalized observation contract preserving source ID, source record ID, source event/arrival date, source update time, fetch time, raw unit, market and commodity identifiers, and raw provenance.
-- [ ] Keep transaction/trade prices distinct from AGMARKNET min/max/modal daily market observations.
+- [x] Define typed source metadata and source registry (stable IDs, publisher, endpoint, price basis, lineage, integration state and runtime verification).
+- [x] Define normalized observation contracts preserving source/record IDs, source event dates, source update/fetch times, raw unit, market/crop identifiers and provenance fields.
+- [x] Keep transaction/trade prices distinct from daily market reports; also type weekly wholesale, horticulture daily and essential-commodity reference bases separately.
 - **Acceptance:** source identity and provenance survive normalization and API responses.
 
 ### Task 4 — Canonical India market and commodity directory
@@ -80,16 +82,16 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 
 ### Task 7 — Reconciliation, deduplication, and freshness
 - [ ] Match market and commodity using canonical IDs/aliases, not fuzzy display-name equality alone.
-- [ ] Deduplicate only within the same source/lineage and equivalent observation identity.
-- [ ] Preserve conflicting observations across independent sources; do not average them silently.
+- [x] Deduplicate within the same source/confirmed lineage and equivalent identity; retain mirror provenance.
+- [x] Preserve conflicts across independently verified lineages; never average them silently.
 - [ ] Select/display the best-supported observation using explicit authority, event-date, update-time, unit, and freshness rules.
-- [ ] Mark stale, delayed, unknown-date, unit-unknown, and conflicting observations explicitly.
+- [x] Mark stale/future observations, unknown units and price conflicts; invalid dates and negative prices are rejected.
 - **Acceptance:** no old observation is presented as a current quote and no independent source is silently erased.
 
 ### Task 8 — Aggregated read API and cache policy
-- [ ] Add a versioned aggregate endpoint without breaking the existing `/api/v1/prices` contract.
+- [x] Add `/api/v1/prices/aggregate` without changing the existing `/api/v1/prices` response contract.
 - [ ] Support filters for state, district, mandi, commodity, variety and date as appropriate to source capabilities.
-- [ ] Return source coverage, chosen observation, alternatives/conflicts, freshness and provenance.
+- [x] Return chosen observations, alternatives, provider health, source counts, conflicts, freshness and provenance from the aggregate endpoint.
 - [ ] Add bounded caching and request coalescing; a user refresh must not trigger an unbounded national crawl.
 - **Acceptance:** responses distinguish “no observation” from “source unavailable” and “stale observation”.
 
@@ -101,7 +103,7 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - **Acceptance:** the user does not need to understand data providers; the interface still exposes enough provenance to trust the quote.
 
 ### Task 10 — Automated tests, monitoring, and rollout
-- [ ] Add deterministic tests for duplicates, mirror lineage, conflicting prices, stale dates, missing units, API timeouts, partial pagination, and source isolation.
+- [x] Add deterministic aggregation tests for duplicates, mirror lineage, conflicting prices, stale/future dates, missing/mismatched units, separate price bases and provider failure isolation. Existing tests continue to cover upstream retries, pagination and Baijnath empty-price behaviour.
 - [ ] Add Baijnath brinjal regression coverage without hardcoding an unverified current quote.
 - [ ] Add coverage/freshness reporting and alerting for source failures or stalled cursors.
 - [ ] Run unit, integration, lint, build, CI and production smoke checks.
