@@ -7,6 +7,8 @@
 
 Rate-GPT currently has one implemented live price-observation adapter: Government of India OGD / AGMARKNET. AGMARKNET 2.0 is integrated for its administrative directory, not for prices. e-NAM and other OGD resources are candidates only until their unattended machine access, reuse terms, schema and underlying data lineage are proven.
 
+Sources marked **Discovery candidate only** must stay disabled until unattended access, reuse permission, a stable machine-readable schema and independent record-level lineage have all been verified. A publicly visible report is not, by itself, authorization or proof of an unattended API.
+
 Do not count two websites as independent sources merely because both display the same numbers. Preserve the distinction between daily mandi minimum/modal/maximum observations and electronic-platform trade prices.
 
 ## Candidate matrix
