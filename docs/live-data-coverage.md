@@ -17,6 +17,8 @@ A read-only query of production D1 history on **12 December 2026** found that th
 
 The 11 expected regions without an observation in this snapshot were Arunachal Pradesh, Dadra and Nagar Haveli and Daman and Diu, Delhi, Jharkhand, Ladakh, Lakshadweep, Manipur, Meghalaya, Mizoram, Puducherry and Sikkim. Known publisher-label variants Andaman and Nicobar, Chattisgarh and Keralam were normalized to their expected administrative labels for this comparison.
 
+A further read-only D1 verification on **13 December 2026** reconfirmed the 8,619 rows, 25 regions, 414 state/district combinations, 1,099 state/district/market combinations, 208 commodities and 100% unknown source units. The database currently contains one distinct snapshot date (`2026-12-12`); the 15-day setting is a retention window and does not mean 15 days of historical snapshots are already populated. The latest OGD collector run is marked complete. Its 12,311 source rows seen/upsert operations are not the same as 12,311 unique stored observations: the source-scoped unique key deduplicates repeated identities into the 8,619 final rows.
+
 These are **published OGD / AGMARKNET observations**, not a complete registered-mandi inventory. A region missing from one snapshot is not necessarily unregistered, closed or unsupported. A market-by-market missing-observation report requires an actual join against the administrative directory. All 8,619 rows had no source-reported unit; never assume ₹/quintal or ₹/kg from this data.
 
 The Worker exposes GET /api/v1/prices/coverage for the latest snapshot's observed regions and quality counts. It explicitly sets directoryComparisonAvailable to false until a reliable directory join is implemented.
@@ -59,7 +61,7 @@ A market in the directory means that the market is registered in the directory. 
 |---|---|---|
 | OGD current daily mandi price resource | Current primary price resource already used by Rate-GPT | Integrated |
 | AGMARKNET 2.0 filters endpoint | Administrative directory; not a price feed | Integrated for filters only |
-| OGD “Variety-wise Daily Market Prices Data of Commodity” | A gated server-side diagnostic adapter exists for resource `35985678-0d79-46b4-9ed6-6f13308a1d24`; it preserves variety/grade and source identity | Not wired to public price or aggregation routes. Opt-in only with `OGD_VARIETY_WISE_ENABLED=true`; compare identical state/district/market/commodity/date records before any production use. It shares a possible AGMARKNET lineage and is not independent confirmation. |
+| OGD “Variety-wise Daily Market Prices Data of Commodity” | OGD describes it as sourced from the current daily mandi-price webservice | Related dataset; do not count as an independent feed without record-level lineage testing |
 | AGMARKNET 2.0 daily/date-wise price reports | Existing live CI verification observed `TOKEN_OR_CAPTCHA_REQUIRED` | Not automated; CAPTCHA is not bypassed |
 | e-NAM public trading/live-price pages | Public pages expose trading-detail and live-price views; an unattended documented API, allowed reuse and underlying data lineage have not yet been verified for this project | Discovery candidate only |
 | State agriculture marketing boards / APMC portals | May publish additional local market observations, but access and data formats vary by state | Requires source-by-source verification |
@@ -92,7 +94,7 @@ Rate-GPT does not backfill historical prices or crawl the live feed to simulate 
 
 ## Source-aware observation storage
 
-Migration `0002_source_aware_observations.sql` adds `mandi_source_observations` and `mandi_source_sync_runs` alongside the existing 15-day trend table. The source store retains provider ID, confirmed/unknown lineage state, price basis, source record ID, source event date, source update/fetch timestamps, price fields and source-reported units. A unique key scoped by provider, snapshot date and record identity prevents one provider from overwriting another. Migration 0002 backfills retained legacy OGD snapshots into the new table. As of this review, the scheduled collector is still connected to OGD / AGMARKNET only; the presence of source-aware storage does not mean an independent provider is active.
+Migration `0002_source_aware_observations.sql` adds `mandi_source_observations` and `mandi_source_sync_runs`. The source store retains provider ID, confirmed/unknown lineage state, price basis, source record ID, source event date, source update/fetch timestamps, price fields and source-reported units. A unique key scoped by provider, snapshot date and record identity prevents one provider from overwriting another. Migration 0002 backfills retained legacy OGD snapshots into the new table. The source-aware table is now the canonical read/write store for the active OGD daily history; the legacy `mandi_price_history` table is kept as a frozen migration/rollback archive. Only OGD / AGMARKNET is active; source-aware storage does not mean an independent provider is integrated.
 
 ## Cloudflare D1 national snapshot collector
 
@@ -132,6 +134,13 @@ Rate-GPT needs additional independent, permitted, unattended price-observation s
 
 The ordered implementation work is tracked in [the All-India aggregation execution plan](all-india-mandi-aggregation-plan.md).
 
+
+## D1 write-budget remediation (PR #244)
+
+The production Cron telemetry showed the Cloudflare D1 Free account daily row-write limit being exceeded. The collector previously wrote every OGD observation into both the legacy and source-aware tables, upserted unchanged duplicates, ran retention cleanup on every ten-minute invocation, and maintained two unused secondary indexes on the source-aware table. The remediation makes the source-aware table canonical after migration 0002, keeps the legacy table as a frozen rollback archive, skips no-op upserts, runs cleanup once per daily snapshot, and retains a single lookup index for history/coverage queries. This reduces write amplification; it does not change the upstream source, invent missing units, or imply full national coverage. The actual production recovery must still be verified after migration 0003 and a Worker deployment are applied.
+
+
+The public sync-status endpoint derives its rolling stored-record totals from the small per-source daily sync table, rather than performing a full-table count on every status request. At the end of each completed or explicitly partial snapshot, the collector persists the exact number of unique source observations for that day. This keeps routine status polling from scanning all 15 days of stored price rows.
 
 ### OGD variety-wise diagnostic adapter
 
