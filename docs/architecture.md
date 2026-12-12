@@ -55,7 +55,7 @@ The public `/api/v1/sync-status` route reports configured/available D1 storage a
 
 ## Legacy Vercel-origin history implementation
 
-The Express application still contains a MongoDB history implementation and its legacy internal sync route. That path is retained in the Vercel-origin/local codebase; it is not the history store used by the public `rategpt.cv` Worker routes. The public Worker intercepts the history and sync-status paths and uses D1. Do not use direct-origin MongoDB status as evidence that the public D1 scheduler is healthy; use `https://rategpt.cv/api/v1/sync-status`.
+The Express application still contains a legacy MongoDB history implementation and its legacy internal sync route. That path is retained in the Vercel-origin/local codebase; it is not the history store used by the public `rategpt.cv` Worker routes. The public Worker intercepts the history and sync-status paths and uses D1. Do not use direct-origin MongoDB status as evidence that the public D1 scheduler is healthy; use `https://rategpt.cv/api/v1/sync-status`.
 
 ## Live-price caching and pagination
 

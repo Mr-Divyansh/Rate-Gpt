@@ -240,27 +240,30 @@ export interface MandiSourceSummary {
 /** Public, credential-free registry. Discovery candidates are never activated automatically. */
 export function listMandiSourceSummaries(): MandiSourceSummary[] {
   return Object.values(MANDI_SOURCES).map((source) => {
-    const enabledForPrices = source.role === "price-observation" &&
-      source.integrationStatus === "integrated" &&
-      source.runtimeVerification === "verified";
-    const enabledForFilters = source.role === "administrative-directory" &&
-      source.integrationStatus === "integrated";
+    // Widen the literal union so future verified providers can be evaluated
+    // without TypeScript narrowing the only currently enabled source to never.
+    const candidate: MandiSourceDefinition = source;
+    const enabledForPrices = candidate.role === "price-observation" &&
+      candidate.integrationStatus === "integrated" &&
+      candidate.runtimeVerification === "verified";
+    const enabledForFilters = candidate.role === "administrative-directory" &&
+      candidate.integrationStatus === "integrated";
     return {
-      sourceId: source.id,
-      name: source.name,
-      publisher: source.publisher,
-      role: source.role,
-      integrationStatus: source.integrationStatus,
-      runtimeVerification: source.runtimeVerification,
-      endpoint: source.endpoint,
-      priceBasis: source.priceBasis,
-      lineageId: source.lineageId,
-      lineageStatus: source.lineageStatus,
+      sourceId: candidate.id,
+      name: candidate.name,
+      publisher: candidate.publisher,
+      role: candidate.role,
+      integrationStatus: candidate.integrationStatus,
+      runtimeVerification: candidate.runtimeVerification,
+      endpoint: candidate.endpoint,
+      priceBasis: candidate.priceBasis,
+      lineageId: candidate.lineageId,
+      lineageStatus: candidate.lineageStatus,
       enabledForPrices,
       enabledForFilters,
       independentFallbackEligible: enabledForPrices &&
-        source.id !== MANDI_SOURCES.ogdCurrentDaily.id &&
-        source.lineageStatus === "confirmed" && Boolean(source.lineageId),
+        candidate.id !== MANDI_SOURCES.ogdCurrentDaily.id &&
+        candidate.lineageStatus === "confirmed" && Boolean(candidate.lineageId),
     };
   });
 }
