@@ -29,7 +29,7 @@ async function main(): Promise<void> {
     );
 
     process.env.OGD_VARIETY_WISE_ENABLED = "true";
-    let requestedUrl: URL | null = null;
+    let requestedUrl = "";
     const result = await fetchVarietyWisePrices({
       state: "Himachal Pradesh",
       district: "Kangra",
@@ -38,7 +38,7 @@ async function main(): Promise<void> {
       limit: 10,
       offset: 0,
     }, async (input) => {
-      requestedUrl = new URL(String(input));
+      requestedUrl = String(input);
       return new Response(JSON.stringify({
         total: 3,
         limit: 10,
@@ -82,14 +82,14 @@ async function main(): Promise<void> {
     });
 
     check(
-      requestedUrl?.pathname.endsWith("/35985678-0d79-46b4-9ed6-6f13308a1d24") === true,
+      new URL(requestedUrl).pathname.endsWith("/35985678-0d79-46b4-9ed6-6f13308a1d24"),
       "adapter requests the dedicated OGD variety-wise resource",
     );
     check(
-      requestedUrl?.searchParams.get("filters[State]") === "Himachal Pradesh" &&
-        requestedUrl?.searchParams.get("filters[District]") === "Kangra" &&
-        requestedUrl?.searchParams.get("filters[Market]") === "Baijnath" &&
-        requestedUrl?.searchParams.get("filters[Commodity]") === "Potato",
+      new URL(requestedUrl).searchParams.get("filters[State]") === "Himachal Pradesh" &&
+        new URL(requestedUrl).searchParams.get("filters[District]") === "Kangra" &&
+        new URL(requestedUrl).searchParams.get("filters[Market]") === "Baijnath" &&
+        new URL(requestedUrl).searchParams.get("filters[Commodity]") === "Potato",
       "adapter uses the dataset's case-sensitive geographic and commodity filter fields",
     );
     check(
