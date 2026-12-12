@@ -227,9 +227,12 @@ async function main() {
   if (jsonLd) {
     try {
       const schema = JSON.parse(jsonLd[1]);
-      schemaValid = schema["@context"] === "https://schema.org" &&
-        schema["@type"] === "WebSite" &&
-        schema.url === "https://rate-gpt.vercel.app/";
+      const graph = Array.isArray(schema["@graph"]) ? schema["@graph"] : [schema];
+      const website = graph.find((entry: any) =>
+        entry?.["@type"] === "WebSite" &&
+        entry?.url === "https://rate-gpt.vercel.app/",
+      );
+      schemaValid = schema["@context"] === "https://schema.org" && Boolean(website);
     } catch {
       schemaValid = false;
     }
