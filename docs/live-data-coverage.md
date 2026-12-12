@@ -21,6 +21,14 @@ These are **published OGD / AGMARKNET observations**, not a complete registered-
 
 The Worker exposes GET /api/v1/prices/coverage for the latest snapshot's observed regions and quality counts. It explicitly sets directoryComparisonAvailable to false until a reliable directory join is implemented.
 
+## Baijnath / Kangra verification
+
+HPSAMB's public Kangra APMC page states that Baijnath was established as a Sub Market Yard under APMC Kangra. This confirms the administrative market-yard reference, not a promise that a price observation is published every day. See the official HPSAMB page: https://hpsamb.org/node/196.
+
+The production D1 snapshot dated 2026-12-12 contained only two Himachal market names: PMY Bilaspur and PMY Kangni Mandi. It contained no SMY Baijnath row, and the Baijnath + Brinjal query returned zero rows. In other words, this snapshot has no published OGD/AGMARKNET observation for that requested market/crop; the UI must show an empty state rather than substitute another market or invent a price.
+
+HPSAMB's historic Kangra arrivals page is not a live daily price feed. Its general Daily Rate link resolves to AGMARKNET, while the Board's other statements about market-yard daily uploads do not, on their own, provide an unattended export/API contract or prove independent lineage. The HPSAMB source candidate therefore remains discovery-only pending a supported current feed and row-level source verification.
+
 ## Current live price source
 
 Rate-GPT currently retrieves live price observations from the Government of India's OGD resource:
