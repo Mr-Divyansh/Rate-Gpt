@@ -239,6 +239,59 @@ async function main() {
   }
   check(schemaValid, "homepage WebSite JSON-LD parses and contains verified identity fields");
 
+  const expectedOwnerId = "https://rategpt.cv/about.html#divyansh";
+  const expectedFounderId = "https://rategpt.cv/about.html#abhay-gautam";
+  const organization = schemaValid
+    ? graph.find((entry: any) => entry?.["@type"] === "Organization" && entry?.["@id"] === "https://rategpt.cv/#organization")
+    : null;
+  const people = schemaValid ? graph.filter((entry: any) => entry?.["@type"] === "Person") : [];
+  const owner = people.find((entry: any) => entry?.["@id"] === expectedOwnerId);
+  const founder = people.find((entry: any) => entry?.["@id"] === expectedFounderId);
+  check(organization?.member?.["@id"] === expectedOwnerId && owner?.name === "Mr. Divyansh" && owner?.jobTitle === "Project Owner and Platform Lead",
+    "homepage Organization schema identifies Mr. Divyansh as the Rate-GPT project owner");
+  check(organization?.founder?.["@id"] === expectedFounderId && founder?.name === "Abhay Gautam" && founder?.jobTitle === "Founder of Rate-GPT",
+    "homepage Organization schema identifies Abhay Gautam as Rate-GPT founder");
+  check(owner?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg" &&
+    founder?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg",
+    "homepage Person schema points to the committed owner and founder portraits");
+
+  const aboutHtml = await readFile("about.html", "utf8");
+  check(aboutHtml.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
+    aboutHtml.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
+    aboutHtml.includes('data-i18n="about.member1.role">Project Owner &amp; Platform Lead') &&
+    aboutHtml.includes('data-i18n="about.member2.role">Founder') &&
+    aboutHtml.includes('data-i18n="about.member2.name">Abhay Gautam'),
+    "About page visibly pairs each person with the requested photograph and project role");
+  const aboutSchemaMatch = aboutHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  let aboutSchemaValid = false;
+  if (aboutSchemaMatch) {
+    try {
+      const aboutSchema = JSON.parse(aboutSchemaMatch[1]);
+      const aboutGraph = aboutSchema["@graph"] ?? [];
+      const aboutOrg = aboutGraph.find((entry: any) => entry?.["@type"] === "Organization");
+      const aboutFounder = aboutGraph.find((entry: any) => entry?.["@id"] === expectedFounderId);
+      const aboutOwner = aboutGraph.find((entry: any) => entry?.["@id"] === expectedOwnerId);
+      aboutSchemaValid = aboutSchema["@context"] === "https://schema.org" &&
+        aboutOrg?.founder?.["@id"] === expectedFounderId &&
+        aboutOrg?.member?.["@id"] === expectedOwnerId &&
+        aboutFounder?.name === "Abhay Gautam" && aboutOwner?.name === "Mr. Divyansh";
+    } catch {
+      aboutSchemaValid = false;
+    }
+  }
+  check(aboutSchemaValid, "About page JSON-LD uses the same owner/founder identity as the homepage");
+
+  const machineReadable = await readFile("llms.txt", "utf8");
+  check(machineReadable.includes("Q: Who owns Rate-GPT?\nA: Mr. Divyansh is the project owner and platform lead of Rate-GPT.") &&
+    machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is the founder of Rate-GPT.") &&
+    machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
+    machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
+    "llms.txt provides explicit ownership/founder answers and direct portrait URLs");
+  check(sitemap.includes("xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\"") &&
+    sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
+    sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
+    "image sitemap lists both public team portraits");
+
   console.log(`\nSite metadata checks: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;
 }
