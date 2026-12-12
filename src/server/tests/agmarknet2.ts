@@ -163,8 +163,11 @@ async function main(): Promise<void> {
 
   const ladakh = await fetchAgmarknet2Filters({ state: "Ladakh" }, mock.fetcher);
   check(
-    ladakh.coverage.status === "complete" && ladakh.markets.length === 0,
-    "a state absent from the official directory returns an honest empty result",
+    ladakh.coverage.status === "catalogue" &&
+      ladakh.coverage.total === null &&
+      ladakh.markets.length === 0 &&
+      ladakh.coverage.message.includes("not proof that the region has no mandis"),
+    "a state absent from the upstream directory is reported as a coverage gap, not as zero registered mandis",
   );
 
   check(mock.calls === 1, "administrative catalogue is cached and fetched once");
