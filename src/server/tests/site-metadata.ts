@@ -260,9 +260,12 @@ async function main() {
   const aboutHtml = await readFile("about.html", "utf8");
   check(aboutHtml.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
     aboutHtml.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
-    aboutHtml.includes('data-i18n="about.member1.role">Project Owner &amp; Platform Lead') &&
-    aboutHtml.includes('data-i18n="about.member2.role">Co-Founder') &&
-    aboutHtml.includes('data-i18n="about.member2.name">Abhay Gautam'),
+    aboutHtml.includes('src="/Images/DWebStudioLogo.png"') &&
+    aboutHtml.includes('src="/Images/AbhayWebDev.jpeg"') &&
+    aboutHtml.includes('class="leadership-section wrap"') &&
+    aboutHtml.includes('class="leadership-role">Project Owner &amp; Platform Lead') &&
+    aboutHtml.includes('class="leadership-role">Co-Founder') &&
+    aboutHtml.includes('<h3>Abhay Gautam</h3>'),
     "About page keeps brand logos separate and visibly pairs each portrait with the correct leadership role");
   const translations = await readFile("script/i18n.js", "utf8");
   check(translations.includes('"about.member1.role": "Project Owner & Platform Lead"') &&
