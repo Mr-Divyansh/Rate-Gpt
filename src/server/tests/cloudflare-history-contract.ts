@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   const [
     worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript,
     apiDocs, readme, architecture, deployment, environment, coverageDoc, sourceMatrix,
-    executionPlan, envExample, monitorWorkflow,
+    executionPlan, envExample, monitorWorkflow, writeOptimizationMigration,
   ] = await Promise.all([
     readFile("cloudflare/worker.ts", "utf8"),
     readFile("cloudflare/mandi-history.ts", "utf8"),
@@ -101,6 +101,7 @@ async function main(): Promise<void> {
     readFile("docs/all-india-mandi-aggregation-plan.md", "utf8"),
     readFile(".env.example", "utf8"),
     readFile(".github/workflows/mandi-history-status.yml", "utf8"),
+    readFile("migrations/0003_reduce_observation_write_amplification.sql", "utf8"),
   ]);
   const wrangler = JSON.parse(wranglerText);
 
@@ -127,6 +128,7 @@ async function main(): Promise<void> {
   assert(sourceMigration.includes("CREATE TABLE IF NOT EXISTS mandi_source_observations") && sourceMigration.includes("UNIQUE(source_id, snapshot_date, record_key)"), "source-aware D1 storage separates providers and is idempotent per source/snapshot/record");
   assert(sourceMigration.includes("CREATE TABLE IF NOT EXISTS mandi_source_sync_runs") && sourceMigration.includes("PRIMARY KEY(source_id, sync_date)"), "D1 keeps independent resumable status for each provider");
   assert(sourceMigration.includes("FROM mandi_price_history") && sourceMigration.includes("FROM mandi_sync_runs"), "migration 0002 backfills retained OGD history and sync status instead of discarding existing snapshots");
+  assert(writeOptimizationMigration.includes("DROP INDEX IF EXISTS idx_mandi_source_observations_expiry") && writeOptimizationMigration.includes("DROP INDEX IF EXISTS idx_mandi_source_observations_lineage") && writeOptimizationMigration.includes("CREATE INDEX IF NOT EXISTS idx_mandi_source_observations_lookup"), "migration 0003 removes unused high-write secondary indexes and retains one query-aligned source lookup index");
   assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
   assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
   assert(history.includes("const SOURCE_HISTORY_SELECT") && history.includes("event_date AS arrival_date") && history.includes("unit AS source_unit"), "source-aware observations map back to the unchanged public history response contract");
