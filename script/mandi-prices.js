@@ -687,7 +687,7 @@ function renderResults() {
   const hasConvertibleRows = state.records.some((record) => isQuintalSourceUnit(record.source_unit));
   if (unitControl) {
     unitControl.disabled = !hasConvertibleRows || busy;
-    unitControl.value = state.priceUnit;
+    unitControl.value = hasConvertibleRows ? state.priceUnit : "source";
   }
   let announcement = "";
 
@@ -951,6 +951,7 @@ async function loadAlternativeMandis() {
     }
 
     const heading = document.createElement("h3");
+    heading.id = "alternativeMandisTitle";
     heading.textContent = t("alternatives.title");
     const description = document.createElement("p");
     description.textContent = t("alternatives.description");
@@ -1146,7 +1147,9 @@ async function loadSync() {
 /* ============================ boot ============================ */
 function bind() {
   $("priceUnit").addEventListener("change", (event) => {
-    state.priceUnit = event.currentTarget.value === "kg" ? "kg" : "quintal";
+    const selectedUnit = event.currentTarget.value;
+    if (selectedUnit !== "kg" && selectedUnit !== "quintal") return;
+    state.priceUnit = selectedUnit;
     renderResults();
   });
   $("stateSelect").addEventListener("change", (e) => chooseState(e.currentTarget.value));
