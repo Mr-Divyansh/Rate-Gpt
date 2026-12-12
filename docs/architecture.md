@@ -79,3 +79,6 @@ The Express application still contains a legacy MongoDB history implementation a
 ## Planned multi-source extension
 
 The all-India aggregation work is tracked in [the execution plan](all-india-mandi-aggregation-plan.md). A provider will be added only after its unattended access method, terms/reuse permission, schema, freshness, unit semantics and upstream lineage are verified. Source-specific observations must be retained separately before any cross-source reconciliation is attempted.
+
+
+The D1 source-aware observations table is the canonical active OGD history store after migration 0002; the legacy history table remains a frozen migration/rollback archive. The collector avoids duplicate legacy/source writes, skips no-op updates, and runs retention once per daily snapshot to reduce write amplification.
