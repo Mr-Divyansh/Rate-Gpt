@@ -153,7 +153,7 @@ body header.site-header .header-actions { gap:8px !important; }
   transform-origin:50% 100%;
 }
 .page-home .board {
-  border:1px solid rgba(213,228,210,.9) !important;
+  border:0 !important;
   border-radius:24px !important;
   background:rgba(255,255,255,.91) !important;
   box-shadow:0 22px 65px rgba(24,69,43,.12) !important;
@@ -256,7 +256,7 @@ body header.site-header .header-actions { gap:8px !important; }
 body footer.site-footer {
   margin-top:clamp(44px,7vw,88px) !important;
   border-top:1px solid rgba(213,225,210,.9) !important;
-  background:rgba(255,255,255,.88) !important;
+  background-color:rgba(255,255,255,.88) !important;
   backdrop-filter:blur(14px);
 }
 body footer.site-footer a { transition:color .18s ease,transform .18s var(--rg-ease); }
