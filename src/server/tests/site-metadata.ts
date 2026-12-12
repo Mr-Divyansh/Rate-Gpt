@@ -251,7 +251,7 @@ async function main() {
   const founder = people.find((entry: any) => entry?.["@id"] === expectedFounderId);
   check(organization?.member?.["@id"] === expectedOwnerId && owner?.name === "Mr. Divyansh" && owner?.jobTitle === "Project Owner and Platform Lead",
     "homepage Organization schema identifies Mr. Divyansh as the Rate-GPT project owner");
-  check(organization?.founder?.["@id"] === expectedFounderId && founder?.name === "Abhay Gautam" && founder?.jobTitle === "Founder of Rate-GPT",
+  check(organization?.founder?.["@id"] === expectedFounderId && founder?.name === "Abhay Gautam" && founder?.jobTitle === "Co-Founder of Rate-GPT",
     "homepage Organization schema identifies Abhay Gautam as Rate-GPT founder");
   check(owner?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg" &&
     founder?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg",
@@ -261,16 +261,16 @@ async function main() {
   check(aboutHtml.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
     aboutHtml.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
     aboutHtml.includes('data-i18n="about.member1.role">Project Owner &amp; Platform Lead') &&
-    aboutHtml.includes('data-i18n="about.member2.role">Founder') &&
+    aboutHtml.includes('data-i18n="about.member2.role">Co-Founder') &&
     aboutHtml.includes('data-i18n="about.member2.name">Abhay Gautam'),
-    "About page visibly pairs each person with the requested photograph and project role");
+    "About page keeps brand logos separate and visibly pairs each portrait with the correct leadership role");
   const translations = await readFile("script/i18n.js", "utf8");
   check(translations.includes('"about.member1.role": "Project Owner & Platform Lead"') &&
-    translations.includes('"about.member2.role": "Founder"') &&
+    translations.includes('"about.member2.role": "Co-Founder"') &&
     translations.includes('"about.member2.name": "Abhay Gautam"'),
     "English About translations use the official owner and founder names");
   check(translations.includes('"about.member1.role": "प्रोजेक्ट ओनर एवं प्लेटफ़ॉर्म प्रमुख"') &&
-    translations.includes('"about.member2.role": "संस्थापक"') &&
+    translations.includes('"about.member2.role": "सह-संस्थापक"') &&
     translations.includes('"about.member2.name": "अभय गौतम"'),
     "Hindi About translations use the official owner and founder names");
 
@@ -295,7 +295,7 @@ async function main() {
 
   const machineReadable = await readFile("llms.txt", "utf8");
   check(machineReadable.includes("Q: Who owns Rate-GPT?\nA: Mr. Divyansh is the project owner and platform lead of Rate-GPT.") &&
-    machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is the founder of Rate-GPT.") &&
+    machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is a co-founder of Rate-GPT.") &&
     machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
     machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
     "llms.txt provides explicit ownership/founder answers and direct portrait URLs");
