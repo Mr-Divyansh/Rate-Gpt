@@ -30,18 +30,18 @@ try {
     assert.equal(response?.status(), 200, viewport.name + ": homepage must return HTTP 200");
     await page.waitForSelector("[data-theme-toggle]", { timeout: 15_000 });
     await page.waitForSelector("footer.site-footer", { timeout: 15_000 });
-    const tourPrompt = page.locator(".onboarding-prompt");
-    await tourPrompt.waitFor({ state: "visible", timeout: 5_000 });
+    const quickTourButton = page.locator("#startQuickTour");
+    await quickTourButton.waitFor({ state: "visible", timeout: 5_000 });
     assert.equal(
       await page.locator(".onboarding-dialog[open]").count(),
       0,
       viewport.name + ": first-visit onboarding must not open a blocking dialog automatically",
     );
-    await tourPrompt.locator(".onboarding-prompt__start").click();
+    await quickTourButton.click();
     await page.locator(".onboarding-dialog[open]").waitFor({ state: "visible", timeout: 5_000 });
     await page.locator(".onboarding-skip").click();
     await page.locator(".onboarding-dialog").waitFor({ state: "detached", timeout: 5_000 });
-    pass(viewport.name + ": optional tour prompt opens on request and can be skipped");
+    pass(viewport.name + ": hero quick-tour action opens the optional introduction and can be skipped");
 
     const visual = await page.evaluate(() => {
       const hero = document.querySelector(".hero-copy");
