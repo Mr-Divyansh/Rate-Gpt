@@ -137,6 +137,7 @@ async function main(): Promise<void> {
   assert(history.includes("const statements = sourceAwareStorageAvailable") && history.includes("toHistoryStatement(db, record"), "source-aware deployments use one canonical write table and retain legacy storage only as a pre-migration fallback");
   assert(history.includes("lock_release_failed") && history.includes("failure_status_write_failed"), "quota-related secondary status/lock failures do not hide the original collector error");
   assert(history.includes("OR unit IS NOT excluded.unit"), "duplicate source records skip no-op updates to reduce D1 writes");
+  assert(history.includes("let savedThisPage = 0") && history.includes("savedThisPage,") && history.includes("savedThisBatch += savedThisPage"), "per-page saved counts do not accidentally add cumulative batch totals repeatedly");
   assert(history.includes("hasSourceAwareStorage") && history.includes("const sourceAwareStorageAvailable = await hasSourceAwareStorage(db)"), "the Worker detects the source-aware schema before selecting the canonical store");
   assert(history.includes('url.pathname === "/api/v1/prices/coverage"') && history.includes("regionsWithoutObservations") && history.includes("unknownUnitObservations"), "coverage route reports published regions and unknown units");
   assert(history.includes("directoryComparisonAvailable: false") && history.includes("marketsWithoutObservation: null"), "coverage route does not claim an unimplemented administrative-directory join");
