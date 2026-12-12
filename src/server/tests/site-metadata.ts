@@ -263,8 +263,8 @@ async function main() {
     aboutHtml.includes('src="/Images/DWebStudioLogo.png"') &&
     aboutHtml.includes('src="/Images/AbhayWebDev.jpeg"') &&
     aboutHtml.includes('class="leadership-section wrap"') &&
-    aboutHtml.includes('class="leadership-role">Project Owner &amp; Platform Lead') &&
-    aboutHtml.includes('class="leadership-role">Co-Founder') &&
+    aboutHtml.includes('data-i18n="about.leadership.owner.role">Project Owner &amp; Platform Lead') &&
+    aboutHtml.includes('data-i18n="about.leadership.cofounder.role">Co-Founder') &&
     aboutHtml.includes('<h3>Abhay Gautam</h3>'),
     "About page keeps brand logos separate and visibly pairs each portrait with the correct leadership role");
   const translations = await readFile("script/i18n.js", "utf8");
