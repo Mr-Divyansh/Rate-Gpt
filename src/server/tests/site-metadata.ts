@@ -4,13 +4,13 @@ import { dirname, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 
 const pages = [
-  ["index.html", "https://rate-gpt.vercel.app/"],
-  ["mandi-prices.html", "https://rate-gpt.vercel.app/mandi-prices.html"],
-  ["about.html", "https://rate-gpt.vercel.app/about.html"],
-  ["contact.html", "https://rate-gpt.vercel.app/contact.html"],
-  ["weather.html", "https://rate-gpt.vercel.app/weather.html"],
-  ["privacy.html", "https://rate-gpt.vercel.app/privacy.html"],
-  ["terms.html", "https://rate-gpt.vercel.app/terms.html"],
+  ["index.html", "https://rategpt.cv/"],
+  ["mandi-prices.html", "https://rategpt.cv/mandi-prices.html"],
+  ["about.html", "https://rategpt.cv/about.html"],
+  ["contact.html", "https://rategpt.cv/contact.html"],
+  ["weather.html", "https://rategpt.cv/weather.html"],
+  ["privacy.html", "https://rategpt.cv/privacy.html"],
+  ["terms.html", "https://rategpt.cv/terms.html"],
 ] as const;
 
 let passed = 0;
@@ -137,7 +137,7 @@ async function main() {
     check(/<meta\s+name="twitter:card"\s+content="summary_large_image"/.test(html), `${file}: Twitter card`);
     check(/<meta\s+name="twitter:image"\s+content="https:\/\//.test(html), `${file}: absolute Twitter image URL`);
     if (file === "index.html") {
-      check(html.includes("https://rate-gpt.vercel.app/Images/link-image.png?v=20261122") &&
+      check(html.includes("https://rategpt.cv/Images/link-image.png?v=20261122") &&
         html.includes('property="og:image:type" content="image/png"') &&
         html.includes('property="og:image:alt" content="Rate-GPT — Government Mandi Prices"') &&
         html.includes('property="og:image:secure_url"'),
@@ -219,7 +219,7 @@ async function main() {
   for (const [, canonical] of pages) {
     check(sitemap.includes(`<loc>${canonical}</loc>`), `sitemap includes ${canonical}`);
   }
-  check(robots.includes("Sitemap: https://rate-gpt.vercel.app/sitemap.xml"), "robots.txt references the public sitemap");
+  check(robots.includes("Sitemap: https://rategpt.cv/sitemap.xml"), "robots.txt references the public sitemap");
 
   const home = await readFile("index.html", "utf8");
   const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
@@ -230,7 +230,7 @@ async function main() {
       const graph = Array.isArray(schema["@graph"]) ? schema["@graph"] : [schema];
       const website = graph.find((entry: any) =>
         entry?.["@type"] === "WebSite" &&
-        entry?.url === "https://rate-gpt.vercel.app/",
+        entry?.url === "https://rategpt.cv/",
       );
       schemaValid = schema["@context"] === "https://schema.org" && Boolean(website);
     } catch {
