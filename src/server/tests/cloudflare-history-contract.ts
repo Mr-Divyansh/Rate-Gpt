@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   const [
     worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript,
     apiDocs, readme, architecture, deployment, environment, coverageDoc, sourceMatrix,
-    executionPlan, envExample, monitorWorkflow,
+    executionPlan, envExample, monitorWorkflow, writeOptimizationMigration,
   ] = await Promise.all([
     readFile("cloudflare/worker.ts", "utf8"),
     readFile("cloudflare/mandi-history.ts", "utf8"),
@@ -101,6 +101,7 @@ async function main(): Promise<void> {
     readFile("docs/all-india-mandi-aggregation-plan.md", "utf8"),
     readFile(".env.example", "utf8"),
     readFile(".github/workflows/mandi-history-status.yml", "utf8"),
+    readFile("migrations/0003_reduce_observation_write_amplification.sql", "utf8"),
   ]);
   const wrangler = JSON.parse(wranglerText);
 
@@ -127,9 +128,22 @@ async function main(): Promise<void> {
   assert(sourceMigration.includes("CREATE TABLE IF NOT EXISTS mandi_source_observations") && sourceMigration.includes("UNIQUE(source_id, snapshot_date, record_key)"), "source-aware D1 storage separates providers and is idempotent per source/snapshot/record");
   assert(sourceMigration.includes("CREATE TABLE IF NOT EXISTS mandi_source_sync_runs") && sourceMigration.includes("PRIMARY KEY(source_id, sync_date)"), "D1 keeps independent resumable status for each provider");
   assert(sourceMigration.includes("FROM mandi_price_history") && sourceMigration.includes("FROM mandi_sync_runs"), "migration 0002 backfills retained OGD history and sync status instead of discarding existing snapshots");
+  assert(writeOptimizationMigration.includes("DROP INDEX IF EXISTS idx_mandi_source_observations_expiry") && writeOptimizationMigration.includes("DROP INDEX IF EXISTS idx_mandi_source_observations_lineage") && writeOptimizationMigration.includes("CREATE INDEX IF NOT EXISTS idx_mandi_source_observations_lookup"), "migration 0003 removes unused high-write secondary indexes and retains one query-aligned source lookup index");
+  assert(writeOptimizationMigration.includes("UPDATE mandi_source_sync_runs") && writeOptimizationMigration.includes("SELECT COUNT(*)") && writeOptimizationMigration.includes("observations.snapshot_date = mandi_source_sync_runs.sync_date"), "migration 0003 corrects previously over-counted legacy source sync totals using unique stored rows");
   assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
   assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
-  assert(history.includes("hasSourceAwareStorage") && history.includes("if (sourceAwareStorageAvailable)"), "the Worker keeps legacy D1 history sync operational until migration 0002 is applied");
+  assert(history.includes("const SOURCE_HISTORY_SELECT") && history.includes("event_date AS arrival_date") && history.includes("unit AS source_unit"), "source-aware observations map back to the unchanged public history response contract");
+  assert(history.includes("FROM mandi_source_observations") && history.includes("WHERE source_id = ? AND price_basis = ?"), "source-aware history routes read only the canonical active price source");
+  assert(history.includes("const sourceFilter = sourceAwareStorageAvailable ? \"source_id=? AND price_basis=? AND \" : \"\";"), "coverage metrics scope source-aware rows to the active provider and snapshot");
+  assert(history.includes("COALESCE(SUM(records_saved),0) AS total") && history.includes("FROM mandi_source_sync_runs") && history.includes("WHERE sync_date >= ?"), "sync status derives retained observation totals from small per-source daily run rows rather than scanning the full observations table");
+  assert(history.includes("SELECT COUNT(*) AS total") && history.includes("WHERE source_id=? AND price_basis=? AND snapshot_date=?") && history.includes("Number(finalCount?.total ?? 0)"), "terminal source syncs persist the exact unique observation count for the daily snapshot");
+  assert(history.includes("if (run.pages_fetched === 0)") && history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "retention cleanup runs only at the start of a daily snapshot");
+  assert(history.includes("const preflightRun") && history.includes("already-complete"), "completed daily snapshots return before acquiring and writing a Cron lock");
+  assert(history.includes("const statements = sourceAwareStorageAvailable") && history.includes("toHistoryStatement(db, record"), "source-aware deployments use one canonical write table and retain legacy storage only as a pre-migration fallback");
+  assert(history.includes("lock_release_failed") && history.includes("failure_status_write_failed"), "quota-related secondary status/lock failures do not hide the original collector error");
+  assert(history.includes("OR unit IS NOT excluded.unit"), "duplicate source records skip no-op updates to reduce D1 writes");
+  assert(history.includes("let savedThisPage = 0") && history.includes("savedThisPage,") && history.includes("savedThisBatch += savedThisPage"), "per-page saved counts do not accidentally add cumulative batch totals repeatedly");
+  assert(history.includes("hasSourceAwareStorage") && history.includes("const sourceAwareStorageAvailable = await hasSourceAwareStorage(db)"), "the Worker detects the source-aware schema before selecting the canonical store");
   assert(history.includes('url.pathname === "/api/v1/prices/coverage"') && history.includes("regionsWithoutObservations") && history.includes("unknownUnitObservations"), "coverage route reports published regions and unknown units");
   assert(history.includes("directoryComparisonAvailable: false") && history.includes("marketsWithoutObservation: null"), "coverage route does not claim an unimplemented administrative-directory join");
   assert(smoke.includes('process.env.RATE_GPT_BASE_URL || "https://rategpt.cv"') && smoke.includes('"cloudflare-d1-15-day"'), "production smoke tests target Cloudflare and require D1 history");

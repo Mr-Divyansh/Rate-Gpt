@@ -4,7 +4,7 @@
 
 Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT. The public user flow should remain simple: open the site, choose a location/commodity, and see the latest *available* observations with source and arrival-date context. The platform must never invent a quote, relabel stale data as today's price, or treat mirrors of the same upstream feed as independent confirmations.
 
-## Repository baseline (12 December 2026)
+## Repository baseline (13 December 2026)
 
 - Default branch: `main`.
 - Public production architecture: Cloudflare Worker + static assets, with the Worker proxying ordinary API requests to the existing Vercel Express API.
@@ -27,6 +27,22 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - MSAMB publishes daily APMC prices entered by market committees, but its current usage terms limit use to personal informational viewing and prohibit redistribution without express permission. Keep it discovery-only pending a written commercial licence, documented machine access and record-level lineage checks.
 - Result: **no second source currently passes all access, permission, coverage, freshness and lineage gates**. Do not enable fallback aggregation until one does.
 
+## Production verification (13 December 2026)
+
+The following read-only checks were completed against the current production release and its Cloudflare D1 history database:
+
+- The production release serves commit `bcd6d19558c4b93572bd291b63f9d9bcdcde2031` (PR #239 merge). The scheduled production smoke workflow passed: 47 API/production checks and 31 browser checks, with zero warnings or failures in the API smoke run and zero browser failures.
+- The main-branch CI workflow passed its test, typecheck and production build job; the MongoDB history compatibility workflow also passed. The API integration suite reported 162 passed and 0 failed.
+- D1 migration `0002_source_aware_observations.sql` is applied. The latest source sync row is `complete` for `ogd-agmarknet-current-daily`, with no recorded sync error.
+- The latest stored D1 snapshot is dated `2026-12-12`: 8,619 unique source-observation rows, 25 of 36 expected State/UT labels with observations, 414 state/district combinations, 1,099 state/district/market combinations and 208 commodities. All 8,619 observations have an unknown source unit; no negative price values or missing modal prices were found.
+- Only one distinct snapshot date is currently stored. The 15-day retention setting is a rolling retention window, not evidence that 15 days of history have already accumulated.
+- The latest Himachal snapshot contains only PMY Bilaspur and PMY Kangni Mandi. The Baijnath + Brinjal query returns no observations; the correct product behaviour is an honest empty state, not a substitute price.
+- PR #240 remains open and unmerged. Its diagnostic adapter is disabled by default and has not been proven against a dedicated live variety-wise API. Its current head has passing GitHub CI and MongoDB checks, but the matching Vercel deployment was rate-limited, so it is not production-verified.
+- PR #242 merged as `5690bb5f3d3ac4f1813dea1a0b761b8f0f81e220`. It adds process-local in-flight coalescing for identical OGD price requests; different query URLs remain separate, and pending entries are removed on success/failure. CI passed, including the three new request-coalescing assertions, typecheck and production build.
+- No Vercel deployment exists for PR #242's exact merge SHA. The Vercel integration rejected the deployment because the Hobby daily limit of more than 100 deployments had been reached. Production still serves the previously verified PR #239 release commit until a deployment of the new main SHA is confirmed.
+
+These are point-in-time checks, not a promise of permanent availability. The current source does not publish all markets, all State/UTs or complete unit metadata.
+
 ## Ordered tasks
 
 ### Task 0 — Repository and production architecture audit
@@ -48,7 +64,7 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - [x] Check whether HPSAMB is independent; its official Daily Rate link resolves to AGMARKNET.
 - [x] Check CEDA's API lineage; the published API docs say it currently serves AGMARKNET only.
 - [x] Discover DES weekly wholesale quotations, Consumer Affairs PMD and NHB daily horticulture bulletins; record why they are not production-eligible yet.
-- [ ] Verify whether the OGD variety-wise resource adds records or simply mirrors the same upstream webservice.
+- [ ] Verify whether the OGD variety-wise resource adds records or simply mirrors the same upstream webservice. The official resource page currently reports that a resource API does not exist and identifies the current daily mandi-price webservice as its source. PR #240 therefore remains diagnostic-only and disabled; do not enable it until a supported live endpoint and record-level lineage can be tested.
 - [ ] Investigate public e-NAM trade-price data as a distinct price basis; integrate only after documented unattended access and allowed reuse are confirmed.
 - [x] Verify MEGAMB's official reproduction terms and independent state-board publisher; keep machine access and record-level lineage as open gates.
 - [x] Verify MEGAMB as a high-priority state-board candidate and record its reproduction policy; unattended machine access and row-level lineage remain open.
@@ -94,27 +110,33 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 
 ### Task 8 — Aggregated read API and cache policy
 - [x] Add `/api/v1/prices/aggregate` without changing the existing `/api/v1/prices` response contract.
-- [ ] Support filters for state, district, mandi, commodity, variety and date as appropriate to source capabilities.
+- [x] Support the currently available state, district, mandi and commodity filters; unsupported historical-date queries are rejected with HTTP 410 instead of returning unrelated current records.
+- [ ] Add variety filtering only when a supported live source exposes it; the primary price route does not yet provide a reliable variety filter.
 - [x] Return chosen observations, alternatives, provider health, source counts, conflicts, freshness and provenance from the aggregate endpoint.
-- [ ] Add bounded caching and request coalescing; a user refresh must not trigger an unbounded national crawl.
+- [x] Bound live/aggregated price queries to paginated requests and apply a 60-second shared edge TTL with stale-while-revalidate; national exports are separately capped.
+- [x] Add server-side in-flight request coalescing for identical concurrent OGD price requests; tests cover coalescing, query isolation and retry after a failed request.
+- [ ] Verify production runtime on the exact merged SHA after Vercel deployment quota permits a new release.
 - **Acceptance:** responses distinguish “no observation” from “source unavailable” and “stale observation”.
 
 ### Task 9 — Website integration
-- [ ] Integrate the aggregate response into the mandi page while preserving the existing user flow.
-- [ ] Display source, arrival date, fetched time, unit and freshness/conflict state.
-- [ ] Keep a manual refresh action bounded and user-safe; background collection remains the normal path.
-- [ ] Add an accurate empty state for registered mandis with no published observation.
+- [x] Integrate the aggregate response into the mandi page while preserving the existing selector/table/mobile-card flow; production browser smoke tests verify this on mobile, tablet and desktop.
+- [x] Display source attribution and fetch/upstream-update freshness in the status area, arrival date and source-unit availability on each observation, and source/conflict status from aggregation metadata.
+- [x] Keep page refresh bounded to paginated requests; load-more is explicit, export has a 25,000-record cap, and periodic refresh pauses while the tab is hidden.
+- [x] Show a no-price empty state separately from upstream-unavailable errors; the Baijnath + Brinjal regression returns no observation rather than a substituted price.
 - **Acceptance:** the user does not need to understand data providers; the interface still exposes enough provenance to trust the quote.
 
 ### Task 10 — Automated tests, monitoring, and rollout
 - [x] Add deterministic aggregation tests for duplicates, mirror lineage, conflicting prices, stale/future dates, missing/mismatched units, separate price bases and provider failure isolation. Existing tests continue to cover upstream retries, pagination and Baijnath empty-price behaviour.
-- [ ] Add Baijnath brinjal regression coverage without hardcoding an unverified current quote.
+- [x] Add Baijnath brinjal regression coverage without hardcoding an unverified current quote; the integration test confirms the market remains selectable while the price response is an honest empty array.
 - [x] Expose per-source sync rows, counts, cursor progress and failure messages through `/api/v1/sync-status`.
 - [x] Add a scheduled GitHub Actions monitor for D1 source-aware readiness, per-provider sync failures/stalled cursors and live aggregation health; missing independent fallbacks and stale upstream feed are explicit warnings.
 - [x] Add a deduplicated GitHub Issue alert on monitor failure and automatically close it after a healthy recovery run.
 - [ ] Configure an out-of-band email/chat destination with the repository owner; this still needs a verified destination and explicit configuration.
-- [ ] Run unit, integration, lint, build, CI and production smoke checks.
-- [ ] Roll out by PR and staged verification; do not deploy unverified data-source changes directly to production.
+- [x] Run unit/integration tests, typecheck, production build, CI and scheduled production smoke checks. Latest recorded results: 162 integration checks passed; 47 production/API smoke checks passed with 0 warnings or failures; 31 browser checks passed with 0 failures.
+- [x] Roll out the verified directory-integrity fix through PR #239 and confirm production serves its merge commit.
+- [x] Merge the low-risk request-coalescing change through PR #242 after CI, MongoDB checks, typecheck and production build passed.
+- [ ] Verify PR #242's exact merged SHA in a Vercel deployment and run production smoke tests; the Hobby daily deployment quota currently blocks the release.
+- [ ] Merge/release PR #240 only after its dedicated official endpoint, real response schema, lineage and deployment checks pass; it remains open and disabled by default.
 - **Acceptance:** tests pass, the production Worker/API reports the intended release, and actual source results—not demo fixtures—are used to verify live data.
 
 ## Execution rules
@@ -126,3 +148,8 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 5. Never fabricate prices, units, source timestamps, mandi coverage, or “live” labels.
 6. Keep existing endpoints backward-compatible unless a separately reviewed API version is introduced.
 7. A task is complete only after code/docs and relevant tests have been checked; creating a file is not proof that runtime behaviour changed.
+
+
+## D1 write-budget incident — 13 December 2026
+
+Production Cloudflare Worker telemetry confirmed repeated failures every ten minutes with the D1 Free daily row-write quota error. This is an account-wide Cloudflare limit and can affect other D1 databases in the same account; the evidence confirms the collector was blocked, but not that Rate-GPT was the only account consumer. The implementation remediation is to remove the collector's duplicate legacy/source-aware writes, skip no-op duplicate upserts, perform retention only once per snapshot, avoid lock writes after a completed snapshot, and reduce unused secondary indexes. Migration 0003 and Worker deployment still must be applied and production sync success verified before this incident can be marked resolved.

@@ -19,7 +19,7 @@ Cloudflare Worker (rategpt.cv)
 
 Cloudflare Worker Cron (*/10 * * * *)
   → Vercel /api/v1/prices (bounded pages)
-  → D1 legacy trend snapshot + source-scoped observations + per-source resumable cursor
+  → D1 canonical source-scoped history + per-source resumable cursor
 ```
 
 The public domain is served by the Worker configured in `wrangler.jsonc`. The Worker sends ordinary API requests to `RATE_GPT_API_ORIGIN` (currently the Vercel Express API), and intercepts the public history, trend and sync-status paths so those operations use the bound Cloudflare D1 database.
@@ -46,13 +46,13 @@ The public Worker binds the `rate-gpt-history` D1 database as `HISTORY_DB`. The 
 - Each invocation processes at most 8 pages, with up to 100 source records per page.
 - The sync cursor is stored in D1 and resumes from the next offset on a later invocation.
 - A D1 lease prevents overlapping national sync batches.
-- Legacy trend records remain idempotent per snapshot date and record identity. The source-aware store uses `(source_id, snapshot_date, record_key)` so separate providers cannot overwrite each other.
+- After migration 0002, `mandi_source_observations` is the canonical active history store and uses `(source_id, snapshot_date, record_key)` so separate providers cannot overwrite each other. The legacy `mandi_price_history` table is retained as a frozen migration/rollback archive and is not dual-written.
 - `mandi_source_sync_runs` stores progress and failure status per provider. Only OGD / AGMARKNET is currently scheduled because no independent fallback provider has passed machine-access and lineage verification.
 - The sync is marked `partial` if the upstream feed is truncated or the supported offset boundary is reached; it is not labelled complete.
 - The public history retention window is 15 calendar dates, including today and the previous 14 dates.
 - History contains only observations collected after a successful sync. It cannot be backfilled from unsupported upstream historical queries.
 
-The public `/api/v1/sync-status` route reports configured/available D1 storage and the latest persisted sync run. The public `/api/v1/prices/trend` endpoint reads D1 snapshots. These routes are handled by `cloudflare/worker.ts` and `cloudflare/mandi-history.ts`.
+The public `/api/v1/sync-status`, `/api/v1/prices/coverage` and `/api/v1/prices/trend` routes read the canonical source-aware history after migration 0002 while preserving the public response fields. Migration 0003 reduces write amplification by dropping unused secondary indexes. The collector skips no-op upserts, cleans retention once per daily snapshot, and avoids lock writes after a terminal run. These routes are handled by `cloudflare/worker.ts` and `cloudflare/mandi-history.ts`.
 
 ## Legacy Vercel-origin history implementation
 
@@ -79,3 +79,4 @@ The Express application still contains a legacy MongoDB history implementation a
 ## Planned multi-source extension
 
 The all-India aggregation work is tracked in [the execution plan](all-india-mandi-aggregation-plan.md). A provider will be added only after its unattended access method, terms/reuse permission, schema, freshness, unit semantics and upstream lineage are verified. Source-specific observations must be retained separately before any cross-source reconciliation is attempted.
+
