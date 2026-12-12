@@ -522,7 +522,7 @@ export async function fetchLivePrices(
       offset,
       nextOffset,
       // OGD's broader substring total is not an exact count after local filtering.
-      total: excludedCommodityNearMatches ? null : total,
+      total: excludedFilteredRecords ? null : total,
       hasNext,
       upstreamHasNext,
       truncated: upstreamHasNext && !hasNext,
@@ -661,16 +661,25 @@ export async function fetchVarietyWisePrices(
 
   const records: MandiRecord[] = [];
   const seen = new Set<string>();
-  let excludedCommodityNearMatches = false;
+  let excludedFilteredRecords = false;
   const requestedCommodity = options.commodity?.trim().toLocaleLowerCase();
   for (const raw of rawRecords) {
     const mapped = mapUpstreamRecord(raw);
     if (!mapped) continue;
-    if (options.state && mapped.state.toLocaleLowerCase() !== options.state.trim().toLocaleLowerCase()) continue;
-    if (options.district && mapped.district.toLocaleLowerCase() !== options.district.trim().toLocaleLowerCase()) continue;
-    if (options.market && mapped.market.toLocaleLowerCase() !== options.market.trim().toLocaleLowerCase()) continue;
+    if (options.state && mapped.state.toLocaleLowerCase() !== options.state.trim().toLocaleLowerCase()) {
+      excludedFilteredRecords = true;
+      continue;
+    }
+    if (options.district && mapped.district.toLocaleLowerCase() !== options.district.trim().toLocaleLowerCase()) {
+      excludedFilteredRecords = true;
+      continue;
+    }
+    if (options.market && mapped.market.toLocaleLowerCase() !== options.market.trim().toLocaleLowerCase()) {
+      excludedFilteredRecords = true;
+      continue;
+    }
     if (requestedCommodity && mapped.commodity.toLocaleLowerCase() !== requestedCommodity) {
-      excludedCommodityNearMatches = true;
+      excludedFilteredRecords = true;
       continue;
     }
     const key = [
