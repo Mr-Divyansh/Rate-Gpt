@@ -570,6 +570,53 @@ async function main() {
     );
     assert(filtered.data[0]?.source_unit === "Not provided by source", "missing source unit is not fabricated as Rs/Quintal");
     assert(!JSON.stringify(filtered).includes(apiKey), "price response never returns government key");
+
+    const aggregateResponse = await fetch(
+      `${base}/api/v1/prices/aggregate?state=Maharashtra&district=Pune&market=Pune%20Market&commodity=Apple&sort=date_desc&limit=10`,
+    );
+    const aggregate = await aggregateResponse.json();
+    const aggregateApple = aggregate.data?.[0];
+    assert(
+      aggregateResponse.status === 200 && aggregate.success === true &&
+        Array.isArray(aggregate.data) && aggregate.data.length === 1,
+      "source-aware aggregate API groups duplicate upstream Apple rows into one market/crop/date observation",
+    );
+    assert(
+      aggregateApple?.priceBasis === "daily-market-report" &&
+        aggregateApple?.eventDate === "2026-11-13" &&
+        aggregateApple?.selectedObservation?.sourceId === "ogd-agmarknet-current-daily",
+      "aggregate API preserves daily basis, source ID and source event date",
+    );
+    assert(
+      aggregateApple?.comparisonStatus === "single-source" &&
+        aggregateApple?.independentSourceCount === 1 &&
+        aggregateApple?.selectedObservation?.freshnessStatus === "stale",
+      "aggregate API exposes honest single-source and stale status without overstating corroboration",
+    );
+    assert(
+      aggregate.meta?.mode === "single-source" &&
+        aggregate.meta?.availableProviders === 1 &&
+        aggregate.meta?.availableIndependentFallbacks === 0 &&
+        aggregate.meta?.sourceId === "ogd-agmarknet-current-daily",
+      "aggregate metadata counts only actually available, lineage-verified independent fallbacks",
+    );
+    assert(
+      aggregateApple?.selectedObservation?.observation?.unit === null,
+      "aggregate route keeps unreported units null instead of inferring a market unit",
+    );
+    assert(!JSON.stringify(aggregate).includes(apiKey), "aggregate route never exposes the OGD API key");
+
+    const aggregateBaijnathResponse = await fetch(
+      `${base}/api/v1/prices/aggregate?state=Himachal%20Pradesh&district=Kangra&market=SMY%20Baijnath&commodity=Brinjal&limit=10`,
+    );
+    const aggregateBaijnath = await aggregateBaijnathResponse.json();
+    assert(
+      aggregateBaijnathResponse.status === 200 &&
+        aggregateBaijnath.success === true &&
+        Array.isArray(aggregateBaijnath.data) &&
+        aggregateBaijnath.data.length === 0,
+      "Baijnath Brinjal aggregate API returns an honest empty observation set rather than an invented or substituted price",
+    );
     assert((filteredResponse.headers.get("cache-control") || "").includes("s-maxage=60"), "daily government price observations use a short 60-second shared cache");
 
     const delhiResponse = await fetch(`${base}/api/v1/prices?state=Delhi&limit=5`);
