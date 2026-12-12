@@ -91,7 +91,7 @@ jobs:
           }
 
           mode="$(echo "$aggregate" | jq -r '.meta.mode // "unknown"')"
-          fallback_count="$(echo "$aggregate" | jq -r '.meta.independentFallbacks // 0')"
+          fallback_count="$(echo "$aggregate" | jq -r '.meta.availableIndependentFallbacks // 0')"
           freshness="$(echo "$aggregate" | jq -r '.meta.freshnessStatus // "unknown"')"
           if [ "$fallback_count" -eq 0 ]; then
             echo "::warning::Only the primary verified source is enabled; no independent fallback has been cleared for production."
@@ -99,4 +99,4 @@ jobs:
           if [ "$freshness" = "stale" ]; then
             echo "::warning::The upstream price dataset is marked stale."
           fi
-          echo "Aggregate endpoint healthy; mode=$mode independentFallbacks=$fallback_count freshness=$freshness."
+          echo "Aggregate endpoint healthy; mode=$mode availableIndependentFallbacks=$fallback_count freshness=$freshness."

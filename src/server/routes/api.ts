@@ -307,10 +307,18 @@ router.get("/prices/aggregate", async (req: Request, res: Response) => {
 
     const registry = listMandiSourceSummaries();
     const activeSources = registry.filter((source) => source.enabledForPrices);
+    const availableSourceIds = new Set(availableProviders.map((provider) => provider.sourceId));
     const failedProviders = result.providers.filter((provider) => provider.status === "unavailable");
     const conflictCount = result.aggregates.filter((aggregate) =>
       aggregate.comparisonStatus === "conflict",
     ).length;
+    const independentFallbacks = registry.filter((source) =>
+      source.independentFallbackEligible,
+    ).length;
+    const availableIndependentFallbacks = registry.filter((source) =>
+      source.independentFallbackEligible && availableSourceIds.has(source.id),
+    ).length;
+    const verifiedAvailableSources = availableProviders.length;
     const sourceMeta = availableProviders[0]?.metadata ?? {};
     const limit = Number.isInteger(sourceMeta.limit) ? Number(sourceMeta.limit) : (query.limit ?? 50);
     const offset = Number.isInteger(sourceMeta.offset) ? Number(sourceMeta.offset) : (query.offset ?? 0);
@@ -327,11 +335,14 @@ router.get("/prices/aggregate", async (req: Request, res: Response) => {
       res,
       result.aggregates,
       {
-        mode: activeSources.length > 1 ? "multi-source" : "single-source",
+        mode: verifiedAvailableSources > 1 && availableIndependentFallbacks > 0
+          ? "multi-source"
+          : "single-source",
         aggregationPolicy: "Preserve each source and price basis; report conflicts; never average independent observations.",
         activePriceSources: activeSources.length,
-        independentFallbacks: registry.filter((source) => source.independentFallbackEligible).length,
         availableProviders: availableProviders.length,
+        independentFallbacks,
+        availableIndependentFallbacks,
         failedProviders,
         providerStatus: result.providers,
         count: result.aggregates.length,

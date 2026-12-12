@@ -68,8 +68,9 @@ async function main(): Promise<void> {
   check(routeSource.includes('router.get("/prices/aggregate"'), "source-aware aggregate price endpoint exists in the server router");
   check(
     routeSource.includes("upstreamHasNext") && routeSource.includes("freshnessStatus: typeof sourceMeta.freshnessStatus") &&
-      routeSource.includes("conflictCount"),
-    "aggregate API exposes pagination, freshness and price-conflict metadata for the website",
+      routeSource.includes("conflictCount") && routeSource.includes("availableIndependentFallbacks") &&
+      routeSource.includes("verifiedAvailableSources > 1"),
+    "aggregate API exposes pagination, freshness and only counts independent providers that are actually available",
   );
   check(/GET \/prices\/aggregate/.test(apiDocs), "human-readable API guide documents the source-aware aggregation endpoint");
   check(/POST \/contact/.test(apiDocs), "human-readable API guide documents contact submission");
