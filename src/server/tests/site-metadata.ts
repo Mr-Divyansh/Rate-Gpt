@@ -252,7 +252,7 @@ async function main() {
   check(organization?.member?.["@id"] === expectedOwnerId && owner?.name === "Mr. Divyansh" && owner?.jobTitle === "Project Owner and Platform Lead",
     "homepage Organization schema identifies Mr. Divyansh as the Rate-GPT project owner");
   check(organization?.founder?.["@id"] === expectedFounderId && founder?.name === "Abhay Gautam" && founder?.jobTitle === "Co-Founder of Rate-GPT",
-    "homepage Organization schema identifies Abhay Gautam as Rate-GPT founder");
+    "homepage Organization schema identifies Abhay Gautam as Rate-GPT co-founder");
   check(owner?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg" &&
     founder?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg",
     "homepage Person schema points to the committed owner and founder portraits");
@@ -271,11 +271,11 @@ async function main() {
   check(translations.includes('"about.member1.role": "Project Owner & Platform Lead"') &&
     translations.includes('"about.member2.role": "Co-Founder"') &&
     translations.includes('"about.member2.name": "Abhay Gautam"'),
-    "English About translations use the official owner and founder names");
+    "English About translations use the official owner and co-founder names");
   check(translations.includes('"about.member1.role": "प्रोजेक्ट ओनर एवं प्लेटफ़ॉर्म प्रमुख"') &&
     translations.includes('"about.member2.role": "सह-संस्थापक"') &&
     translations.includes('"about.member2.name": "अभय गौतम"'),
-    "Hindi About translations use the official owner and founder names");
+    "Hindi About translations use the official owner and co-founder names");
 
   const aboutSchemaMatch = aboutHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   let aboutSchemaValid = false;
@@ -301,7 +301,7 @@ async function main() {
     machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is a co-founder of Rate-GPT.") &&
     machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
     machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
-    "llms.txt provides explicit ownership/founder answers and direct portrait URLs");
+    "llms.txt provides explicit ownership/co-founder answers and direct portrait URLs");
   check(sitemap.includes("xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\"") &&
     sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
     sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
