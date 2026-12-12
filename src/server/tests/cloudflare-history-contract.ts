@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   const [
     worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript,
     apiDocs, readme, architecture, deployment, environment, coverageDoc, sourceMatrix,
-    executionPlan, envExample,
+    executionPlan, envExample, monitorWorkflow,
   ] = await Promise.all([
     readFile("cloudflare/worker.ts", "utf8"),
     readFile("cloudflare/mandi-history.ts", "utf8"),
@@ -100,6 +100,7 @@ async function main(): Promise<void> {
     readFile("docs/mandi-source-discovery.md", "utf8"),
     readFile("docs/all-india-mandi-aggregation-plan.md", "utf8"),
     readFile(".env.example", "utf8"),
+    readFile(".github/workflows/mandi-history-status.yml", "utf8"),
   ]);
   const wrangler = JSON.parse(wranglerText);
 
@@ -145,6 +146,18 @@ async function main(): Promise<void> {
   assert(sourceMatrix.includes("Discovery candidate only") && sourceMatrix.includes("reuse permission") && sourceMatrix.includes("lineage"), "source discovery documents access, reuse and lineage gates");
   assert(executionPlan.includes("Task 0") && executionPlan.includes("Task 10") && executionPlan.includes("Task 3"), "the all-India implementation plan contains ordered engineering tasks");
   assert(envExample.includes("Legacy Vercel-origin / local Express") && envExample.includes("public D1 history path"), "the example environment file labels MongoDB as legacy-only");
+  assert(
+    monitorWorkflow.includes("notify-on-failure") &&
+      monitorWorkflow.includes("close-recovered-alert") &&
+      monitorWorkflow.includes("issues: write"),
+    "the scheduled mandi monitor can create and close repository-level failure alerts",
+  );
+  assert(
+    monitorWorkflow.includes("[Mandi monitor] Production data pipeline failure") &&
+      monitorWorkflow.includes("needs.verify.result == 'failure'") &&
+      monitorWorkflow.includes("needs.verify.result == 'success'"),
+    "monitor alerts are deduplicated on failure and cleared only after a healthy run",
+  );
 
   console.log("Cloudflare D1 history contract tests passed.");
 }

@@ -108,7 +108,8 @@ Build a reliable, automated, source-aware mandi-price data pipeline for Rate-GPT
 - [ ] Add Baijnath brinjal regression coverage without hardcoding an unverified current quote.
 - [x] Expose per-source sync rows, counts, cursor progress and failure messages through `/api/v1/sync-status`.
 - [x] Add a scheduled GitHub Actions monitor for D1 source-aware readiness, per-provider sync failures/stalled cursors and live aggregation health; missing independent fallbacks and stale upstream feed are explicit warnings.
-- [ ] Configure an out-of-band alert destination (email/chat) with the repository owner; GitHub Actions failures alone depend on repository notification settings.
+- [x] Add a deduplicated GitHub Issue alert on monitor failure and automatically close it after a healthy recovery run.
+- [ ] Configure an out-of-band email/chat destination with the repository owner; this still needs a verified destination and explicit configuration.
 - [ ] Run unit, integration, lint, build, CI and production smoke checks.
 - [ ] Roll out by PR and staged verification; do not deploy unverified data-source changes directly to production.
 - **Acceptance:** tests pass, the production Worker/API reports the intended release, and actual source results—not demo fixtures—are used to verify live data.
