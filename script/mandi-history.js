@@ -12,22 +12,24 @@ const messages = {
   en: {
     loading: "Loading saved prices for this date…",
     empty: "No saved snapshot exists for this date yet. Daily history appears as collection runs successfully.",
-    failed: "Historical prices are temporarily unavailable. MongoDB is not reachable from the production API. Please retry shortly.",
+    failed: "Historical prices are temporarily unavailable because history storage could not be reached. Please retry shortly.",
     timeout: "The history request timed out. The server is not responding; please retry.",
     retry: "Retry",
     loaded: (count, date) => `Showing ${count.toLocaleString("en-IN")} saved records for ${date}`,
     today: "Today", ago: (n) => n === 1 ? "1 day ago" : `${n} days ago`,
-    choose: "Choose a day", present: "Present prices are shown in the live table above."
+    choose: "Choose a day", present: "Present prices are shown in the live table above.",
+    unitUnavailable: "Unit not provided by source"
   },
   hi: {
     loading: "इस तारीख के सेव किए गए भाव लोड हो रहे हैं…",
     empty: "इस तारीख का सेव किया हुआ स्नैपशॉट अभी उपलब्ध नहीं है। सफल दैनिक संग्रह के बाद इतिहास दिखेगा।",
-    failed: "पुराने भाव अभी उपलब्ध नहीं हैं। Production API का MongoDB से कनेक्शन नहीं हो पा रहा है। थोड़ी देर बाद फिर कोशिश करें।",
+    failed: "पुराने भाव अभी उपलब्ध नहीं हैं क्योंकि हिस्ट्री स्टोरेज से कनेक्शन नहीं हो पा रहा है। थोड़ी देर बाद फिर कोशिश करें।",
     timeout: "हिस्ट्री रिक्वेस्ट का समय समाप्त हो गया। सर्वर जवाब नहीं दे रहा है; फिर कोशिश करें।",
     retry: "फिर कोशिश करें",
     loaded: (count, date) => `${date} के ${count.toLocaleString("en-IN")} सेव रिकॉर्ड दिखाए जा रहे हैं`,
     today: "आज", ago: (n) => `${n} दिन पहले`,
-    choose: "तारीख चुनें", present: "ऊपर लाइव टेबल में आज के वर्तमान भाव दिखाए जा रहे हैं।"
+    choose: "तारीख चुनें", present: "ऊपर लाइव टेबल में आज के वर्तमान भाव दिखाए जा रहे हैं।",
+    unitUnavailable: "स्रोत ने इकाई नहीं बताई"
   },
 };
 const lang = () => document.documentElement.lang === "hi" ? "hi" : "en";
