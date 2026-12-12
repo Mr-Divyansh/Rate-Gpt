@@ -294,6 +294,16 @@ export async function handleMandiHistoryRequest(
   env: Env,
 ): Promise<Response | null> {
   const url = new URL(request.url);
+  if (url.pathname === "/api/v1/internal/mandi-sync" && request.method === "POST") {
+    return jsonResponse({
+      success: false,
+      error: {
+        code: "SYNC_TRIGGER_MOVED",
+        message: "Daily history collection now runs on the Cloudflare Worker Cron schedule.",
+      },
+    }, 410);
+  }
+
   if (url.pathname === "/api/v1/sync-status" && request.method === "GET") {
     if (!env.HISTORY_DB) {
       return jsonResponse({
@@ -458,6 +468,10 @@ export async function handleMandiHistoryRequest(
       payload.data.priceDataMode = "live-plus-daily-snapshots";
       payload.data.description = "Live government-reported mandi prices with a rolling 15-day snapshot history stored in Cloudflare D1.";
       payload.data.historyStorage = "Cloudflare D1";
+      payload.data.scheduler = "Cloudflare Worker Cron: every 10 minutes";
+      if (payload.data.endpoints && typeof payload.data.endpoints === "object") {
+        delete payload.data.endpoints.historySync;
+      }
       payload.data.openapi = "https://rategpt.cv/openapi.json";
       payload.data.documentation = "https://rategpt.cv/docs/api.md";
       payload.data.llms = "https://rategpt.cv/llms.txt";
