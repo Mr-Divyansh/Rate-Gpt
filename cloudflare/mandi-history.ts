@@ -458,6 +458,9 @@ export async function handleMandiHistoryRequest(
       payload.data.priceDataMode = "live-plus-daily-snapshots";
       payload.data.description = "Live government-reported mandi prices with a rolling 15-day snapshot history stored in Cloudflare D1.";
       payload.data.historyStorage = "Cloudflare D1";
+      payload.data.openapi = "https://rategpt.cv/openapi.json";
+      payload.data.documentation = "https://rategpt.cv/docs/api.md";
+      payload.data.llms = "https://rategpt.cv/llms.txt";
       return jsonResponse(payload, upstream.status);
     } catch {
       return jsonResponse({
