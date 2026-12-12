@@ -97,6 +97,28 @@
   font-size: .9rem;
   line-height: 1;
 }
+.hero-tour-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 8px 0 2px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--hero-green, #176b49);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  box-shadow: none;
+}
+.hero-tour-link:hover { color: #064b32; }
+.hero-tour-link:focus-visible { outline: 3px solid rgba(48, 132, 83, .35); outline-offset: 4px; }
+html[data-theme="dark"] .page-home .hero-tour-link { color: #a6dcb6; }
+
 .fine {
   display: flex;
   align-items: center;
