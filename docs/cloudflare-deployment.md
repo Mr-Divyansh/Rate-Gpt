@@ -1,10 +1,13 @@
 # Cloudflare deployment
 
-Rate-GPT uses a hybrid deployment:
+Rate-GPT uses Cloudflare for the public website, API edge and historical price storage:
 
 - Cloudflare Workers serves the Vite-built static website from `dist/`.
-- Requests to `/api/*` are forwarded by `cloudflare/worker.ts` to the existing production Express API at `https://rate-gpt.vercel.app`.
-- The existing Vercel API remains responsible for OGD/AGMARKNET access and MongoDB history. Keep its server-only variables configured in Vercel; do not copy them into Cloudflare build variables or browser code.
+- Public `/api/*` requests are routed through `cloudflare/worker.ts`.
+- Live government observations and AGMARKNET directory lookups are fetched by the existing Express API at `https://rate-gpt.vercel.app`.
+- Daily snapshots, the resumable sync cursor, and the sync lock are stored in the Cloudflare D1 database `rate-gpt-history`.
+- A Worker Cron trigger runs the national snapshot sync every ten minutes. Each invocation fetches a bounded number of OGD pages and resumes from the saved offset on the next invocation.
+- The public history and sync-status endpoints are served directly by the Worker from D1. They do not depend on Vercel-to-MongoDB networking.
 
 ## Build configuration
 
@@ -14,7 +17,36 @@ Cloudflare Workers Builds uses:
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
 
-The root `wrangler.jsonc` declares the Worker entry point, static asset directory and API-first routing. `assets.run_worker_first` routes only `/api` and `/api/*` through the Worker; other requests are served from the built static assets.
+The root `wrangler.jsonc` declares the Worker entry point, static asset directory, D1 binding, Cron schedule and API-first routing. `assets.run_worker_first` routes only `/api` and `/api/*` through the Worker; other requests are served from built static assets.
+
+## D1 database
+
+The production binding is:
+
+- Binding: `HISTORY_DB`
+- Database: `rate-gpt-history`
+- Retention: 15 calendar dates, including today and the previous 14 days.
+
+Schema migrations live in `migrations/`. Apply them to the existing production database with:
+
+```sh
+npx wrangler d1 migrations apply rate-gpt-history --remote
+```
+
+The current database was provisioned with the three history tables before this deployment. The migration uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS` so it is safe to apply to that existing schema.
+
+## Sync behavior and reliability
+
+- Sync is idempotent per snapshot date and source record identity.
+- A database lease prevents overlapping Cron batches.
+- Progress is persisted after every source page; failed and running snapshots resume from their last successful offset.
+- Upstream pagination truncation is marked `partial`, never silently called complete.
+- Old snapshots are removed during scheduled sync. Price values and source-reported units are stored exactly as reported; missing units remain explicitly unknown.
+- The sync never invents missing market prices. A registered mandi without a government observation remains an honest empty state.
+
+## Vercel API origin
+
+Vercel remains the server-side live OGD / AGMARKNET API origin only. Keep `DATA_GOV_API_KEY` and other live-source credentials there. Do not put server-only credentials in Vite variables or public Worker `vars`.
 
 ## Build variables
 
@@ -22,7 +54,7 @@ The following public variable is required at build time for the browser-side con
 
 - `VITE_WEB3FORMS_ACCESS_KEY`
 
-They are public browser configuration, not private server credentials. They are configured in Workers Builds for production and previews. Never place `DATA_GOV_API_KEY`, `MONGODB_URI`, `CRON_SECRET`, or other server-only credentials in Vite variables.
+It is public browser configuration, not a private server credential. It is configured in Workers Builds for production and previews.
 
 ## Git submodule
 
