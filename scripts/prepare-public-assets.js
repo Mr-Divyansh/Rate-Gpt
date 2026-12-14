@@ -25,7 +25,7 @@ const unavailable = (manifest.commodities || []).filter((item) =>
 if (unavailable.length) {
   throw new Error("Commodity image verification failed: " + unavailable.map((item) => item.id).join(", "));
 }
-for (const [label, expected] of [["Aloo", "potato"], ["Baingan", "brinjal"], ["Kheera", "cucumber"]]) {
+for (const [label, expected] of [["Aloo", "potato"], ["Baingan", "brinjal"], ["Kheera", "cucumber"], ["Tinda", "tinda"], ["Round gourd", "tinda"], ["टिंडा", "tinda"]]) {
   if (resolveId(label) !== expected) {
     throw new Error("Commodity alias verification failed for " + label);
   }
