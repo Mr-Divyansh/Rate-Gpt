@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generatedAt": "2026-11-18T13:31:49.925Z",
+  "generatedAt": "2026-12-14T15:44:25.800Z",
   "imageBase": "/Images",
   "fallbackImage": "/Images/Vegetables/other/fallback.svg",
   "note": "Wikimedia Commons images use the per-entry reusable license. See sourceUrl, imageUrl, license, and author for attribution.",
@@ -1901,6 +1901,45 @@
       "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Aegle_marmelos_%28%E0%A8%AC%E0%A8%BF%E0%A8%B2%29fruit.jpg/960px-Aegle_marmelos_%28%E0%A8%AC%E0%A8%BF%E0%A8%B2%29fruit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "license": "CC BY-SA 4.0",
       "author": "Charan Gill",
+      "status": "available"
+    },
+    {
+      "id": "ber",
+      "name": "Ber (Indian Jujube)",
+      "hindi": "बेर",
+      "category": "fruits",
+      "image": "Vegetables/fruits/ber.webp",
+      "source": "Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AZiziphus_mauritiana_-_Jujube.jpg",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Ziziphus_mauritiana_-_Jujube.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Lokeswaran Kaliyappan",
+      "status": "available"
+    },
+    {
+      "id": "rubber",
+      "name": "Rubber",
+      "hindi": "रबर",
+      "category": "other",
+      "image": "Vegetables/other/rubber.webp",
+      "source": "Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AHevea_brasiliensis_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-071.jpg",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Hevea_brasiliensis_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-071.jpg",
+      "license": "Public domain",
+      "author": "Franz Eugen Köhler",
+      "status": "available"
+    },
+    {
+      "id": "snake-gourd",
+      "name": "Snake Gourd",
+      "hindi": "चिचिंडा",
+      "category": "vegetables",
+      "image": "Vegetables/vegetables/snake-gourd.webp",
+      "source": "Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ATrichosanthes_cucumerina_var._anguina_compose.jpg",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Trichosanthes_cucumerina_var._anguina_compose.jpg",
+      "license": "CC BY-SA 3.0",
+      "author": "RoRo (montage)",
       "status": "available"
     },
     {

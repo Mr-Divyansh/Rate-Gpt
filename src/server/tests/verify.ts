@@ -95,7 +95,10 @@ async function main(): Promise<void> {
       resolveId("Cowpea(Veg)") === "cowpea" &&
       resolveId("Chikoos(Sapota)") === "chikoo" &&
       resolveId("Water Melon") === "watermelon" &&
-      resolveId("Raddish") === "radish",
+      resolveId("Raddish") === "radish" &&
+      resolveId("Rubber") === "rubber" &&
+      resolveId("Snakeguard") === "snake-gourd" &&
+      resolveId("Ber(Zizyphus/Borehannu)") === "ber",
     "live government commodity spellings resolve to local images",
   );
 
