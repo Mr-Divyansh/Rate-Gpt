@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-14T15:44:25.800Z",
   "imageBase": "/Images",
   "fallbackImage": "/Images/Vegetables/other/fallback.svg",
-  "note": "Wikimedia Commons images use the per-entry reusable license. See sourceUrl, imageUrl, license, and author for attribution.",
+  "note": "Wikimedia Commons photos include per-entry license attribution; Rate-GPT original AI-generated assets are identified individually.",
   "commodities": [
     {
       "id": "ajwain",
@@ -1784,6 +1784,19 @@
       "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/PeeLawPeeNam_Cassava_root_Yuca_Manioc.jpg/960px-PeeLawPeeNam_Cassava_root_Yuca_Manioc.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "license": "CC0",
       "author": "စာကလေး SarKaLay",
+      "status": "available"
+    },
+    {
+      "id": "tinda",
+      "name": "Tinda (Apple Gourd)",
+      "hindi": "टिंडा",
+      "category": "vegetables",
+      "image": "Vegetables/vegetables/tinda.svg",
+      "source": "Rate-GPT AI-generated",
+      "sourceUrl": "https://rategpt.cv/Images/Vegetables/vegetables/tinda.svg",
+      "imageUrl": "https://rategpt.cv/Images/Vegetables/vegetables/tinda.svg",
+      "license": "AI-generated original asset for Rate-GPT",
+      "author": "Rate-GPT",
       "status": "available"
     },
     {
