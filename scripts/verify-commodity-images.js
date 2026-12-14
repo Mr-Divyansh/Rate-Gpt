@@ -23,6 +23,7 @@ const requiredAliases = new Map([
   ["Apple", "apple"], ["सेब", "apple"],
   ["Seetapal", "custard-apple"],
   ["Carrot", "carrot"], ["गाजर", "carrot"],
+  ["Tinda", "tinda"], ["Round gourd", "tinda"], ["टिंडा", "tinda"],
   ["Colacasia", "colocasia"],
   ["Radish", "radish"], ["मूली", "radish"],
   ["Mousambi", "mousambi"], ["Mosambi", "mousambi"], ["Sweet Lime", "mousambi"], ["मौसमी", "mousambi"],
