@@ -84,8 +84,8 @@ for (const item of manifest.commodities) {
         }
       } else if (extension === ".svg") {
         const svg = header.toString("utf8");
-        const embedded = svg.match(/<image\\b[^>]*\\bhref="data:image\\/webp;base64,([A-Za-z0-9+/=]+)"/i);
-        if (/^\\s*<svg\\b/i.test(svg) && embedded) {
+        const embedded = svg.match(/<image\b[^>]*\bhref="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/i);
+        if (/^\s*<svg\b/i.test(svg) && embedded) {
           const imageBuffer = Buffer.from(embedded[1], "base64");
           decodable = imageBuffer.toString("ascii", 0, 4) === "RIFF" &&
             imageBuffer.toString("ascii", 8, 12) === "WEBP";
@@ -153,7 +153,7 @@ for (const item of manifest.commodities) {
         body.toString("ascii", 0, 4) === "RIFF" && body.toString("ascii", 8, 12) === "WEBP";
       const svg = body.toString("utf8");
       const isSvg = extension === ".svg" && contentType.includes("image/svg+xml") &&
-        /^\\s*<svg\\b/i.test(svg) && /data:image\\/webp;base64,[A-Za-z0-9+/=]+/i.test(svg);
+        /^\s*<svg\b/i.test(svg) && /data:image\/webp;base64,[A-Za-z0-9+/=]+/i.test(svg);
       if (!response.ok || !(isWebp || isSvg)) {
         report.httpFailures += 1;
         report.issues.push(
