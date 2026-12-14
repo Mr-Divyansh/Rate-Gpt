@@ -47,6 +47,7 @@ const filtersPayload = {
       { id: 111, state_id: 11, district_name: "Puducherry" },
       { id: 121, state_id: 12, district_name: "Dadra and Nagar Haveli" },
       { id: 131, state_id: 13, district_name: "Diu" },
+      { id: 999, state_id: 999, district_name: "Orphan District" },
     ],
     market_data: [
       { id: 501, state_id: 5, district_id: 51, mkt_name: "SMY Bhuntar" },
@@ -60,6 +61,7 @@ const filtersPayload = {
       { id: 1101, state_id: 11, district_id: 111, mkt_name: "Puducherry APMC" },
       { id: 1201, state_id: 12, district_id: 121, mkt_name: "Silvassa APMC" },
       { id: 1301, state_id: 13, district_id: 131, mkt_name: "Diu APMC" },
+      { id: 1401, state_id: 5, district_id: 999, mkt_name: "Orphan Market" },
       { id: 100009, state_id: 100006, district_id: 100007, mkt_name: "All Markets" },
     ],
     cmdt_data: [
@@ -118,7 +120,7 @@ async function main(): Promise<void> {
 
   const hp = await fetchAgmarknet2Filters({ state: "Himachal Pradesh" }, mock.fetcher);
   check(hp.districts.join(",") === "Kullu,Mandi", "state filter returns every registered district");
-  check(hp.markets.length === 2 && hp.markets.includes("SMY Bhuntar"), "state filter returns every registered mandi");
+  check(hp.markets.length === 2 && hp.markets.includes("SMY Bhuntar") && !hp.markets.includes("Orphan Market"), "state filter returns valid mandis and rejects markets whose district belongs to another or missing state");
   check(
     hp.coverage.recordsScanned === 2 && hp.coverage.total === 2,
     "state directory coverage totals count unique registered mandis",
@@ -163,8 +165,11 @@ async function main(): Promise<void> {
 
   const ladakh = await fetchAgmarknet2Filters({ state: "Ladakh" }, mock.fetcher);
   check(
-    ladakh.coverage.status === "complete" && ladakh.markets.length === 0,
-    "a state absent from the official directory returns an honest empty result",
+    ladakh.coverage.status === "catalogue" &&
+      ladakh.coverage.total === null &&
+      ladakh.markets.length === 0 &&
+      ladakh.coverage.message.includes("not proof that the region has no mandis"),
+    "a state absent from the upstream directory is reported as a coverage gap, not as zero registered mandis",
   );
 
   check(mock.calls === 1, "administrative catalogue is cached and fetched once");

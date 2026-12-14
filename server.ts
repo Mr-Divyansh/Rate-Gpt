@@ -13,7 +13,10 @@ import compression from "compression";
 import crypto from "crypto";
 import apiRouter from "./src/server/routes/api.ts";
 
-dotenv.config();
+// Vercel injects project environment variables before the function starts.
+// Loading a local .env file in production is unnecessary and dotenv v18
+// writes a startup banner to stderr, which pollutes Vercel runtime error logs.
+if (!process.env.VERCEL) dotenv.config();
 
 // Basic environment validation (non-fatal warnings)
 if (!process.env.DATA_GOV_API_KEY) {

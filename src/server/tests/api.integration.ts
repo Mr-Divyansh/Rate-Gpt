@@ -191,6 +191,22 @@ marketDirectory.set(`${directoryOnlyState}|${directoryOnlyDistrict}|${directoryO
   mkt_name: directoryOnlyMarket,
 });
 
+// Kangra's Baijnath mandi is present in the administrative directory fixture,
+// but the live OGD price fixture intentionally has no Brinjal observation.
+const himachalStateId = stateIds.get("Himachal Pradesh")!;
+const kangraDistrictId = nextDistrictId++;
+districtDirectory.set("Himachal Pradesh| Kangra", {
+  id: kangraDistrictId,
+  state_id: himachalStateId,
+  district_name: "Kangra",
+});
+marketDirectory.set("Himachal Pradesh| Kangra| SMY Baijnath", {
+  id: nextMarketId++,
+  state_id: himachalStateId,
+  district_id: kangraDistrictId,
+  mkt_name: "SMY Baijnath",
+});
+
 const upstreamRequests: URL[] = [];
 const upstream = http.createServer((req, res) => {
   const url = new URL(req.url || "/", "http://127.0.0.1");
@@ -388,6 +404,33 @@ async function main() {
       "API root provides machine-readable discovery for all public endpoints, including contact and MongoDB historical trends",
     );
 
+    const sourceRegistryResponse = await fetch(`${base}/api/v1/meta/sources`);
+    const sourceRegistry = await sourceRegistryResponse.json();
+    const livePriceSources = sourceRegistry.data?.filter((source: any) => source.enabledForPrices) ?? [];
+    assert(
+      sourceRegistryResponse.status === 200 && sourceRegistry.success &&
+        livePriceSources.length === 1 &&
+        livePriceSources[0]?.sourceId === "ogd-agmarknet-current-daily",
+      "source registry exposes only the verified current OGD feed as an active price source",
+    );
+    assert(
+      sourceRegistry.meta?.directorySources === 1 &&
+        sourceRegistry.data?.some((source: any) =>
+          source.sourceId === "agmarknet2-administrative-directory" &&
+          source.enabledForFilters === true && source.enabledForPrices === false
+        ),
+      "AGMARKNET 2.0 is clearly identified as a selector directory, not a price feed",
+    );
+    assert(
+      sourceRegistry.meta?.independentFallbacks === 0 &&
+        sourceRegistry.data?.some((source: any) =>
+          source.sourceId === "enam-trading-details" &&
+          source.integrationStatus === "discovery-only" && source.enabledForPrices === false
+        ),
+      "unverified e-NAM trade data is never silently used as a mandi-price fallback",
+    );
+    assert(!JSON.stringify(sourceRegistry).includes(apiKey), "source registry never exposes upstream credentials");
+
     const filters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`)
       .then((r) => r.json());
     assert(filters.success && filters.data.districts.includes("Pune"), "live filters return selected-state districts");
@@ -449,6 +492,22 @@ async function main() {
         directoryOnlyPrices.data.length === 0,
       "directory-only mandi returns an honest empty price result instead of fabricated observations",
     );
+    const baijnathFilters = await fetch(
+      `${base}/api/v1/meta/filters?state=Himachal%20Pradesh&district=Kangra`,
+    ).then((response) => response.json());
+    assert(
+      baijnathFilters.success && baijnathFilters.data.markets.includes("SMY Baijnath"),
+      "Baijnath remains selectable from the administrative directory without a live crop-price row",
+    );
+    const baijnathBrinjal = await fetch(
+      `${base}/api/v1/prices?state=Himachal%20Pradesh&district=Kangra&market=SMY%20Baijnath&commodity=Brinjal&limit=10`,
+    ).then((response) => response.json());
+    assert(
+      baijnathBrinjal.success && Array.isArray(baijnathBrinjal.data) &&
+        baijnathBrinjal.data.length === 0,
+      "Baijnath Brinjal returns an honest no-published-observation result rather than an invented price",
+    );
+
     const directoryPath = "/v1/daily-price-arrival/filters";
     const beforeCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(directoryPath)).length;
     const repeatedFilters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`).then((response) => response.json());
@@ -472,7 +531,6 @@ async function main() {
     const filtered = await filteredResponse.json();
     const filteredRequest = upstreamRequests.at(-1)!;
     assert(filteredResponse.status === 200 && filtered.data[0]?.commodity === "Apple", "filtered live prices return government record");
-    assert(filteredResponse.status === 200 && filtered.data[0]?.commodity === "Apple", "filtered live prices return government record");
     assert(filteredRequest.searchParams.get("filters[state.keyword]") === "Maharashtra", "prices pass state filter upstream");
     assert(filteredRequest.searchParams.get("filters[district]") === "Pune", "prices pass district published field ID upstream");
     assert(filteredRequest.searchParams.get("filters[market]") === "Pune Market", "prices pass market published field ID upstream");
@@ -483,6 +541,13 @@ async function main() {
     assert(filtered.meta.total === 2 && filtered.data.length === 1, "upstream totals are retained while duplicate daily records are removed");
     assert(filtered.meta.upstreamHasNext === false && filtered.meta.truncated === false, "price pagination distinguishes upstream completion from local boundary truncation");
     assert(filtered.meta.cacheStatus === "live" && filtered.meta.fetchedAt, "live source and fetch timestamp are returned");
+    assert(
+      filtered.meta.sourceId === "ogd-agmarknet-current-daily" &&
+        filtered.meta.priceBasis === "daily-market-report" &&
+        filtered.meta.sourceLineageId === "agmarknet-current-daily-feed" &&
+        filtered.meta.sourceRuntimeVerified === true,
+      "live price response carries provider ID, price basis, lineage and runtime verification",
+    );
 
     const potatoResponse = await fetch(
       `${base}/api/v1/prices?state=Maharashtra&district=Pune&market=Pune%20Market&commodity=Potato&limit=10`,
@@ -505,6 +570,53 @@ async function main() {
     );
     assert(filtered.data[0]?.source_unit === "Not provided by source", "missing source unit is not fabricated as Rs/Quintal");
     assert(!JSON.stringify(filtered).includes(apiKey), "price response never returns government key");
+
+    const aggregateResponse = await fetch(
+      `${base}/api/v1/prices/aggregate?state=Maharashtra&district=Pune&market=Pune%20Market&commodity=Apple&sort=date_desc&limit=10`,
+    );
+    const aggregate = await aggregateResponse.json();
+    const aggregateApple = aggregate.data?.[0];
+    assert(
+      aggregateResponse.status === 200 && aggregate.success === true &&
+        Array.isArray(aggregate.data) && aggregate.data.length === 1,
+      "source-aware aggregate API groups duplicate upstream Apple rows into one market/crop/date observation",
+    );
+    assert(
+      aggregateApple?.priceBasis === "daily-market-report" &&
+        aggregateApple?.eventDate === "2026-11-13" &&
+        aggregateApple?.selectedObservation?.sourceId === "ogd-agmarknet-current-daily",
+      "aggregate API preserves daily basis, source ID and source event date",
+    );
+    assert(
+      aggregateApple?.comparisonStatus === "single-source" &&
+        aggregateApple?.independentSourceCount === 1 &&
+        aggregateApple?.selectedObservation?.freshnessStatus === "stale",
+      "aggregate API exposes honest single-source and stale status without overstating corroboration",
+    );
+    assert(
+      aggregate.meta?.mode === "single-source" &&
+        aggregate.meta?.availableProviders === 1 &&
+        aggregate.meta?.availableIndependentFallbacks === 0 &&
+        aggregate.meta?.sourceId === "ogd-agmarknet-current-daily",
+      "aggregate metadata counts only actually available, lineage-verified independent fallbacks",
+    );
+    assert(
+      aggregateApple?.selectedObservation?.observation?.unit === null,
+      "aggregate route keeps unreported units null instead of inferring a market unit",
+    );
+    assert(!JSON.stringify(aggregate).includes(apiKey), "aggregate route never exposes the OGD API key");
+
+    const aggregateBaijnathResponse = await fetch(
+      `${base}/api/v1/prices/aggregate?state=Himachal%20Pradesh&district=Kangra&market=SMY%20Baijnath&commodity=Brinjal&limit=10`,
+    );
+    const aggregateBaijnath = await aggregateBaijnathResponse.json();
+    assert(
+      aggregateBaijnathResponse.status === 200 &&
+        aggregateBaijnath.success === true &&
+        Array.isArray(aggregateBaijnath.data) &&
+        aggregateBaijnath.data.length === 0,
+      "Baijnath Brinjal aggregate API returns an honest empty observation set rather than an invented or substituted price",
+    );
     assert((filteredResponse.headers.get("cache-control") || "").includes("s-maxage=60"), "daily government price observations use a short 60-second shared cache");
 
     const delhiResponse = await fetch(`${base}/api/v1/prices?state=Delhi&limit=5`);

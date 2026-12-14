@@ -430,7 +430,7 @@ import { getLocale, onLangChange, t } from "./i18n.js";
   onLangChange(() => {
     if (lastWeather) renderWeather(lastWeather.data,lastWeather.source,lastWeather.accuracy,lastWeather.place);
   });
-  locationButton.addEventListener("click",useDeviceLocation);
+  locationButton.addEventListener("click",() => useDeviceLocation());
   approximateButton.addEventListener("click",() => useDeviceLocation({
     enableHighAccuracy: false,
     timeout: 15000,

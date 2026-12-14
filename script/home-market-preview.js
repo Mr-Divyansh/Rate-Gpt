@@ -1,6 +1,7 @@
 import { t, onLangChange } from "./i18n.js";
 import { hydrateIcons } from "./icons.js";
 import { fetchPrices } from "./api.js";
+import { displayUnitForSource } from "./price-units.js";
 import { showFirstVisitWelcome } from "./onboarding.js";
 import { attachImageFallback, showImageFallback } from "./crop-image-fallback.js";
 import {
@@ -159,7 +160,7 @@ function boardRow(record, axis) {
     typeof record.variety === "string" && record.variety.trim() && !/^other$/i.test(record.variety.trim()) ? record.variety.trim() : "",
     record.market,
     record.district,
-    typeof record.source_unit === "string" && record.source_unit.trim() && !/not provided by source/i.test(record.source_unit) ? record.source_unit.trim() : "",
+    displayUnitForSource(record.source_unit, "quintal", t("results.unitUnavailable")),
   ].filter(Boolean).join(" · ");
   if (second) {
     const small = document.createElement("small");
