@@ -205,6 +205,8 @@ const ALIAS_MAP = {
   "ridge guard": "ridge-gourd",
   "ridgeguard": "ridge-gourd",
   "tori": "ridge-gourd",
+  "ashgourd": "ash-gourd",
+  "raddish": "radish",
   "thondekai": "little-gourd",
   "band gobhi": "cabbage",
   "patta gobhi": "cabbage",
@@ -245,6 +247,7 @@ const ALIAS_MAP = {
   "kharbooja": "muskmelon",
   "kharbuja": "muskmelon",
   "karbuja": "muskmelon",
+  "water melon": "watermelon",
   "nimbu": "lemon",
   "sitaphal": "custard-apple",
   "seetapal": "custard-apple",
@@ -276,6 +279,7 @@ const ALIAS_MAP = {
   "mosambi": "mousambi",
   "sweet lime": "mousambi",
   "kinnoo": "kinnow",
+  "chikoos sapota": "chikoo",
   // grains aliases
   "gehun": "wheat",
   "chawal": "rice",
@@ -288,6 +292,8 @@ const ALIAS_MAP = {
   "madua": "ragi",
   "bajri": "bajra",
   "jola": "jowar",
+  "paddy fine superfine grade a": "paddy",
+  "paddy common": "paddy",
   // pulses aliases
   "mung": "moong",
   "moong bean": "moong",
@@ -316,6 +322,7 @@ const ALIAS_MAP = {
   "kulth": "kulthi",
   "ground nut": "groundnut",
   "peanut": "groundnut",
+  "cowpea veg": "cowpea",
   // spices aliases
   "haldi": "turmeric",
   "sabut lal mirch": "dry-chilli",

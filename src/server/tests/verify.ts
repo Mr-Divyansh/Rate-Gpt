@@ -25,6 +25,7 @@ import {
   attachImageFallback,
   CROP_IMAGE_FALLBACK,
 } from "../../../script/crop-image-fallback.js";
+import { resolveId } from "../../../scripts/commodity-image-map.js";
 
 let passed = 0;
 let failed = 0;
@@ -87,6 +88,16 @@ async function main(): Promise<void> {
   check(cropImage.src === CROP_IMAGE_FALLBACK, "broken crop images use the shared fallback");
   cropImage.dispatchEvent(new Event("error"));
   check(cropImage.hidden, "a broken fallback image is hidden instead of showing a broken icon");
+
+  check(
+    resolveId("Paddy(Fine/Superfine/Grade A)") === "paddy" &&
+      resolveId("Ashgourd") === "ash-gourd" &&
+      resolveId("Cowpea(Veg)") === "cowpea" &&
+      resolveId("Chikoos(Sapota)") === "chikoo" &&
+      resolveId("Water Melon") === "watermelon" &&
+      resolveId("Raddish") === "radish",
+    "live government commodity spellings resolve to local images",
+  );
 
   check(normalizeArrivalDate("13/11/2026") === "2026-11-13", "DD/MM/YYYY dates are normalized");
   check(normalizeArrivalDate("2026-11-13") === "2026-11-13", "ISO dates are preserved");
