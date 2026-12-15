@@ -1,3 +1,5 @@
+import { WORKER_BUILD_COMMIT_SHA } from "./build-info.generated.js";
+
 interface D1Meta {
   changes?: number;
   duration?: number;
@@ -897,6 +899,13 @@ export async function handleMandiHistoryRequest(
       }
       payload.data.openapi = "https://rategpt.cv/openapi.json";
       payload.data.documentation = "https://rategpt.cv/docs/api.md";
+      const originCommitSha =
+        typeof payload.data.commitSha === "string" ? payload.data.commitSha : null;
+      payload.data.originCommitSha = originCommitSha;
+      payload.data.workerCommitSha = WORKER_BUILD_COMMIT_SHA;
+      if (WORKER_BUILD_COMMIT_SHA) {
+        payload.data.commitSha = WORKER_BUILD_COMMIT_SHA;
+      }
       payload.data.llms = "https://rategpt.cv/llms.txt";
       return jsonResponse(payload, upstream.status);
     } catch {
