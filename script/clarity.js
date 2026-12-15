@@ -4,7 +4,6 @@
   var STORAGE_KEY = "rategpt-optional-analytics-consent-v1";
   var PROJECT_ID = "zjvhmkh7zd";
   var root = document.documentElement;
-  var isHindi = (root.lang || "en").toLowerCase().startsWith("hi");
   var navigatorObject = window.navigator || {};
   var privacySignal = navigatorObject.globalPrivacyControl === true ||
     navigatorObject.doNotTrack === "1" || window.doNotTrack === "1";
@@ -57,6 +56,7 @@
 
   function createPrivacyControls() {
     if (!document.body || document.getElementById("rateGptPrivacyControls")) return;
+    var isHindi = (root.lang || "en").toLowerCase().startsWith("hi");
     var controls = createElement("section", "privacy-controls");
     controls.id = "rateGptPrivacyControls";
     controls.setAttribute("aria-label", isHindi ? "गोपनीयता विकल्प" : "Privacy choices");
@@ -125,6 +125,29 @@
       if (!panel.hidden) title.focus();
     });
     title.tabIndex = -1;
+
+    function updateLanguage() {
+      isHindi = (root.lang || "en").toLowerCase().startsWith("hi");
+      controls.setAttribute("aria-label", isHindi ? "गोपनीयता विकल्प" : "Privacy choices");
+      title.textContent = isHindi ? "वैकल्पिक analytics" : "Optional analytics";
+      copy.textContent = privacySignal
+        ? (isHindi
+          ? "आपके browser का privacy signal पहचाना गया है। Microsoft Clarity analytics इस visit के लिए बंद रहेगा।"
+          : "Your browser privacy signal was detected. Microsoft Clarity analytics will remain disabled for this visit.")
+        : (isHindi
+          ? "Rate-GPT Microsoft Clarity का उपयोग वैकल्पिक website analytics के लिए करता है। Allow analytics चुनने पर Clarity आपके site उपयोग को समझने के लिए analytics cookies का उपयोग कर सकता है। Reject करने पर Clarity script लोड नहीं होगा। यह विकल्प Google AdSense advertising consent को नियंत्रित नहीं करता।"
+          : "Rate-GPT uses Microsoft Clarity for optional website analytics. If you allow analytics, Clarity may use analytics cookies to understand how visitors use this site. If you reject, the Clarity script will not load. This choice does not control Google AdSense advertising consent.");
+      privacyLink.textContent = isHindi ? "Privacy Policy पढ़ें" : "Read the Privacy Policy";
+      reject.textContent = isHindi ? "वैकल्पिक analytics अस्वीकार करें" : "Reject optional analytics";
+      accept.textContent = isHindi ? "Analytics की अनुमति दें" : "Allow analytics";
+      settings.textContent = isHindi ? "गोपनीयता सेटिंग्स" : "Privacy settings";
+    }
+
+    updateLanguage();
+    if (typeof window.MutationObserver === "function") {
+      var languageObserver = new window.MutationObserver(updateLanguage);
+      languageObserver.observe(root, { attributes: true, attributeFilter: ["lang"] });
+    }
 
     actions.append(reject, accept);
     panel.append(title, copy, privacyLink, actions);
