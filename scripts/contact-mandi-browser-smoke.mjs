@@ -93,6 +93,7 @@ try {
     await page.locator("#contactSubmit").click();
     await page.waitForFunction(
       () => document.querySelector("#formStatus")?.textContent?.includes("Your message has been sent") === true,
+      undefined,
       { timeout: 10_000 },
     );
     assert.equal(formRequests, 1, viewport.name + ": Contact form should submit exactly once");
