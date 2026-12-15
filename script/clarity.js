@@ -79,7 +79,7 @@
           : "Your browser privacy signal was detected. Microsoft Clarity analytics will remain disabled for this visit.")
         : (isHindi
           ? "Rate-GPT Microsoft Clarity का उपयोग वैकल्पिक website analytics के लिए करता है। Allow analytics चुनने पर Clarity आपके site उपयोग को समझने के लिए analytics cookies का उपयोग कर सकता है। Reject करने पर Clarity script लोड नहीं होगा। यह विकल्प Google AdSense advertising consent को नियंत्रित नहीं करता।"
-          : "Rate-GPT uses Microsoft Clarity for optional website analytics. If you allow analytics, Clarity may use analytics cookies to understand how visitors use this site. If you reject, the Clarity script will not load. This choice does not control Google AdSense advertising consent.");
+          : "Rate-GPT uses Microsoft Clarity for optional website analytics. If you allow analytics, Clarity may use analytics cookies to understand how visitors use this site. If you reject, the Clarity script will not load. This choice does not control Google AdSense advertising consent."));
     var privacyLink = createElement("a", "privacy-consent-link",
       isHindi ? "Privacy Policy पढ़ें" : "Read the Privacy Policy");
     privacyLink.href = "/privacy.html#analytics-privacy";
