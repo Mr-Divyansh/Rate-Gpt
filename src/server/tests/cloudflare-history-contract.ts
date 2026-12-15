@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   assert(worker.includes("return addSecurityHeaders(Response.json("), "upstream failure responses receive the shared security headers");
   assert(history.includes("SYNC_TRIGGER_MOVED") && history.includes("Cloudflare Worker Cron"), "the legacy Mongo sync endpoint is retired on the public Worker API");
   assert(assetScript.includes('"openapi.json"') && assetScript.includes('"llms.txt"') && assetScript.includes('"docs/api.md"'), "the build publishes OpenAPI, llms and API reference files to the static Worker assets");
-  assert(assetScript.includes("process.env.WORKERS_CI_COMMIT_SHA") && assetScript.includes("WORKERS_CI did not provide a valid WORKERS_CI_COMMIT_SHA"), "Workers Builds injects a validated source commit into the generated Worker build metadata");
+  assert(assetScript.includes("process.env.WORKERS_CI_COMMIT_SHA") && assetScript.includes("Workers Builds did not provide a valid WORKERS_CI_COMMIT_SHA."), "Workers Builds injects a validated source commit into the generated Worker build metadata");
   assert(buildInfo.includes("WORKER_BUILD_COMMIT_SHA") && buildInfo.includes("= null"), "local development has an explicit null Worker build metadata fallback");
   assert(history.includes('import { WORKER_BUILD_COMMIT_SHA } from "./build-info.generated.js"') && history.includes("payload.data.originCommitSha = originCommitSha") && history.includes("payload.data.workerCommitSha = WORKER_BUILD_COMMIT_SHA") && history.includes("payload.data.commitSha = WORKER_BUILD_COMMIT_SHA"), "public API discovery exposes the true Cloudflare Worker SHA separately from the Vercel API-origin SHA");
 
