@@ -158,8 +158,10 @@ function fakeGeolocation() {
     },
     clearWatch() {},
   };
+  const getSeenOptions = (): Record<string, unknown> | null => seenOptions;
   const best = await getBestPosition({ permission: "granted", geolocation: geo as never, highAccuracy: false, maximumAge: 60000, targetAccuracy: 5000, maxWaitMs: 2000 });
-  check(best.accuracy === 3000 && seenOptions?.enableHighAccuracy === false && seenOptions?.maximumAge === 60000, "approximate mode opens a low-accuracy watch that accepts a recent fix");
+  const options = getSeenOptions();
+  check(best.accuracy === 3000 && options?.enableHighAccuracy === false && options?.maximumAge === 60000, "approximate mode opens a low-accuracy watch that accepts a recent fix");
 }
 
 /* ---------------- reverse geocoding (server) ---------------- */

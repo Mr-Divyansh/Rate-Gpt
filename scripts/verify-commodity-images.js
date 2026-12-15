@@ -23,6 +23,7 @@ const requiredAliases = new Map([
   ["Apple", "apple"], ["सेब", "apple"],
   ["Seetapal", "custard-apple"],
   ["Carrot", "carrot"], ["गाजर", "carrot"],
+  ["Tinda", "tinda"], ["Round gourd", "tinda"], ["टिंडा", "tinda"],
   ["Colacasia", "colocasia"],
   ["Radish", "radish"], ["मूली", "radish"],
   ["Mousambi", "mousambi"], ["Mosambi", "mousambi"], ["Sweet Lime", "mousambi"], ["मौसमी", "mousambi"],
@@ -46,7 +47,8 @@ const report = {
 
 for (const item of manifest.commodities) {
   const imagePath = String(item.image || "").replace(/\\/g, "/").replace(/^\/+/, "");
-  const expectedPath = `Vegetables/${item.category}/${item.id}.webp`;
+  const imageExtension = path.extname(imagePath).toLowerCase();
+  const expectedPath = `Vegetables/${item.category}/${item.id}${imageExtension}`;
   const filePath = path.resolve(root, "Images", ...imagePath.split("/"));
   const expectedFilePath = path.resolve(root, "Images", ...expectedPath.split("/"));
   let validFile = true;
@@ -68,20 +70,38 @@ for (const item of manifest.commodities) {
     } else {
       const header = await readFile(filePath, { encoding: null, flag: "r" });
       fileRead = true;
-      if (
-        path.extname(filePath).toLowerCase() !== ".webp" ||
-        header.toString("ascii", 0, 4) !== "RIFF" ||
-        header.toString("ascii", 8, 12) !== "WEBP"
-      ) {
+      const extension = path.extname(filePath).toLowerCase();
+      let decodable = false;
+      if (extension === ".webp") {
+        decodable = header.toString("ascii", 0, 4) === "RIFF" &&
+          header.toString("ascii", 8, 12) === "WEBP";
+        if (decodable) {
+          execFileSync(
+            process.env.FFMPEG_PATH || "ffmpeg",
+            ["-v", "error", "-i", filePath, "-frames:v", "1", "-f", "null", "-"],
+            { stdio: "ignore", timeout: 30000 },
+          );
+        }
+      } else if (extension === ".svg") {
+        const svg = header.toString("utf8");
+        const embedded = svg.match(/<image\b[^>]*\bhref="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/i);
+        if (/^\s*<svg\b/i.test(svg) && embedded) {
+          const imageBuffer = Buffer.from(embedded[1], "base64");
+          decodable = imageBuffer.toString("ascii", 0, 4) === "RIFF" &&
+            imageBuffer.toString("ascii", 8, 12) === "WEBP";
+          if (decodable) {
+            execFileSync(
+              process.env.FFMPEG_PATH || "ffmpeg",
+              ["-v", "error", "-i", "pipe:0", "-frames:v", "1", "-f", "null", "-"],
+              { input: imageBuffer, stdio: ["pipe", "ignore", "ignore"], timeout: 30000 },
+            );
+          }
+        }
+      }
+      if (!decodable) {
         report.invalidFormats += 1;
-        report.issues.push(`${item.id}: invalid WebP file (${filePath})`);
+        report.issues.push(`${item.id}: invalid or undecodable image file (${filePath})`);
         validFile = false;
-      } else {
-        execFileSync(
-          process.env.FFMPEG_PATH || "ffmpeg",
-          ["-v", "error", "-i", filePath, "-frames:v", "1", "-f", "null", "-"],
-          { stdio: "ignore", timeout: 30000 },
-        );
       }
     }
   } catch {
@@ -127,9 +147,14 @@ for (const item of manifest.commodities) {
       if (!imageUrl) throw new Error("Unable to create the public image URL");
       const response = await fetch(new URL(imageUrl, `${baseUrl}/`));
       const body = Buffer.from(await response.arrayBuffer());
-      const isWebp = body.toString("ascii", 0, 4) === "RIFF" &&
-        body.toString("ascii", 8, 12) === "WEBP";
-      if (!response.ok || !response.headers.get("content-type")?.toLowerCase().includes("image/webp") || !isWebp) {
+      const contentType = response.headers.get("content-type")?.toLowerCase() || "";
+      const extension = path.extname(item.image).toLowerCase();
+      const isWebp = extension === ".webp" && contentType.includes("image/webp") &&
+        body.toString("ascii", 0, 4) === "RIFF" && body.toString("ascii", 8, 12) === "WEBP";
+      const svg = body.toString("utf8");
+      const isSvg = extension === ".svg" && contentType.includes("image/svg+xml") &&
+        /^\s*<svg\b/i.test(svg) && /data:image\/webp;base64,[A-Za-z0-9+/=]+/i.test(svg);
+      if (!response.ok || !(isWebp || isSvg)) {
         report.httpFailures += 1;
         report.issues.push(
           `${item.id}: ${imageUrl} returned HTTP ${response.status} ` +

@@ -27,7 +27,7 @@ async function main(): Promise<void> {
     "missing source units are never assumed to be quintal",
   );
   assert(
-    priceScript.includes('displayUnitForSource(\n          record.source_unit,') &&
+    /displayUnitForSource\(\r?\n\s+record\.source_unit,/.test(priceScript) &&
       priceScript.includes("priceUnitDivisor(record.source_unit, state.priceUnit)"),
     "price labels and kilogram conversions both use each record's reported source unit",
   );

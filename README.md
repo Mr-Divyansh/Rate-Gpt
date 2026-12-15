@@ -41,18 +41,24 @@ The Vercel Express origin still contains legacy MongoDB history routes for direc
 - A mandi without a returned observation remains without a price. Rate-GPT does not create, infer or silently reuse an old quote as today's price.
 
 See [live-data coverage and source limitations](docs/live-data-coverage.md) and the [All-India aggregation execution plan](docs/all-india-mandi-aggregation-plan.md).
-
-## Prerequisites
+## Engineering documentation
 
 - Node.js 20 or newer
 - npm
 - An OGD API key configured server-side for the Vercel Express API
+- [API reference](docs/api.md)
+- [Deployment guide](docs/deployment.md)
+- [Environment configuration](docs/environment.md)
+- [Live data coverage](docs/live-data-coverage.md)
+- [Mandi source discovery and verification](docs/mandi-source-discovery.md)
+- [All-India aggregation execution plan](docs/all-india-mandi-aggregation-plan.md)
 
-## Local setup
+## Development
 
-```powershell
+Install the locked dependencies and use the project scripts:
+
+```sh
 npm ci
-Copy-Item .env.example .env
 npm run dev
 ```
 
@@ -63,8 +69,8 @@ The local Express API and site are available at `http://localhost:3000`. Use `/a
 ## Verification
 
 ```bash
-npm ci
 npm test
+npm run build
 npm run test:integration
 npm run test:api-contract
 npm run test:agmarknet2
@@ -72,7 +78,6 @@ npm run test:site
 npm run test:responsive
 npm run test:release-gate
 npm run lint
-npm run build
 ```
 
 The CI workflow runs deterministic tests, the public AGMARKNET directory check, dependency audit, TypeScript checks and production build. Production smoke checks run after a successful main-branch CI workflow and verify the deployed commit before checking public endpoints.
@@ -88,3 +93,5 @@ The CI workflow runs deterministic tests, the public AGMARKNET directory check, 
 - [Live-data coverage and limitations](docs/live-data-coverage.md)
 - [Mandi source discovery matrix](docs/mandi-source-discovery.md)
 - [All-India aggregation execution plan](docs/all-india-mandi-aggregation-plan.md)
+
+Some integration and production checks require the relevant configured services and environment variables. See the deployment and environment guides before running those checks.
