@@ -71,6 +71,20 @@ for (const required of [
   check(privacy.includes(required), "Privacy Policy contains: " + required);
 }
 
+const guideGenerator = await readFile("scripts/generate-guides.mjs", "utf8");
+check(
+  guideGenerator.includes('<script type="module" src="/script/clarity.js"></script>') &&
+    !guideGenerator.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"),
+  "generated guide pages retain optional Clarity controls without injecting the AdSense tag",
+);
+
+const sharedNavigation = await readFile("script/global-nav.js", "utf8");
+check(
+  sharedNavigation.includes('["nav.sources", "/data-sources.html", "database"]') &&
+    sharedNavigation.includes('"nav.sources": hi ? "डेटा स्रोत" : "Data sources"'),
+  "shared footer exposes the Data Sources page in English and Hindi",
+);
+
 const clarity = await readFile("script/clarity.js", "utf8");
 check(clarity.includes("rategpt-optional-analytics-consent-v1"), "Clarity consent preference has a versioned local key");
 check(clarity.includes('choice === "granted" && !privacySignal'), "Clarity loads only after explicit opt-in and no DNT/GPC signal");

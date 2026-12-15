@@ -316,6 +316,7 @@ function renderFooter(footer) {
     ["nav.home", "/", "home"],
     ["nav.prices", "/mandi-prices.html", "chart"],
     ["nav.guides", "/guides.html", "book"],
+    ["nav.sources", "/data-sources.html", "database"],
     ["nav.about", "/about.html", "info"],
     ["nav.contact", "/contact.html", "mail"],
   ];

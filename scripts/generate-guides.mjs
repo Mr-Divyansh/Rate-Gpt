@@ -52,6 +52,7 @@ function head({ title, description, canonical, jsonLd }) {
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#f7f7f0">
 <script src="/theme-init.js"></script>
+  <script type="module" src="/script/clarity.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
     <meta name="description" content="${escapeHtml(description)}">
     <title>${escapeHtml(title)}</title>
