@@ -186,10 +186,16 @@ async function main() {
     globalNav.includes('applyTheme("light", false);') &&
     !globalNav.includes('followSystemTheme'),
     "all pages initialize the saved theme before paint and default to light mode without following the system theme");
+  check(!privacy.includes("Find mandi near me") && !privacy.includes("मेरे पास की मंडी खोजें"),
+    "privacy copy documents Weather device location only after the Mandi location feature is removed");
   check(contact.includes('name="access_key" value=""') &&
     !contact.includes("%VITE_WEB3FORMS_ACCESS_KEY%") &&
     /<title>Contact Rate-GPT<\/title>/.test(contact),
     "contact form has no unresolved build placeholder and identifies its page in the title");
+  check(!prices.includes('id="locateMandi"') && !prices.includes('id="locateResult"') &&
+    !mandiScript.includes("findMandiNearMe") && !mandiScript.includes("getBestPosition") &&
+    weatherScript.includes("async function useDeviceLocation"),
+    "the mandi finder has no device-location control while Weather keeps its opt-in GPS flow");
   check(contact.includes("contact-legal.css?v=contact-support-card-20261129") &&
     /page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:[\s\S]*?"eyebrow copy"[\s\S]*?"title copy"/s.test(contactLegalCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:\s*"eyebrow"\s*"title"\s*"copy";/s.test(contactLegalCss) &&
@@ -567,7 +573,7 @@ async function main() {
     "desktop price table retains a readable minimum width");
   check(/@media\s*\(max-width:\s*820px\)[\s\S]*?\.table-wrap\s*\{\s*display:\s*none;\s*\}[\s\S]*?\.mobile-list\s*\{\s*display:\s*grid;/s.test(pricesCss),
     "small screens switch from wide table to mobile price cards");
-  check(prices.includes('style/mandi-prices.css?v=mandi-hero-mobile-locate-20261213') &&
+  check(prices.includes('style/mandi-prices.css?v=mandi-mobile-finder-cleanup-20261215') &&
     prices.includes('/style/theme.css?v=footer-unified-20261129') &&
     pricesCss.includes("grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr))") &&
     pricesCss.includes("grid-template-columns: minmax(0, 1fr) auto;") &&
