@@ -190,6 +190,10 @@ async function main() {
     !contact.includes("%VITE_WEB3FORMS_ACCESS_KEY%") &&
     /<title>Contact Rate-GPT<\/title>/.test(contact),
     "contact form has no unresolved build placeholder and identifies its page in the title");
+  check(!prices.includes('id="locateMandi"') && !prices.includes('id="locateResult"') &&
+    !mandiScript.includes("findMandiNearMe") && !mandiScript.includes("getBestPosition") &&
+    weatherScript.includes("async function useDeviceLocation"),
+    "the mandi finder has no device-location control while Weather keeps its opt-in GPS flow");
   check(contact.includes("contact-legal.css?v=contact-support-card-20261129") &&
     /page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:[\s\S]*?"eyebrow copy"[\s\S]*?"title copy"/s.test(contactLegalCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:\s*"eyebrow"\s*"title"\s*"copy";/s.test(contactLegalCss) &&
