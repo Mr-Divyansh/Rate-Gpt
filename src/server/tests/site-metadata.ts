@@ -10,6 +10,7 @@ const pages = [
   ["contact.html", "https://rategpt.cv/contact.html"],
   ["weather.html", "https://rategpt.cv/weather.html"],
   ["privacy.html", "https://rategpt.cv/privacy.html"],
+  ["data-sources.html", "https://rategpt.cv/data-sources.html"],
   ["terms.html", "https://rategpt.cv/terms.html"],
   ["guides.html", "https://rategpt.cv/guides.html"],
   ["guide-reading-mandi-price-reports.html", "https://rategpt.cv/guide-reading-mandi-price-reports.html"],

@@ -19,7 +19,6 @@ import { DISCLAIMER, GUIDES, SOURCES, UPDATED, UPDATED_LABEL } from "../content/
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://rategpt.cv";
 const SOCIAL_IMAGE = `${SITE}/Images/link-image.png`;
-const ADSENSE_CLIENT = "ca-pub-8974289498807134";
 
 const escapeHtml = (value) =>
   String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -52,8 +51,6 @@ function head({ title, description, canonical, jsonLd }) {
   <link rel="apple-touch-icon" href="/Images/Logo.webp">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#f7f7f0">
-  <!-- Google AdSense -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>
 <script src="/theme-init.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
     <meta name="description" content="${escapeHtml(description)}">

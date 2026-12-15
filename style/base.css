@@ -1065,3 +1065,118 @@ html[data-theme="dark"] textarea::placeholder {
     transition: background-color .42s ease, color .42s ease, border-color .42s ease, box-shadow .42s ease;
   }
 }
+
+
+/* Optional analytics consent controls. These settings apply to Microsoft Clarity only. */
+.privacy-controls {
+  position: fixed;
+  z-index: 1200;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  width: min(440px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.privacy-consent-panel {
+  width: 100%;
+  padding: 18px;
+  border: 1px solid #cbd8ce;
+  border-radius: 16px;
+  background: #fff;
+  color: #1d3226;
+  box-shadow: 0 14px 42px rgba(13, 32, 22, .2);
+  pointer-events: auto;
+}
+.privacy-consent-panel[hidden],
+.privacy-settings-button[hidden],
+.privacy-consent-button[hidden] { display: none !important; }
+.privacy-consent-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: #173c2c;
+}
+.privacy-consent-copy {
+  margin: 0;
+  color: #53645a;
+  font-size: .88rem;
+  line-height: 1.55;
+}
+.privacy-consent-link {
+  display: inline-block;
+  margin-top: 9px;
+  color: #155f3c;
+  font-size: .85rem;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.privacy-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.privacy-consent-button,
+.privacy-settings-button {
+  min-height: 44px;
+  border: 1px solid #c6d4c9;
+  border-radius: 10px;
+  padding: 9px 13px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.privacy-consent-button:focus-visible,
+.privacy-settings-button:focus-visible,
+.privacy-consent-link:focus-visible {
+  outline: 3px solid #2f7ef2;
+  outline-offset: 3px;
+}
+.privacy-consent-reject {
+  background: #fff;
+  color: #244233;
+}
+.privacy-consent-accept {
+  border-color: #175b3b;
+  background: #175b3b;
+  color: #fff;
+}
+.privacy-settings-button {
+  background: #173c2c;
+  color: #fff;
+  box-shadow: 0 5px 18px rgba(13, 32, 22, .18);
+  pointer-events: auto;
+}
+html[data-theme="dark"] .privacy-consent-panel {
+  border-color: #476151;
+  background: #17251d;
+  color: #edf5ee;
+}
+html[data-theme="dark"] .privacy-consent-title { color: #edf5ee; }
+html[data-theme="dark"] .privacy-consent-copy { color: #c0d0c5; }
+html[data-theme="dark"] .privacy-consent-link { color: #9fdbb4; }
+html[data-theme="dark"] .privacy-consent-reject {
+  border-color: #52695a;
+  background: #203329;
+  color: #edf5ee;
+}
+html[data-theme="dark"] .privacy-consent-accept {
+  border-color: #5b9a70;
+  background: #286346;
+}
+@media (max-width: 480px) {
+  .privacy-controls {
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: calc(100vw - 20px);
+  }
+  .privacy-consent-panel { padding: 15px; }
+  .privacy-consent-actions { display: grid; grid-template-columns: 1fr; }
+  .privacy-consent-button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .privacy-controls *, .privacy-controls *::before, .privacy-controls *::after { transition: none !important; }
+}
