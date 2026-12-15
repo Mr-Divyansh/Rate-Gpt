@@ -17,7 +17,8 @@ export const UPDATED_LABEL = ["13 December 2026", "13 दिसंबर 2026"];
 
 export const SOURCES = {
   agmarknet: { label: ["AGMARKNET (Government of India)", "AGMARKNET (भारत सरकार)"], url: "https://agmarknet.gov.in/" },
-  datagov: { label: ["Open Government Data Platform India", "ओपन गवर्नमेंट डेटा प्लेटफ़ॉर्म इंडिया"], url: "https://data.gov.in/" },
+  datagov: { label: ["Current Daily Mandi Price Dataset — Open Government Data Platform India", "Current Daily Mandi Price Dataset — Open Government Data Platform India"], url: "https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" },
+  ogdLicense: { label: ["Government Open Data License - India", "Government Open Data License - India"], url: "https://data.gov.in/Godl" },
   imd: { label: ["India Meteorological Department", "भारत मौसम विज्ञान विभाग (IMD)"], url: "https://mausam.imd.gov.in/" },
   openmeteo: { label: ["Open-Meteo weather data", "Open-Meteo मौसम डेटा"], url: "https://open-meteo.com/" },
   osm: { label: ["OpenStreetMap copyright and licence", "OpenStreetMap कॉपीराइट और लाइसेंस"], url: "https://www.openstreetmap.org/copyright" },
@@ -99,7 +100,7 @@ export const GUIDES = [
         ],
       },
     ],
-    sources: ["agmarknet", "datagov"],
+    sources: ["agmarknet", "datagov", "ogdLicense"],
     related: ["quintal-kg-tonne-price-conversion", "why-mandi-prices-differ", "how-rate-gpt-gets-its-data"],
   },
 
@@ -546,7 +547,7 @@ export const GUIDES = [
         ],
       },
     ],
-    sources: ["datagov", "agmarknet", "openmeteo", "osm"],
+    sources: ["datagov", "ogdLicense", "agmarknet", "openmeteo", "osm"],
     related: ["reading-mandi-price-reports", "reading-weather-before-farm-work", "why-mandi-prices-differ"],
   },
 ];

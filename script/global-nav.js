@@ -316,6 +316,7 @@ function renderFooter(footer) {
     ["nav.home", "/", "home"],
     ["nav.prices", "/mandi-prices.html", "chart"],
     ["nav.guides", "/guides.html", "book"],
+    ["nav.sources", "/data-sources.html", "database"],
     ["nav.about", "/about.html", "info"],
     ["nav.contact", "/contact.html", "mail"],
   ];
@@ -424,6 +425,7 @@ function applySharedTranslations() {
   const hi = getLang() === "hi";
   const labels = {
     "nav.contact": hi ? "संपर्क करें" : "Contact",
+    "nav.sources": hi ? "डेटा स्रोत" : "Data sources",
     "footer.contact": hi ? "संपर्क करें" : "Contact",
     "footer.privacy": hi ? "गोपनीयता नीति" : "Privacy Policy",
     "footer.terms": hi ? "नियम और शर्तें" : "Terms & Conditions",
@@ -450,7 +452,7 @@ onLangChange(applySharedTranslations);
 // Localise the static educational sections without replacing their semantic HTML.
 function applyEditorialTranslations() {
   const language = getLang() === "hi" ? "hi" : "en";
-  document.querySelectorAll(".editorial-section [data-en][data-hi], #advertising-privacy [data-en][data-hi], .guide-page [data-en][data-hi]").forEach((element) => {
+  document.querySelectorAll(".editorial-section [data-en][data-hi], .legal-page [data-en][data-hi], .guide-page [data-en][data-hi]").forEach((element) => {
     const translated = element.dataset[language];
     if (translated) element.textContent = translated;
   });
