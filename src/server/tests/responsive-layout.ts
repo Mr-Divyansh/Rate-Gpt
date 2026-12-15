@@ -186,6 +186,8 @@ async function main() {
     globalNav.includes('applyTheme("light", false);') &&
     !globalNav.includes('followSystemTheme'),
     "all pages initialize the saved theme before paint and default to light mode without following the system theme");
+  check(!privacy.includes("Find mandi near me") && !privacy.includes("मेरे पास की मंडी खोजें"),
+    "privacy copy documents Weather device location only after the Mandi location feature is removed");
   check(contact.includes('name="access_key" value=""') &&
     !contact.includes("%VITE_WEB3FORMS_ACCESS_KEY%") &&
     /<title>Contact Rate-GPT<\/title>/.test(contact),
