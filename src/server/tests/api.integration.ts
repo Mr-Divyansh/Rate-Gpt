@@ -142,6 +142,9 @@ const expectedStatesAndUnionTerritories = [
   "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan",
   "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
 ];
+const directoryOnlyState = "Arunachal Pradesh";
+const directoryOnlyDistrict = "Directory-only test district";
+const directoryOnlyMarket = "Directory-only test mandi";
 
 const stateIds = new Map(expectedStatesAndUnionTerritories.map((name, index) => [name, index + 1]));
 const districtDirectory = new Map<string, { id: number; state_id: number; district_name: string }>();
@@ -151,7 +154,8 @@ let nextDistrictId = 100;
 let nextMarketId = 1_000;
 let nextCommodityId = 1;
 for (const record of sourceRecords as any[]) {
-  const state_id = stateIds.get(record.State);
+  const canonicalState = record.State === "NCT of Delhi" ? "Delhi" : record.State;
+  const state_id = stateIds.get(canonicalState);
   if (!state_id) continue;
   const districtKey = `${record.State}| ${record.District}`;
   if (!districtDirectory.has(districtKey)) {
@@ -173,9 +177,58 @@ for (const record of sourceRecords as any[]) {
   }
 }
 
+const arunachalStateId = stateIds.get(directoryOnlyState)!;
+const directoryOnlyDistrictId = nextDistrictId++;
+districtDirectory.set(`${directoryOnlyState}|${directoryOnlyDistrict}`, {
+  id: directoryOnlyDistrictId,
+  state_id: arunachalStateId,
+  district_name: directoryOnlyDistrict,
+});
+marketDirectory.set(`${directoryOnlyState}|${directoryOnlyDistrict}|${directoryOnlyMarket}`, {
+  id: nextMarketId++,
+  state_id: arunachalStateId,
+  district_id: directoryOnlyDistrictId,
+  mkt_name: directoryOnlyMarket,
+});
+
+// Kangra's Baijnath mandi is present in the administrative directory fixture,
+// but the live OGD price fixture intentionally has no Brinjal observation.
+const himachalStateId = stateIds.get("Himachal Pradesh")!;
+const kangraDistrictId = nextDistrictId++;
+districtDirectory.set("Himachal Pradesh| Kangra", {
+  id: kangraDistrictId,
+  state_id: himachalStateId,
+  district_name: "Kangra",
+});
+marketDirectory.set("Himachal Pradesh| Kangra| SMY Baijnath", {
+  id: nextMarketId++,
+  state_id: himachalStateId,
+  district_id: kangraDistrictId,
+  mkt_name: "SMY Baijnath",
+});
+
 const upstreamRequests: URL[] = [];
+const geocoderRequests: URL[] = [];
 const upstream = http.createServer((req, res) => {
   const url = new URL(req.url || "/", "http://127.0.0.1");
+
+  // Stand-in for OpenStreetMap Nominatim (the API under test reads GEOCODER_BASE_URL).
+  if (url.pathname === "/geocoder/reverse") {
+    geocoderRequests.push(url);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    if (url.searchParams.get("lat") === "0.1234") {
+      res.end(JSON.stringify({ error: "Unable to geocode" }));
+    } else {
+      res.end(JSON.stringify({
+        address: {
+          neighbourhood: "Baijnath Bazaar", town: "Baijnath", county: "Baijnath",
+          state_district: "Kangra", state: "Himachal Pradesh", postcode: "176125",
+          country: "India", country_code: "in", road: "Main Road",
+        },
+      }));
+    }
+    return;
+  }
   upstreamRequests.push(url);
 
   if (url.pathname.endsWith("/daily-price-arrival/filters")) {
@@ -261,6 +314,7 @@ async function main() {
     `http://127.0.0.1:${upstreamAddress.port}/resource`;
   process.env.AGMARKNET_API_BASE_URL =
     `http://127.0.0.1:${upstreamAddress.port}/v1`;
+  process.env.GEOCODER_BASE_URL = `http://127.0.0.1:${upstreamAddress.port}/geocoder`;
   process.env.NODE_ENV = "test";
   process.env.VERCEL_GIT_COMMIT_SHA = "integration-test-commit";
   const app = createApiApp();
@@ -288,6 +342,39 @@ async function main() {
       (healthResponse.headers.get("permissions-policy") || "").includes("geolocation=(self)"),
       "same-origin weather page is allowed to request browser geolocation",
     );
+    // --- reverse geocoding for "use my location" ---
+    for (const [query, label] of [
+      ["", "missing coordinates"],
+      ["?lat=91&lon=76", "latitude above 90"],
+      ["?lat=31&lon=181", "longitude above 180"],
+      ["?lat=abc&lon=76", "non-numeric latitude"],
+      ["?lat=&lon=76", "empty latitude"],
+    ] as const) {
+      const response = await fetch(`${base}/api/v1/geo/reverse${query}`);
+      const body = await response.json();
+      assert(response.status === 400 && body.error?.code === "VALIDATION_ERROR", `reverse geocode rejects ${label}`, JSON.stringify(body));
+    }
+    assert(geocoderRequests.length === 0, "invalid coordinates never reach the geocoder");
+    const geoResponse = await fetch(`${base}/api/v1/geo/reverse?lat=31.056123&lon=76.653249`);
+    const geo = await geoResponse.json();
+    assert(
+      geoResponse.status === 200 && geo.success && geo.data.displayName === "Baijnath Bazaar, Baijnath, Kangra, Himachal Pradesh",
+      "reverse geocode returns the place chain for the coordinates",
+      JSON.stringify(geo),
+    );
+    assert(geo.data.district === "Kangra" && geo.data.state === "Himachal Pradesh" && geo.data.countryCode === "IN", "reverse geocode exposes district, state and country code for mandi matching");
+    assert(geo.data.latitude === 31.0561 && geo.data.longitude === 76.6532, "reverse geocode echoes coordinates rounded to ~11 m, not the raw fix");
+    assert((geoResponse.headers.get("cache-control") || "").includes("no-store"), "location responses are never stored by shared caches");
+    assert(geo.meta?.attribution === "© OpenStreetMap contributors", "reverse geocode carries the OpenStreetMap attribution");
+    assert(geocoderRequests.length === 1 && geocoderRequests[0].searchParams.get("lat") === "31.0561", "only rounded coordinates are sent to the geocoder");
+    const geoRepeat = await (await fetch(`${base}/api/v1/geo/reverse?lat=31.05614&lon=76.65319`)).json();
+    assert(geoRepeat.meta?.cache === "hit" && geocoderRequests.length === 1, "a repeat lookup for the same spot is served from the in-memory cache");
+    const geoNone = await fetch(`${base}/api/v1/geo/reverse?lat=0.1234&lon=0.5`);
+    const geoNoneBody = await geoNone.json();
+    assert(geoNone.status === 404 && geoNoneBody.error?.code === "GEOCODER_NO_RESULT", "an unmapped point returns an honest no-result error");
+    const geoDiscovery = await (await fetch(`${base}/api/v1/`)).json();
+    assert(JSON.stringify(geoDiscovery).includes("/api/v1/geo/reverse"), "API discovery lists the reverse geocode endpoint");
+
     const securityHeaders = {
       csp: healthResponse.headers.get("content-security-policy") || "",
       hsts: healthResponse.headers.get("strict-transport-security") || "",
@@ -363,12 +450,39 @@ async function main() {
       discoveryResponse.status === 200 &&
         discovery.success &&
         discovery.data.openapi.endsWith("/openapi.json") &&
-        discovery.data.priceStorage === "disabled" &&
+        discovery.data.priceStorage === "mongodb-15-day-ttl" &&
         discovery.data.commitSha === "integration-test-commit" &&
         discovery.data.endpoints?.contact === "/api/v1/contact" &&
         discovery.data.endpoints?.trend === "/api/v1/prices/trend",
-      "API root provides machine-readable discovery for all public endpoints, including contact and disabled historical trends",
+      "API root provides machine-readable discovery for all public endpoints, including contact and MongoDB historical trends",
     );
+
+    const sourceRegistryResponse = await fetch(`${base}/api/v1/meta/sources`);
+    const sourceRegistry = await sourceRegistryResponse.json();
+    const livePriceSources = sourceRegistry.data?.filter((source: any) => source.enabledForPrices) ?? [];
+    assert(
+      sourceRegistryResponse.status === 200 && sourceRegistry.success &&
+        livePriceSources.length === 1 &&
+        livePriceSources[0]?.sourceId === "ogd-agmarknet-current-daily",
+      "source registry exposes only the verified current OGD feed as an active price source",
+    );
+    assert(
+      sourceRegistry.meta?.directorySources === 1 &&
+        sourceRegistry.data?.some((source: any) =>
+          source.sourceId === "agmarknet2-administrative-directory" &&
+          source.enabledForFilters === true && source.enabledForPrices === false
+        ),
+      "AGMARKNET 2.0 is clearly identified as a selector directory, not a price feed",
+    );
+    assert(
+      sourceRegistry.meta?.independentFallbacks === 0 &&
+        sourceRegistry.data?.some((source: any) =>
+          source.sourceId === "enam-trading-details" &&
+          source.integrationStatus === "discovery-only" && source.enabledForPrices === false
+        ),
+      "unverified e-NAM trade data is never silently used as a mandi-price fallback",
+    );
+    assert(!JSON.stringify(sourceRegistry).includes(apiKey), "source registry never exposes upstream credentials");
 
     const filters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`)
       .then((r) => r.json());
@@ -382,18 +496,18 @@ async function main() {
       "state selector contains all 28 States and 8 Union Territories",
     );
 
-    // Exercise every official selector value against the same OGD resource
-    // used by the prices endpoint. Markets must be discovered from actual
-    // observations, not from a separate administrative directory.
+    // Exercise all state selectors against the official AGMARKNET directory.
+    // Directory entries remain selectable even when OGD has no price row for them.
     for (const stateName of expectedStatesAndUnionTerritories) {
       const stateResponse = await fetch(
         `${base}/api/v1/meta/filters?state=${encodeURIComponent(stateName)}`,
       );
       const statePayload = await stateResponse.json();
+      const stateId = stateIds.get(stateName);
       const expectedDistricts = [...new Set(
-        sourceRecords
-          .filter((record) => record.State === normalizeAgmarknetStateName(stateName))
-          .map((record) => record.District),
+        [...districtDirectory.values()]
+          .filter((district) => district.state_id === stateId)
+          .map((district) => district.district_name),
       )].sort((left, right) => left.localeCompare(right));
       assert(
         stateResponse.status === 200 &&
@@ -407,20 +521,60 @@ async function main() {
         `district discovery is state-scoped and complete for ${stateName}`,
       );
     }
-    const resourcePath = "/resource/9ef84268-d588-465a-a308-a864a43d0070";
-    const beforeCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(resourcePath)).length;
-    const repeatedFilters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`).then((response) => response.json());
-    const afterCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(resourcePath)).length;
-    assert(repeatedFilters.success && repeatedFilters.meta.filterCacheStatus === "temporary-cache" && afterCacheCheck === beforeCacheCheck, "repeated location filter requests reuse the cached OGD discovery result");
-    assert(filters.data.coverage.status === "complete" && filters.meta.coverage.pagesScanned === 1, "filter responses expose their actual scanned coverage");
+    const arunachalFilters = await fetch(
+      `${base}/api/v1/meta/filters?state=${encodeURIComponent(directoryOnlyState)}`,
+    ).then((response) => response.json());
     assert(
-      initialFilterRequest.pathname.endsWith("/resource/9ef84268-d588-465a-a308-a864a43d0070"),
-      "state and mandi options are discovered from the same OGD resource as prices",
+      arunachalFilters.success &&
+        arunachalFilters.data.districts.includes(directoryOnlyDistrict),
+      "administrative district remains selectable even when OGD has no current price observation",
+    );
+    const directoryOnlyMarkets = await fetch(
+      `${base}/api/v1/meta/filters?state=${encodeURIComponent(directoryOnlyState)}&district=${encodeURIComponent(directoryOnlyDistrict)}`,
+    ).then((response) => response.json());
+    assert(
+      directoryOnlyMarkets.success &&
+        directoryOnlyMarkets.data.markets.includes(directoryOnlyMarket),
+      "registered mandi remains selectable independently of current price records",
+    );
+    const directoryOnlyPrices = await fetch(
+      `${base}/api/v1/prices?state=${encodeURIComponent(directoryOnlyState)}&district=${encodeURIComponent(directoryOnlyDistrict)}&market=${encodeURIComponent(directoryOnlyMarket)}&limit=10`,
+    ).then((response) => response.json());
+    assert(
+      directoryOnlyPrices.success && Array.isArray(directoryOnlyPrices.data) &&
+        directoryOnlyPrices.data.length === 0,
+      "directory-only mandi returns an honest empty price result instead of fabricated observations",
+    );
+    const baijnathFilters = await fetch(
+      `${base}/api/v1/meta/filters?state=Himachal%20Pradesh&district=Kangra`,
+    ).then((response) => response.json());
+    assert(
+      baijnathFilters.success && baijnathFilters.data.markets.includes("SMY Baijnath"),
+      "Baijnath remains selectable from the administrative directory without a live crop-price row",
+    );
+    const baijnathBrinjal = await fetch(
+      `${base}/api/v1/prices?state=Himachal%20Pradesh&district=Kangra&market=SMY%20Baijnath&commodity=Brinjal&limit=10`,
+    ).then((response) => response.json());
+    assert(
+      baijnathBrinjal.success && Array.isArray(baijnathBrinjal.data) &&
+        baijnathBrinjal.data.length === 0,
+      "Baijnath Brinjal returns an honest no-published-observation result rather than an invented price",
+    );
+
+    const directoryPath = "/v1/daily-price-arrival/filters";
+    const beforeCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(directoryPath)).length;
+    const repeatedFilters = await fetch(`${base}/api/v1/meta/filters?state=Maharashtra&district=Pune`).then((response) => response.json());
+    const afterCacheCheck = upstreamRequests.filter((request) => request.pathname.endsWith(directoryPath)).length;
+    assert(repeatedFilters.success && repeatedFilters.meta.filterCacheStatus === "temporary-cache" && afterCacheCheck === beforeCacheCheck, "repeated location filter requests reuse the cached AGMARKNET directory");
+    assert(filters.data.coverage.status === "complete" && filters.meta.coverage.pagesScanned === 1, "filter responses expose administrative directory coverage");
+    assert(
+      initialFilterRequest.pathname.endsWith(directoryPath),
+      "state and mandi selectors are discovered from the official AGMARKNET administrative directory",
       `actual path: ${initialFilterRequest.pathname}`,
     );
     assert(
-      filters.meta.source === "Government of India OGD / AGMARKNET",
-      "filter metadata identifies the same source used for live price observations",
+      filters.meta.source === "Government of India AGMARKNET 2.0",
+      "filter metadata identifies the administrative directory source",
       `actual source: ${JSON.stringify(filters.meta.source)}`,
     );
 
@@ -429,7 +583,6 @@ async function main() {
     );
     const filtered = await filteredResponse.json();
     const filteredRequest = upstreamRequests.at(-1)!;
-    assert(filteredResponse.status === 200 && filtered.data[0]?.commodity === "Apple", "filtered live prices return government record");
     assert(filteredResponse.status === 200 && filtered.data[0]?.commodity === "Apple", "filtered live prices return government record");
     assert(filteredRequest.searchParams.get("filters[state.keyword]") === "Maharashtra", "prices pass state filter upstream");
     assert(filteredRequest.searchParams.get("filters[district]") === "Pune", "prices pass district published field ID upstream");
@@ -441,6 +594,13 @@ async function main() {
     assert(filtered.meta.total === 2 && filtered.data.length === 1, "upstream totals are retained while duplicate daily records are removed");
     assert(filtered.meta.upstreamHasNext === false && filtered.meta.truncated === false, "price pagination distinguishes upstream completion from local boundary truncation");
     assert(filtered.meta.cacheStatus === "live" && filtered.meta.fetchedAt, "live source and fetch timestamp are returned");
+    assert(
+      filtered.meta.sourceId === "ogd-agmarknet-current-daily" &&
+        filtered.meta.priceBasis === "daily-market-report" &&
+        filtered.meta.sourceLineageId === "agmarknet-current-daily-feed" &&
+        filtered.meta.sourceRuntimeVerified === true,
+      "live price response carries provider ID, price basis, lineage and runtime verification",
+    );
 
     const potatoResponse = await fetch(
       `${base}/api/v1/prices?state=Maharashtra&district=Pune&market=Pune%20Market&commodity=Potato&limit=10`,
@@ -463,6 +623,53 @@ async function main() {
     );
     assert(filtered.data[0]?.source_unit === "Not provided by source", "missing source unit is not fabricated as Rs/Quintal");
     assert(!JSON.stringify(filtered).includes(apiKey), "price response never returns government key");
+
+    const aggregateResponse = await fetch(
+      `${base}/api/v1/prices/aggregate?state=Maharashtra&district=Pune&market=Pune%20Market&commodity=Apple&sort=date_desc&limit=10`,
+    );
+    const aggregate = await aggregateResponse.json();
+    const aggregateApple = aggregate.data?.[0];
+    assert(
+      aggregateResponse.status === 200 && aggregate.success === true &&
+        Array.isArray(aggregate.data) && aggregate.data.length === 1,
+      "source-aware aggregate API groups duplicate upstream Apple rows into one market/crop/date observation",
+    );
+    assert(
+      aggregateApple?.priceBasis === "daily-market-report" &&
+        aggregateApple?.eventDate === "2026-11-13" &&
+        aggregateApple?.selectedObservation?.sourceId === "ogd-agmarknet-current-daily",
+      "aggregate API preserves daily basis, source ID and source event date",
+    );
+    assert(
+      aggregateApple?.comparisonStatus === "single-source" &&
+        aggregateApple?.independentSourceCount === 1 &&
+        aggregateApple?.selectedObservation?.freshnessStatus === "stale",
+      "aggregate API exposes honest single-source and stale status without overstating corroboration",
+    );
+    assert(
+      aggregate.meta?.mode === "single-source" &&
+        aggregate.meta?.availableProviders === 1 &&
+        aggregate.meta?.availableIndependentFallbacks === 0 &&
+        aggregate.meta?.sourceId === "ogd-agmarknet-current-daily",
+      "aggregate metadata counts only actually available, lineage-verified independent fallbacks",
+    );
+    assert(
+      aggregateApple?.selectedObservation?.observation?.unit === null,
+      "aggregate route keeps unreported units null instead of inferring a market unit",
+    );
+    assert(!JSON.stringify(aggregate).includes(apiKey), "aggregate route never exposes the OGD API key");
+
+    const aggregateBaijnathResponse = await fetch(
+      `${base}/api/v1/prices/aggregate?state=Himachal%20Pradesh&district=Kangra&market=SMY%20Baijnath&commodity=Brinjal&limit=10`,
+    );
+    const aggregateBaijnath = await aggregateBaijnathResponse.json();
+    assert(
+      aggregateBaijnathResponse.status === 200 &&
+        aggregateBaijnath.success === true &&
+        Array.isArray(aggregateBaijnath.data) &&
+        aggregateBaijnath.data.length === 0,
+      "Baijnath Brinjal aggregate API returns an honest empty observation set rather than an invented or substituted price",
+    );
     assert((filteredResponse.headers.get("cache-control") || "").includes("s-maxage=60"), "daily government price observations use a short 60-second shared cache");
 
     const delhiResponse = await fetch(`${base}/api/v1/prices?state=Delhi&limit=5`);
@@ -558,13 +765,14 @@ async function main() {
     const historicalTrend = await fetch(
       `${base}/api/v1/prices/trend?commodity=Apple&market=Pune%20Market`,
     );
-    assert(historicalTrend.status === 410, "historical trends are explicitly disabled when no history is retained");
+    assert(historicalTrend.status === 503, "historical trend reads report unavailable storage when MongoDB is not configured");
 
     const status = await fetch(`${base}/api/v1/sync-status`).then((r) => r.json());
-    assert(status.data.mode === "on-demand" && !status.data.bulkSyncEnabled, "sync status confirms bulk sync is disabled");
+    assert(status.data.mode === "live-only" && status.data.bulkSyncEnabled === false, "sync status reports live-only mode before MongoDB is configured");
     assert(status.data.schedulerEnabled === false, "sync status confirms no scheduler");
-    assert(status.data.priceStorage === "disabled", "sync status confirms price storage is disabled");
-    assert(status.data.lastFetchedAt === null && status.data.upstreamUpdatedAt === null, "sync status does not invent fetch or upstream update timestamps");
+    assert(status.data.priceStorage === "mongodb-15-day-ttl" && status.data.storageConfigured === false, "sync status reports MongoDB history as not yet configured");
+    assert(status.data.storageAvailable === false, "sync status never reports unconfigured history storage as available");
+    assert(status.data.latestSync === null, "sync status does not invent a sync record before the first collection");
     assert(typeof status.data.timestamp === "string" && Number.isFinite(Date.parse(status.data.timestamp)), "sync status exposes a valid response timestamp");
 
     const invalid = await fetch(`${base}/api/v1/prices?offset=-1`);

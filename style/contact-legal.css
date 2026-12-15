@@ -474,3 +474,35 @@
     width: 100%;
   }
 }
+
+
+/* Contact-method validation is visible and programmatically associated with both fields. */
+.page-shell:not(.legal-page) .field-error {
+  margin: -8px 0 0;
+  color: #8b3029;
+  font-size: .9rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.page-shell:not(.legal-page) .form-field :is(input, textarea)[aria-invalid="true"] {
+  border-color: #b5473c;
+  box-shadow: 0 0 0 3px rgba(181, 71, 60, .12);
+}
+html[data-theme="dark"] .page-shell:not(.legal-page) .field-error {
+  color: #ffb4aa;
+}
+html[data-theme="dark"] .page-shell:not(.legal-page) .form-field :is(input, textarea)[aria-invalid="true"] {
+  border-color: #ff9a8f;
+  box-shadow: 0 0 0 3px rgba(255, 154, 143, .16);
+}
+
+/* The full consent label remains clickable; the checkbox itself is also easier to target. */
+.consent-label input[type="checkbox"] {
+  flex-basis: 24px;
+  width: 24px;
+  min-width: 24px;
+  max-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin-top: 1px;
+}

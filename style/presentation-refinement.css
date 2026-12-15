@@ -1,0 +1,447 @@
+/* Focused presentation refinement: strengthen existing content without adding features. */
+:root {
+  --rg-present-radius: 20px;
+  --rg-present-shadow: 0 14px 38px rgba(22, 59, 39, .075);
+  --rg-present-shadow-hover: 0 20px 46px rgba(22, 59, 39, .12);
+}
+
+/* Clearer hierarchy and more confident first impression. */
+.page-home .hero-copy { max-width: 620px; }
+.page-home .hero-copy h1 {
+  max-width: 13ch;
+  font-size: clamp(2.65rem, 5.1vw, 4.65rem);
+  line-height: .99;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.page-home .hero-copy .lede {
+  max-width: 49ch;
+  font-size: clamp(1rem, 1.25vw, 1.14rem);
+  line-height: 1.7;
+}
+.page-home .hero-kicker {
+  border: 1px solid rgba(35, 112, 73, .16);
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 4px 14px rgba(24, 72, 47, .045);
+}
+.page-home .hero-actions .btn-primary {
+  min-height: 52px;
+  padding-inline: 23px;
+  box-shadow: 0 10px 24px rgba(24, 105, 67, .2);
+}
+.page-home .hero-secondary {
+  min-height: 52px;
+  border: 1px solid var(--line, #dce5dc);
+  background: rgba(255, 255, 255, .76);
+}
+.page-home .hero-copy .fine {
+  max-width: 48ch;
+  line-height: 1.55;
+}
+
+/* Make the existing live-price preview read like a considered product surface. */
+ .page-home .board {
+  border: 0 !important;
+  border-radius: 24px;
+  box-shadow: 0 24px 64px rgba(12, 47, 29, .2);
+}
+.page-home .board-head { padding-bottom: 16px; }
+.page-home .board-meta { line-height: 1.5; }
+.page-home .board-row {
+  min-height: 62px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .075);
+}
+.page-home .board-row .crop-name strong { letter-spacing: -.01em; }
+.page-home .board-row .crop-name small { line-height: 1.4; }
+.page-home .board-row .board-modal strong,
+.page-home .board-modal strong { font-variant-numeric: tabular-nums; }
+.page-home .board-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-weight: 750;
+}
+.page-home .home-editorial .editorial-heading {
+  max-width: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+.page-home .home-editorial .editorial-heading h2 {
+  text-wrap: balance;
+  letter-spacing: -.025em;
+}
+.page-home .home-editorial .editorial-card {
+  min-height: 100%;
+  padding: clamp(18px, 2.2vw, 26px);
+  border-radius: var(--rg-present-radius);
+  box-shadow: var(--rg-present-shadow);
+}
+.page-home .home-editorial .editorial-card h3 { line-height: 1.2; }
+.page-home .home-editorial .editorial-card p { line-height: 1.68; }
+
+/* Keep the mandi finder and its reported results visually connected and scannable. */
+.page-prices .mandi-intro {
+  border-radius: 24px;
+}
+.page-prices .finder-panel {
+  border: 1px solid var(--line, #dce5dc);
+  border-radius: 22px;
+  box-shadow: var(--rg-present-shadow);
+}
+.page-prices .finder-panel :where(input, select) {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.page-prices .results-head {
+  align-items: center;
+  gap: 14px 24px;
+}
+.page-prices .results-head h2 {
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.page-prices .price-card {
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(23, 62, 42, .065);
+}
+.page-prices .price-card .modal-price strong {
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-variant-numeric: tabular-nums;
+}
+.page-prices .price-card-meta { line-height: 1.5; }
+.page-prices .editorial-card {
+  border-radius: 18px;
+  box-shadow: var(--rg-present-shadow);
+}
+.page-prices .editorial-card p { line-height: 1.68; }
+
+/* Existing weather and about content share the same calm, readable surface language. */
+.page-weather .weather-search-card,
+.page-about :where(.step-card, .journey-point, .source-card, .limits-card) {
+  border-radius: var(--rg-present-radius);
+  box-shadow: var(--rg-present-shadow);
+}
+.page-weather .weather-search-card {
+  border: 1px solid var(--line, #dce5dc);
+}
+.page-weather .weather-search-control :where(input, button) {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.page-weather .weather-forecast-section h3,
+.page-about .section-heading h2 {
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.page-about .step-card { padding: clamp(18px, 2vw, 26px); }
+.page-about .step-card p,
+.page-about .journey-point p { line-height: 1.65; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-home .home-editorial .editorial-card,
+  .page-prices .price-card,
+  .page-prices .editorial-card,
+  .page-weather .weather-search-card,
+  .page-about :where(.step-card, .journey-point) {
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+  }
+  .page-home .home-editorial .editorial-card:hover,
+  .page-prices .price-card:hover,
+  .page-prices .editorial-card:hover,
+  .page-about .step-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--rg-present-shadow-hover);
+  }
+}
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(41, 133, 88, .55);
+  outline-offset: 3px;
+}
+html[data-theme="dark"] .page-home .hero-kicker,
+html[data-theme="dark"] .page-home .hero-secondary {
+  color: var(--ink);
+  background: rgba(34, 43, 35, .92);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .page-home .board-row {
+  border-color: rgba(214, 235, 218, .12);
+  background: rgba(255, 255, 255, .055);
+}
+html[data-theme="dark"] .page-prices .finder-panel,
+html[data-theme="dark"] .page-weather .weather-search-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card,
+html[data-theme="dark"] .page-prices .price-card,
+html[data-theme="dark"] .page-prices .editorial-card,
+html[data-theme="dark"] .page-about :where(.step-card, .journey-point, .source-card, .limits-card) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+@media (max-width: 760px) {
+  .page-home .hero-copy h1 {
+    max-width: 14ch;
+    font-size: clamp(2.25rem, 10vw, 3.25rem);
+  }
+  .page-home .hero-actions .btn { min-height: 48px; }
+  .page-home .board { border-radius: 19px; }
+  .page-home .board-row { min-height: 54px; }
+  .page-prices .finder-panel { border-radius: 18px; }
+  .page-prices .price-card { border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-home .home-editorial .editorial-card,
+  .page-prices .price-card,
+  .page-prices .editorial-card,
+  .page-weather .weather-search-card,
+  .page-about :where(.step-card, .journey-point) {
+    transition: none !important;
+  }
+}
+
+
+/* Final competition-presentation pass: keep the live preview useful on every screen. */
+.page-home .hero-copy h1 { text-wrap: balance; }
+.page-home .board[aria-busy="true"] .board-rows { opacity: .82; }
+.page-home .board-status {
+  max-width: 62ch;
+  margin: 10px 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.page-home .board-status .btn {
+  margin-top: 10px;
+  min-height: 40px;
+  border: 1px solid currentColor;
+}
+.page-prices .results-head,
+.page-prices .toolbar { min-width: 0; }
+.page-prices .price-card :where(h3, p, small, span) { overflow-wrap: anywhere; }
+.page-weather .weather-intro p,
+.page-about .about-hero-copy .about-lede { max-width: 62ch; }
+@media (max-width: 760px) {
+  .page-home .board-foot { display: flex; justify-content: flex-start; padding-top: 10px; }
+  .page-home .board-foot a { min-height: 42px; }
+  .page-home .board-status { font-size: .88rem; }
+  .page-prices .results-head { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-home .board,
+  .page-home .board-row,
+  .page-prices .price-card { scroll-behavior: auto; }
+}
+
+
+/* Homepage contrast correction: live-price rows must stay readable over the forest panel. */
+.page-home .board-row {
+  background: #f7fbf7 !important;
+  color: #173a2b !important;
+  border: 1px solid rgba(255, 255, 255, .72) !important;
+  opacity: 1;
+}
+.page-home .board-row .crop-name strong {
+  color: #173a2b !important;
+  font-weight: 800;
+}
+.page-home .board-row .crop-name small {
+  color: #465b4e !important;
+}
+.page-home .board-row .board-modal strong {
+  color: #075b39 !important;
+  font-weight: 850;
+}
+.page-home .board-row .board-modal small {
+  color: #365c46 !important;
+}
+.page-home .board-meta {
+  color: #e5f1e8 !important;
+  font-weight: 550;
+}
+.page-home .board-head h2,
+.page-home .board-trend,
+.page-home .board-foot a,
+.page-home .board-status {
+  color: #f4f8f2 !important;
+}
+.page-home .board[aria-busy="true"] .board-rows { opacity: 1; }
+.page-home .hero-copy h1 { color: #102d22; }
+.page-home .hero-copy .lede { color: #344b3e; }
+.page-home .hero-copy .fine { color: #294637; }
+html[data-theme="dark"] .page-home .hero-copy h1 { color: #f0f6ef; }
+html[data-theme="dark"] .page-home .hero-copy .lede,
+html[data-theme="dark"] .page-home .hero-copy .fine { color: #e0eae1; }
+
+
+/* Competition polish: protect the hero message and make the existing product proof unmistakable. */
+.page-home .hero-farmer {
+  z-index: 1;
+  right: 25%;
+  width: min(52vw, 710px);
+  opacity: .96;
+}
+.page-home .hero-copy { z-index: 2; }
+.page-home .board {
+  z-index: 4;
+  width: 100%;
+  border: 1px solid rgba(232, 246, 233, .22);
+}
+.page-home .board-head h2 {
+  font-weight: 850;
+  letter-spacing: -.025em;
+}
+.page-home .board-meta {
+  max-width: 52ch;
+  overflow-wrap: anywhere;
+}
+.page-home .board-rows { gap: 7px; }
+.page-home .board-row {
+  grid-template-columns: minmax(0, 1fr) minmax(76px, .58fr) auto;
+  gap: clamp(8px, 1.1vw, 14px);
+  min-height: 64px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  box-shadow: 0 2px 8px rgba(7, 45, 27, .08);
+}
+.page-home .board-row .crop-name { min-width: 0; }
+.page-home .board-row .crop-name strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-home .board-row .crop-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-home .board-row .board-modal {
+  min-width: 76px;
+  text-align: right;
+}
+.page-home .board-row .board-modal strong {
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  font-variant-numeric: tabular-nums;
+}
+.page-home .board-foot {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(233, 246, 235, .18);
+}
+.page-home .home-editorial .editorial-heading {
+  position: relative;
+  gap: 13px;
+  padding-bottom: 5px;
+}
+.page-home .home-editorial .editorial-kicker {
+  letter-spacing: .09em;
+}
+.page-home .home-editorial .editorial-heading h2 {
+  max-width: 20ch;
+  font-size: clamp(2rem, 3.6vw, 3.15rem);
+  line-height: 1.06;
+}
+.page-home .home-editorial .editorial-grid {
+  counter-reset: rg-guide-card;
+  gap: clamp(12px, 1.6vw, 18px);
+}
+.page-home .home-editorial .editorial-card {
+  position: relative;
+  overflow: hidden;
+  align-content: start;
+  min-height: 205px;
+  padding: 24px 22px 22px;
+  border: 1px solid #d8e5d9;
+  border-top: 3px solid #24764e;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(17, 58, 36, .075);
+  counter-increment: rg-guide-card;
+}
+.page-home .home-editorial .editorial-card::before {
+  content: "0" counter(rg-guide-card);
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  margin-bottom: 3px;
+  border: 1px solid #d5e7d7;
+  border-radius: 11px;
+  background: #edf6ed;
+  color: #17613f;
+  font-size: .78rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.page-home .home-editorial .editorial-card h3 {
+  color: #153b29;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+.page-home .home-editorial .editorial-card p {
+  color: #4d6054;
+  font-size: .96rem;
+  line-height: 1.68;
+}
+.page-home .home-editorial .editorial-note {
+  border-left-width: 5px;
+  box-shadow: 0 8px 22px rgba(17, 58, 36, .055);
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card::before {
+  background: rgba(52, 111, 76, .2);
+  border-color: rgba(142, 190, 153, .24);
+  color: #b8e5c3;
+}
+html[data-theme="dark"] .page-home .home-editorial .editorial-card h3,
+html[data-theme="dark"] .page-home .home-editorial .editorial-card p {
+  color: var(--ink);
+}
+@media (max-width: 1100px) {
+  .page-home .hero-farmer { z-index: 1; }
+  .page-home .board { z-index: 4; }
+}
+@media (max-width: 760px) {
+  .page-home .board-row {
+    grid-template-columns: minmax(0, 1fr) minmax(54px, .45fr) auto;
+    min-height: 58px;
+    padding: 9px 10px;
+  }
+  .page-home .home-editorial .editorial-card {
+    min-height: 0;
+    padding: 20px;
+  }
+}
+@media (max-width: 420px) {
+  .page-home .board-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .page-home .board-row .range { display: none; }
+  .page-home .board-row .board-modal { min-width: 72px; }
+}
+
+/* Desktop-only layering: keep the mandi board behind the foreground farmer.
+   Mobile and tablet layouts remain unchanged. */
+@media (min-width: 1101px) {
+  .page-home .hero-farmer {
+    z-index: 5;
+    right: 19%;
+    bottom: -7%;
+    width: min(38vw, 520px);
+    height: 72%;
+    opacity: .84;
+    object-position: center bottom;
+  }
+
+  .page-home .board {
+    position: relative;
+    z-index: 1;
+  }
+}

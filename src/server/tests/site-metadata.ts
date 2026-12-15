@@ -4,13 +4,21 @@ import { dirname, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 
 const pages = [
-  ["index.html", "https://rate-gpt.vercel.app/"],
-  ["mandi-prices.html", "https://rate-gpt.vercel.app/mandi-prices.html"],
-  ["about.html", "https://rate-gpt.vercel.app/about.html"],
-  ["contact.html", "https://rate-gpt.vercel.app/contact.html"],
-  ["weather.html", "https://rate-gpt.vercel.app/weather.html"],
-  ["privacy.html", "https://rate-gpt.vercel.app/privacy.html"],
-  ["terms.html", "https://rate-gpt.vercel.app/terms.html"],
+  ["index.html", "https://rategpt.cv/"],
+  ["mandi-prices.html", "https://rategpt.cv/mandi-prices.html"],
+  ["about.html", "https://rategpt.cv/about.html"],
+  ["contact.html", "https://rategpt.cv/contact.html"],
+  ["weather.html", "https://rategpt.cv/weather.html"],
+  ["privacy.html", "https://rategpt.cv/privacy.html"],
+  ["terms.html", "https://rategpt.cv/terms.html"],
+  ["guides.html", "https://rategpt.cv/guides.html"],
+  ["guide-reading-mandi-price-reports.html", "https://rategpt.cv/guide-reading-mandi-price-reports.html"],
+  ["guide-quintal-kg-tonne-price-conversion.html", "https://rategpt.cv/guide-quintal-kg-tonne-price-conversion.html"],
+  ["guide-why-mandi-prices-differ.html", "https://rategpt.cv/guide-why-mandi-prices-differ.html"],
+  ["guide-msp-and-mandi-prices.html", "https://rategpt.cv/guide-msp-and-mandi-prices.html"],
+  ["guide-reading-weather-before-farm-work.html", "https://rategpt.cv/guide-reading-weather-before-farm-work.html"],
+  ["guide-keep-your-own-price-record.html", "https://rategpt.cv/guide-keep-your-own-price-record.html"],
+  ["guide-how-rate-gpt-gets-its-data.html", "https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html"],
 ] as const;
 
 let passed = 0;
@@ -88,7 +96,7 @@ async function simulateServiceWorkerActivation(source: string) {
       clients: { claim: async () => { claimedClients = true; } },
     },
     caches: {
-      keys: async () => ["rate-gpt-shell-v4", "rate-gpt-shell-v5", "unrelated-cache"],
+      keys: async () => ["rate-gpt-shell-v5", "rate-gpt-shell-v6", "unrelated-cache"],
       delete: async (key: string) => { deletedCaches.push(key); return true; },
     },
   });
@@ -137,7 +145,7 @@ async function main() {
     check(/<meta\s+name="twitter:card"\s+content="summary_large_image"/.test(html), `${file}: Twitter card`);
     check(/<meta\s+name="twitter:image"\s+content="https:\/\//.test(html), `${file}: absolute Twitter image URL`);
     if (file === "index.html") {
-      check(html.includes("https://rate-gpt.vercel.app/Images/link-image.png?v=20261122") &&
+      check(html.includes("https://rategpt.cv/Images/link-image.png?v=20261122") &&
         html.includes('property="og:image:type" content="image/png"') &&
         html.includes('property="og:image:alt" content="Rate-GPT — Government Mandi Prices"') &&
         html.includes('property="og:image:secure_url"'),
@@ -210,7 +218,7 @@ async function main() {
     "a required offline-shell failure rejects installation and removes its incomplete cache");
   const activation = await simulateServiceWorkerActivation(serviceWorker);
   check(activation.deletedCaches.length === 1 &&
-    activation.deletedCaches[0] === "rate-gpt-shell-v4" &&
+    activation.deletedCaches[0] === "rate-gpt-shell-v5" &&
     activation.claimedClients,
     "activation deletes the previous Rate-GPT shell cache and claims clients without touching unrelated caches");
 
@@ -219,22 +227,93 @@ async function main() {
   for (const [, canonical] of pages) {
     check(sitemap.includes(`<loc>${canonical}</loc>`), `sitemap includes ${canonical}`);
   }
-  check(robots.includes("Sitemap: https://rate-gpt.vercel.app/sitemap.xml"), "robots.txt references the public sitemap");
+  check(robots.includes("Sitemap: https://rategpt.cv/sitemap.xml"), "robots.txt references the public sitemap");
 
   const home = await readFile("index.html", "utf8");
   const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   let schemaValid = false;
+  let homepageGraph: any[] = [];
   if (jsonLd) {
     try {
       const schema = JSON.parse(jsonLd[1]);
-      schemaValid = schema["@context"] === "https://schema.org" &&
-        schema["@type"] === "WebSite" &&
-        schema.url === "https://rate-gpt.vercel.app/";
+      homepageGraph = Array.isArray(schema["@graph"]) ? schema["@graph"] : [schema];
+      const website = homepageGraph.find((entry: any) =>
+        entry?.["@type"] === "WebSite" &&
+        entry?.url === "https://rategpt.cv/",
+      );
+      schemaValid = schema["@context"] === "https://schema.org" && Boolean(website);
     } catch {
       schemaValid = false;
+      homepageGraph = [];
     }
   }
   check(schemaValid, "homepage WebSite JSON-LD parses and contains verified identity fields");
+
+  const expectedOwnerId = "https://rategpt.cv/about.html#divyansh";
+  const expectedFounderId = "https://rategpt.cv/about.html#abhay-gautam";
+  const organization = schemaValid
+    ? homepageGraph.find((entry: any) => entry?.["@type"] === "Organization" && entry?.["@id"] === "https://rategpt.cv/#organization")
+    : null;
+  const people = schemaValid ? homepageGraph.filter((entry: any) => entry?.["@type"] === "Person") : [];
+  const owner = people.find((entry: any) => entry?.["@id"] === expectedOwnerId);
+  const founder = people.find((entry: any) => entry?.["@id"] === expectedFounderId);
+  check(organization?.member?.["@id"] === expectedOwnerId && owner?.name === "Mr. Divyansh" && owner?.jobTitle === "Project Owner and Platform Lead",
+    "homepage Organization schema identifies Mr. Divyansh as the Rate-GPT project owner");
+  check(organization?.founder?.["@id"] === expectedFounderId && founder?.name === "Abhay Gautam" && founder?.jobTitle === "Co-Founder of Rate-GPT",
+    "homepage Organization schema identifies Abhay Gautam as Rate-GPT co-founder");
+  check(owner?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg" &&
+    founder?.image === "https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg",
+    "homepage Person schema points to the committed owner and founder portraits");
+
+  const aboutHtml = await readFile("about.html", "utf8");
+  check(aboutHtml.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
+    aboutHtml.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
+    aboutHtml.includes('src="/Images/DWebStudioLogo.png"') &&
+    aboutHtml.includes('src="/Images/AbhayWebDev.jpeg"') &&
+    aboutHtml.includes('class="leadership-section wrap"') &&
+    aboutHtml.includes('data-i18n="about.leadership.owner.role">Project Owner &amp; Platform Lead') &&
+    aboutHtml.includes('data-i18n="about.leadership.cofounder.role">Co-Founder') &&
+    aboutHtml.includes('<h3>Abhay Gautam</h3>'),
+    "About page keeps brand logos separate and visibly pairs each portrait with the correct leadership role");
+  const translations = await readFile("script/i18n.js", "utf8");
+  check(translations.includes('"about.member1.role": "Project Owner & Platform Lead"') &&
+    translations.includes('"about.member2.role": "Co-Founder"') &&
+    translations.includes('"about.member2.name": "Abhay Gautam"'),
+    "English About translations use the official owner and co-founder names");
+  check(translations.includes('"about.member1.role": "प्रोजेक्ट ओनर एवं प्लेटफ़ॉर्म प्रमुख"') &&
+    translations.includes('"about.member2.role": "सह-संस्थापक"') &&
+    translations.includes('"about.member2.name": "अभय गौतम"'),
+    "Hindi About translations use the official owner and co-founder names");
+
+  const aboutSchemaMatch = aboutHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  let aboutSchemaValid = false;
+  if (aboutSchemaMatch) {
+    try {
+      const aboutSchema = JSON.parse(aboutSchemaMatch[1]);
+      const aboutGraph = aboutSchema["@graph"] ?? [];
+      const aboutOrg = aboutGraph.find((entry: any) => entry?.["@type"] === "Organization");
+      const aboutFounder = aboutGraph.find((entry: any) => entry?.["@id"] === expectedFounderId);
+      const aboutOwner = aboutGraph.find((entry: any) => entry?.["@id"] === expectedOwnerId);
+      aboutSchemaValid = aboutSchema["@context"] === "https://schema.org" &&
+        aboutOrg?.founder?.["@id"] === expectedFounderId &&
+        aboutOrg?.member?.["@id"] === expectedOwnerId &&
+        aboutFounder?.name === "Abhay Gautam" && aboutOwner?.name === "Mr. Divyansh";
+    } catch {
+      aboutSchemaValid = false;
+    }
+  }
+  check(aboutSchemaValid, "About page JSON-LD uses the same owner/founder identity as the homepage");
+
+  const machineReadable = await readFile("llms.txt", "utf8");
+  check(machineReadable.includes("Q: Who owns Rate-GPT?\nA: Mr. Divyansh is the project owner and platform lead of Rate-GPT.") &&
+    machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is a co-founder of Rate-GPT.") &&
+    machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
+    machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
+    "llms.txt provides explicit ownership/co-founder answers and direct portrait URLs");
+  check(sitemap.includes("xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\"") &&
+    sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&
+    sitemap.includes("https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg"),
+    "image sitemap lists both public team portraits");
 
   console.log(`\nSite metadata checks: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;

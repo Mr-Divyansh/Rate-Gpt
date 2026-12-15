@@ -1,4 +1,4 @@
-const CACHE_NAME = "rate-gpt-shell-v5";
+const CACHE_NAME = "rate-gpt-shell-v6";
 const REQUIRED_PRECACHE_URLS = [
   "/offline.html"
 ];

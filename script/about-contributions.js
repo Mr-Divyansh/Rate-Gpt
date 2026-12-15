@@ -62,8 +62,8 @@ if (root) {
           { duration: reduceMotion ? 0 : 560, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "forwards" }
         );
       });
-      row.querySelector(".comparison-label b").textContent = `Divyansh ${number(values[0])} · Abhay ${number(values[1])}`;
-      row.setAttribute("aria-label", `${t(`about.contributions.${key}`)}: Divyansh ${values[0]}, Abhay ${values[1]}`);
+      row.querySelector(".comparison-label b").textContent = `Mr. Divyansh ${number(values[0])} · Abhay Gautam ${number(values[1])}`;
+      row.setAttribute("aria-label", `${t(`about.contributions.${key}`)}: Mr. Divyansh ${values[0]}, Abhay Gautam ${values[1]}`);
     }
     updated.textContent = t("about.contributions.updated", {
       time: new Intl.DateTimeFormat(getLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.updatedAt)),
@@ -100,7 +100,7 @@ if (root) {
         render(latestData);
         showStatus(t("about.contributions.error"), true);
       } else {
-        showStatus(t("about.contributions.error"), true);
+        root.hidden = true;
       }
     } finally {
       refresh.disabled = false;

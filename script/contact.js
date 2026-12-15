@@ -5,8 +5,34 @@ const status = document.querySelector("#formStatus");
 const submit = document.querySelector("#contactSubmit");
 const email = document.querySelector("#contactEmail");
 const phone = document.querySelector("#contactPhone");
-const consent = document.querySelector("#contactConsent");
+const contactMethodError = document.querySelector("#contactMethodError");
 const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim() ?? "";
+
+function contactMethodMessage() {
+  return getLang() === "hi"
+    ? "कृपया जवाब देने के लिए ईमेल पता या फोन नंबर दें।"
+    : "Add an email address or phone number so we know how to reply.";
+}
+
+function clearContactMethodError() {
+  if (!email || !phone || !contactMethodError) return;
+  contactMethodError.hidden = true;
+  contactMethodError.textContent = "";
+  for (const field of [email, phone]) {
+    field.removeAttribute("aria-invalid");
+    field.setAttribute("aria-describedby", "contactMethodHint");
+  }
+}
+
+function showContactMethodError() {
+  if (!email || !phone || !contactMethodError) return;
+  contactMethodError.textContent = contactMethodMessage();
+  contactMethodError.hidden = false;
+  for (const field of [email, phone]) {
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", "contactMethodHint contactMethodError");
+  }
+}
 
 function localize() {
   const lang = getLang();
@@ -19,10 +45,18 @@ function localize() {
   const skip = document.querySelector(".skip-link");
   if (skip) skip.textContent = lang === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content";
   if (status) status.textContent = "";
+  if (contactMethodError && !contactMethodError.hidden) contactMethodError.textContent = contactMethodMessage();
 }
 
 localize();
 onLangChange(localize);
+
+email?.addEventListener("input", () => {
+  if (email.value.trim() || phone?.value.trim()) clearContactMethodError();
+});
+phone?.addEventListener("input", () => {
+  if (email?.value.trim() || phone.value.trim()) clearContactMethodError();
+});
 
 if (form) {
   // Web3Forms access keys are public form identifiers. Their standard API is
@@ -46,9 +80,8 @@ if (form) {
     }
 
     if (!email.value.trim() && !phone.value.trim()) {
-      status.textContent = lang === "hi"
-        ? "कृपया ईमेल या फोन नंबर दें।"
-        : "Please enter an email address or phone number.";
+      showContactMethodError();
+      status.textContent = "";
       email.focus();
       return;
     }
@@ -79,6 +112,7 @@ if (form) {
         ? "आपका संदेश भेज दिया गया है। धन्यवाद!"
         : "Your message has been sent. Thank you!";
       form.reset();
+      clearContactMethodError();
     } catch {
       status.textContent = lang === "hi"
         ? "संदेश नहीं भेजा जा सका। कृपया कुछ देर बाद फिर कोशिश करें।"

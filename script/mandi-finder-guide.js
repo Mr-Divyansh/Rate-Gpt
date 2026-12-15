@@ -82,6 +82,12 @@ function startFinderTour() {
   farmer.height = 280;
   farmer.decoding = "async";
   farmer.fetchPriority = "high";
+  farmer.loading = "eager";
+  // Warm the completion artwork before the user reaches the final tutorial step.
+  const thanksArtwork = new Image();
+  thanksArtwork.fetchPriority = "high";
+  thanksArtwork.decoding = "async";
+  thanksArtwork.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp", import.meta.url).href;
 
   const stop = () => {
     if (destroyed) return;
@@ -166,7 +172,7 @@ function startFinderTour() {
 
   function updateActionState() {
     if (step === 1) {
-      action.disabled = !stateSelect.value || districtSelect.disabled;
+      action.disabled = !stateSelect.value;
     } else if (step === 2) {
       const help = document.getElementById("mandiHelp")?.textContent || "";
       const loading = /loading|लोड/i.test(help);
@@ -203,8 +209,8 @@ function startFinderTour() {
     progress.hidden = step === 5;
     hint.hidden = step === 5;
     farmer.src = step === 5
-      ? new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png", import.meta.url).href
-      : new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Point.png", import.meta.url).href;
+      ? new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp", import.meta.url).href
+      : new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Point.webp", import.meta.url).href;
     farmer.classList.toggle("is-thanks", step === 5);
     panel.classList.toggle("is-thanks", step === 5);
     updateActionState();
@@ -225,7 +231,7 @@ function startFinderTour() {
       action.hidden = true;
       progress.hidden = true;
       panel.classList.add("is-thanks");
-      farmer.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png", import.meta.url).href;
+      farmer.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp", import.meta.url).href;
       farmer.classList.add("is-thanks");
       const close = document.createElement("button");
       close.type = "button";

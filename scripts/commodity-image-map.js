@@ -98,7 +98,6 @@ const COMMODITY_IMAGE_MAP = [
   { id: "fig", name: "Fig (Anjeer)", hindi: "अंजीर", category: "fruits", query: "fig fruit anjeer", source: "Wikimedia Commons" },
   { id: "date", name: "Dates (Khajoor)", hindi: "खजूर", category: "fruits", query: "dates fruit khajoor", source: "Wikimedia Commons" },
   { id: "amla", name: "Amla (Indian Gooseberry)", hindi: "आंवला", category: "fruits", query: "amla indian gooseberry fruit", source: "Wikimedia Commons" },
-  { id: "ber", name: "Ber (Indian Jujube)", hindi: "बेर", category: "fruits", query: "Indian jujube ber fruit", source: "Wikimedia Commons" },
   { id: "wood-apple", name: "Wood Apple (Bael)", hindi: "बेल", category: "fruits", query: "wood apple bael fruit", source: "Wikimedia Commons" },
   { id: "coconut", name: "Coconut", hindi: "नारियल", category: "fruits", query: "coconut fruit", source: "Wikimedia Commons" },
   { id: "arecanut", name: "Arecanut (Betelnut/Supari)", hindi: "सुपारी", category: "fruits", query: "areca nut betel nut supari", source: "Wikimedia Commons" },
@@ -177,12 +176,6 @@ const COMMODITY_IMAGE_MAP = [
   { id: "nigella", name: "Nigella (Kalonji)", hindi: "कलौंजी", category: "spices", query: "Nigella sativa seeds", source: "Wikimedia Commons" },
   { id: "celery-seed", name: "Celery Seed (Ajmod)", hindi: "अजमोद", category: "spices", query: "Apium graveolens seeds", source: "Wikimedia Commons" },
   { id: "dill-seed", name: "Dill Seed (Suva)", hindi: "सुवा", category: "spices", query: "Anethum graveolens seed", source: "Wikimedia Commons" },
-
-  // ---------- Other ----------
-  { id: "rubber", name: "Rubber", hindi: "रबर", category: "other", query: "Hevea brasiliensis rubber tree", source: "Wikimedia Commons" },
-
-  // ---------- Vegetables (additional database spellings) ----------
-  { id: "snake-gourd", name: "Snake Gourd", hindi: "चिचिंडा", category: "vegetables", query: "snake gourd vegetable", source: "Wikimedia Commons" },
 ];
 
 // Duplicate id entries (same image, different AGMARKNET spelling variants) are
@@ -212,9 +205,6 @@ const ALIAS_MAP = {
   "ridge guard": "ridge-gourd",
   "ridgeguard": "ridge-gourd",
   "tori": "ridge-gourd",
-  "ashgourd": "ash-gourd",
-  "raddish": "radish",
-  "snakeguard": "snake-gourd",
   "thondekai": "little-gourd",
   "band gobhi": "cabbage",
   "patta gobhi": "cabbage",
@@ -255,7 +245,6 @@ const ALIAS_MAP = {
   "kharbooja": "muskmelon",
   "kharbuja": "muskmelon",
   "karbuja": "muskmelon",
-  "water melon": "watermelon",
   "nimbu": "lemon",
   "sitaphal": "custard-apple",
   "seetapal": "custard-apple",
@@ -270,9 +259,6 @@ const ALIAS_MAP = {
   "khubani": "apricot",
   "anjeer": "fig",
   "khajoor": "date",
-  "ber": "ber",
-  "borehannu": "ber",
-  "ber zizyphus borehannu": "ber",
   "aamla": "amla",
   "bael": "wood-apple",
   "narial": "coconut",
@@ -290,7 +276,6 @@ const ALIAS_MAP = {
   "mosambi": "mousambi",
   "sweet lime": "mousambi",
   "kinnoo": "kinnow",
-  "chikoos sapota": "chikoo",
   // grains aliases
   "gehun": "wheat",
   "chawal": "rice",
@@ -303,8 +288,6 @@ const ALIAS_MAP = {
   "madua": "ragi",
   "bajri": "bajra",
   "jola": "jowar",
-  "paddy fine superfine grade a": "paddy",
-  "paddy common": "paddy",
   // pulses aliases
   "mung": "moong",
   "moong bean": "moong",
@@ -333,8 +316,6 @@ const ALIAS_MAP = {
   "kulth": "kulthi",
   "ground nut": "groundnut",
   "peanut": "groundnut",
-  "cowpea veg": "cowpea",
-  "rubber": "rubber",
   // spices aliases
   "haldi": "turmeric",
   "sabut lal mirch": "dry-chilli",

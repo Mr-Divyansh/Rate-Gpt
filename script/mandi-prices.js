@@ -2,7 +2,7 @@
 import { t, tCount, onLangChange } from "./i18n.js";
 import { hydrateIcons, icon } from "./icons.js";
 import {
-  fetchFilters, fetchPrices, fetchSyncStatus,
+  fetchFilters, fetchPrices, fetchAggregatedPrices, fetchSyncStatus,
   loadLocation, saveLocation, loadRecent, pushRecent,
 } from "./api.js";
 import {
@@ -15,8 +15,17 @@ import {
   createCsvFilename, fetchAllMatchingRecords, recordsToCsv,
 } from "./csv-export.js";
 import { commodityImageUrl, resolveId } from "../scripts/commodity-image-map.js";
+import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";
+import {
+  MANDI_AUTO_MAX_ACCURACY_M,
+  formatAccuracy,
+  getBestPosition,
+  getPermissionState,
+  resolveMandiFromPlace,
+  reversePlace,
+} from "./geo-locate.js";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 6;
 const $ = (id) => document.getElementById(id);
 
 function indiaTodayIsoDate() {
@@ -58,6 +67,7 @@ const state = {
   finderError: "",
   filterCoverage: null,
   controller: null,
+  alternativeController: null,
   exportController: null,
   exporting: false,
   exportStatus: null,
@@ -262,6 +272,152 @@ function selectMandi(market) {
   loadPrices();
 }
 
+/* ======================= find mandi near me ======================= */
+let locateController = null;
+// The last outcome is kept as data (message key + values) so it re-translates on language change.
+let locateView = null;
+
+function renderLocate() {
+  const box = $("locateResult");
+  if (!locateView) {
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  const { kind, key, vars = {}, suggestions = [] } = locateView;
+  const message = document.createElement("p");
+  message.className = "locate-message";
+  message.textContent = t(key, vars);
+  box.dataset.kind = kind;
+  box.replaceChildren(message);
+  if (suggestions.length) {
+    const label = document.createElement("p");
+    label.className = "locate-suggest-label";
+    label.textContent = t("finder.locateDidYouMean");
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    for (const name of suggestions) chips.append(chip(name, { onClick: () => pickLocateSuggestion(name) }));
+    box.append(label, chips);
+  }
+  box.hidden = false;
+}
+
+function showLocate(kind, key, vars = {}, suggestions = []) {
+  locateView = { kind, key, vars, suggestions };
+  renderLocate();
+}
+
+function pickLocateSuggestion(market) {
+  selectMandi(market);
+  showLocate("success", "finder.locatePicked", {
+    market,
+    district: state.location.district,
+    state: state.location.state,
+  });
+}
+
+// States are known locally; only districts and mandis come from the directory API.
+const loadDirectory = (query = {}) => (
+  query.state
+    ? fetchFilters(query)
+    : Promise.resolve({ states: state.states, districts: [], markets: [] })
+);
+
+function locateErrorKey(error) {
+  switch (error?.code) {
+    case "permission-denied": return "finder.locateDenied";
+    case "timeout": return "finder.locateTimeout";
+    case "insecure": return "finder.locateInsecure";
+    case "unsupported": return "finder.locateUnsupported";
+    default: return "finder.locateUnavailable";
+  }
+}
+
+async function applyLocateOutcome(outcome, fix) {
+  const { place } = outcome;
+  const accuracy = formatAccuracy(fix.accuracy);
+  const near = [place.subLocality, place.locality || place.subdistrict].filter(Boolean).join(", ") || place.displayName;
+  const name = place.locality || place.subLocality || place.subdistrict || place.district;
+
+  if (outcome.status === "market") {
+    await chooseState(outcome.state, { district: outcome.district, market: outcome.market });
+    showLocate("success", "finder.locateMatched", {
+      place: near, accuracy, market: outcome.market, district: outcome.district, state: outcome.state,
+    });
+  } else if (outcome.status === "district") {
+    await chooseState(outcome.state, { district: outcome.district });
+    if (state.market) {
+      // The district lists exactly one mandi, so the finder selected it.
+      showLocate("success", "finder.locatePicked", { market: state.market, district: outcome.district, state: outcome.state });
+    } else if (fix.accuracy > MANDI_AUTO_MAX_ACCURACY_M) {
+      showLocate("warn", "finder.locateApproxDistrict", { accuracy, district: outcome.district, state: outcome.state }, outcome.suggestions);
+    } else {
+      showLocate("warn", "finder.locateDistrictOnly", {
+        place: near, accuracy, name, district: outcome.district,
+      }, outcome.suggestions);
+    }
+  } else if (outcome.status === "state") {
+    await chooseState(outcome.state);
+    showLocate("warn", "finder.locateStateOnly", { place: near, state: outcome.state });
+  } else if (outcome.status === "outside-india") {
+    showLocate("warn", "finder.locateOutside", { place: near });
+  } else if (outcome.status === "coarse") {
+    showLocate("warn", "finder.locateCoarse", { accuracy });
+  } else {
+    showLocate("warn", "finder.locateNoMatch", { place: near });
+  }
+}
+
+async function findMandiNearMe() {
+  const button = $("locateMandi");
+  locateController?.abort();
+  const controller = new AbortController();
+  locateController = controller;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  showLocate("info", "finder.locating");
+  try {
+    if ((await getPermissionState()) === "denied") {
+      showLocate("error", "finder.locateDenied");
+      return;
+    }
+    // Keep listening for a few seconds and use the most accurate fix: the first one is
+    // often a coarse Wi-Fi/network position that points at a neighbouring town.
+    const fix = await getBestPosition({
+      signal: controller.signal,
+      targetAccuracy: 60,
+      acceptableAccuracy: 300,
+      patienceMs: 6000,
+      maxWaitMs: 18000,
+      onProgress: (progress) => {
+        if (locateController === controller) {
+          showLocate("info", "finder.locatingAccuracy", { accuracy: formatAccuracy(progress.accuracy) });
+        }
+      },
+    });
+    if (controller.signal.aborted) return;
+    showLocate("info", "finder.locateLookup");
+    let place;
+    try {
+      place = await reversePlace(fix.latitude, fix.longitude, { signal: controller.signal });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      showLocate("warn", error.code === "no-result" ? "finder.locateNoPlace" : "finder.locateNameUnavailable");
+      return;
+    }
+    const outcome = await resolveMandiFromPlace(place, fix.accuracy, loadDirectory);
+    if (controller.signal.aborted) return;
+    await applyLocateOutcome(outcome, fix);
+  } catch (error) {
+    if (error?.code === "aborted" || controller.signal.aborted) return;
+    showLocate("error", locateErrorKey(error));
+  } finally {
+    if (locateController === controller) locateController = null;
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+  }
+}
+
 function toggleIndiaBrowse() {
   if (state.loading || state.exporting) return;
   state.allIndia = !state.allIndia;
@@ -288,6 +444,7 @@ function toggleIndiaBrowse() {
 /* ============================ results ============================ */
 function resetResultState() {
   state.controller?.abort();
+  clearAlternativeMandis();
   state.records = [];
   state.meta = {
     limit: PAGE_SIZE, offset: 0, nextOffset: 0, total: 0,
@@ -681,20 +838,10 @@ function renderResults() {
 
   const busy = state.loading && state.records.length === 0;
   const unitControl = $("priceUnit");
-  // AGMARKNET's daily mandi price resource reports min/max/modal rates per
-  // quintal. Some upstream responses omit the optional unit field entirely;
-  // treat that documented resource default as quintal, while preserving any
-  // explicit non-quintal unit supplied by the source.
-  const isQuintalSourceUnit = (unit) =>
-    typeof unit !== "string" ||
-    !unit.trim() ||
-    /rs\.?\s*\/\s*quintal/i.test(unit) ||
-    /not provided by source/i.test(unit);
+  const hasConvertibleRows = state.records.some((record) => isQuintalSourceUnit(record.source_unit));
   if (unitControl) {
-    // Keep the switch usable even before records arrive so users can choose
-    // their preferred display unit before selecting a mandi.
-    unitControl.disabled = false;
-    unitControl.value = state.priceUnit;
+    unitControl.disabled = !hasConvertibleRows || busy;
+    unitControl.value = hasConvertibleRows ? state.priceUnit : "source";
   }
   let announcement = "";
 
@@ -733,13 +880,14 @@ function renderResults() {
     announcement = message;
   } else {
     const displayRecords = state.records.map((record) => {
-      const isQuintal = isQuintalSourceUnit(record.source_unit);
-      const divisor = state.priceUnit === "kg" && isQuintal ? 100 : 1;
+      const divisor = priceUnitDivisor(record.source_unit, state.priceUnit);
       return {
         ...record,
-        display_unit: isQuintal
-          ? (state.priceUnit === "kg" ? "₹ / kg" : "₹ / Quintal")
-          : record.source_unit,
+        display_unit: displayUnitForSource(
+          record.source_unit,
+          state.priceUnit,
+          t("results.unitUnavailable"),
+        ),
         min_price: record.min_price === null ? null : record.min_price / divisor,
         max_price: record.max_price === null ? null : record.max_price / divisor,
         modal_price: record.modal_price === null ? null : record.modal_price / divisor,
@@ -886,8 +1034,125 @@ async function exportCsv() {
   }
 }
 
+function clearAlternativeMandis() {
+  state.alternativeController?.abort();
+  state.alternativeController = null;
+  const container = $("alternativeMandis");
+  if (container) {
+    container.hidden = true;
+    container.replaceChildren();
+  }
+}
+
+async function loadAlternativeMandis() {
+  const container = $("alternativeMandis");
+  if (
+    !container || !state.market || state.allIndia ||
+    !state.location.state || $("cropSearch").value.trim()
+  ) return;
+
+  state.alternativeController?.abort();
+  const controller = new AbortController();
+  state.alternativeController = controller;
+  const selectedMarket = state.market;
+  const selectedState = state.location.state;
+  const selectedDistrict = state.location.district;
+
+  try {
+    const payload = await fetchPrices({
+      state: selectedState,
+      limit: "100",
+      offset: "0",
+      sort: "date_desc",
+    }, { signal: controller.signal });
+
+    if (
+      controller.signal.aborted ||
+      state.market !== selectedMarket ||
+      state.location.state !== selectedState ||
+      state.location.district !== selectedDistrict
+    ) return;
+
+    const groups = new Map();
+    for (const record of payload.data) {
+      if (!record.market || record.market === selectedMarket) continue;
+      const key = `${record.district}|${record.market}`;
+      const entry = groups.get(key) ?? {
+        district: record.district,
+        market: record.market,
+        latestArrival: record.arrival_date,
+        commodities: new Set(),
+      };
+      entry.commodities.add(record.commodity);
+      if (record.arrival_date > entry.latestArrival) {
+        entry.latestArrival = record.arrival_date;
+      }
+      groups.set(key, entry);
+    }
+
+    const alternatives = [...groups.values()]
+      .sort((a, b) =>
+        Number(b.district === selectedDistrict) - Number(a.district === selectedDistrict) ||
+        b.latestArrival.localeCompare(a.latestArrival) ||
+        a.market.localeCompare(b.market)
+      )
+      .slice(0, 4);
+
+    container.replaceChildren();
+    if (alternatives.length === 0) {
+      container.hidden = true;
+      return;
+    }
+
+    const heading = document.createElement("h3");
+    heading.id = "alternativeMandisTitle";
+    heading.textContent = t("alternatives.title");
+    const description = document.createElement("p");
+    description.textContent = t("alternatives.description");
+    const list = document.createElement("div");
+    list.className = "alternative-mandis-list";
+
+    for (const item of alternatives) {
+      const card = document.createElement("article");
+      card.className = "alternative-market";
+      const name = document.createElement("strong");
+      name.textContent = item.market;
+      const meta = document.createElement("p");
+      meta.textContent = t("alternatives.meta", {
+        district: item.district,
+        crops: item.commodities.size.toLocaleString("en-IN"),
+        date: formatDate(item.latestArrival),
+      });
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.textContent = t("alternatives.open");
+      button.addEventListener("click", () => {
+        clearAlternativeMandis();
+        void chooseDistrict(item.district, { market: item.market });
+      });
+      card.append(name, meta, button);
+      list.append(card);
+    }
+
+    container.append(heading, description, list);
+    container.hidden = false;
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      // Suggestions are optional: keep the primary empty-state message intact.
+      container.hidden = true;
+      container.replaceChildren();
+    }
+  } finally {
+    if (state.alternativeController === controller) {
+      state.alternativeController = null;
+    }
+  }
+}
+
 async function loadPrices({ append = false, offset = 0, preserveHistory = false } = {}) {
   if (!state.market && !state.allIndia) return;
+  clearAlternativeMandis();
   state.controller?.abort();
   const controller = new AbortController();
   state.controller = controller;
@@ -915,7 +1180,17 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
   if (search) params.search = search;
 
   try {
-    const payload = await fetchPrices(params, { signal: controller.signal });
+    let payload;
+    let aggregationWarning = false;
+    try {
+      payload = await fetchAggregatedPrices(params, { signal: controller.signal });
+    } catch (aggregateError) {
+      if (controller.signal.aborted) return;
+      // Keep the existing page usable during an aggregate-service outage.
+      // The banner below makes this fallback visible instead of hiding it.
+      payload = await fetchPrices(params, { signal: controller.signal });
+      aggregationWarning = true;
+    }
     const meta = payload.meta;
     if (
       !meta || !Number.isInteger(meta.limit) || meta.limit < 1 || !Number.isInteger(meta.offset) ||
@@ -953,6 +1228,10 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
       upstreamUpdatedAt: meta.upstreamUpdatedAt ?? null,
       cacheStatus: meta.cacheStatus,
       freshnessStatus: meta.freshnessStatus,
+      mode: meta.mode ?? null,
+      conflictCount: Number(meta.conflictCount ?? 0),
+      independentFallbacks: Number(meta.independentFallbacks ?? 0),
+      aggregationWarning,
     };
     renderSync();
   } catch (error) {
@@ -965,6 +1244,12 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
       state.loading = false;
       updateControls();
       renderResults();
+      if (
+        !state.error && state.records.length === 0 && state.market &&
+        !state.allIndia && !$("cropSearch").value.trim()
+      ) {
+        void loadAlternativeMandis();
+      }
     }
   }
 }
@@ -1005,7 +1290,18 @@ function renderSync() {
   const upstreamUpdated = data.upstreamUpdatedAt
     ? t("sync.upstreamUpdated", { time: formatDateTime(data.upstreamUpdatedAt) })
     : "";
-  next.textContent = [transparency, upstreamUpdated].filter(Boolean).join(" · ");
+  const sourceMode = data.mode === "multi-source"
+    ? t("sync.multiSource")
+    : data.mode === "single-source"
+      ? t("sync.singleSource")
+      : "";
+  const conflicts = data.conflictCount > 0
+    ? t("sync.conflicts", { count: data.conflictCount })
+    : "";
+  const fallback = data.aggregationWarning ? t("sync.aggregationFallback") : "";
+  next.textContent = [transparency, upstreamUpdated, sourceMode, conflicts, fallback]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 async function loadSync() {
@@ -1016,6 +1312,7 @@ async function loadSync() {
     state.lastFetchedAt = status.lastFetchedAt ?? null;
     state.upstreamUpdatedAt = status.upstreamUpdatedAt ?? null;
     state.sync = {
+      ...(state.sync && state.sync !== "error" ? state.sync : {}),
       ...status,
       // A successful price request may have completed while this status
       // request was in flight. Never overwrite its newer fetch timestamp.
@@ -1030,12 +1327,16 @@ async function loadSync() {
 /* ============================ boot ============================ */
 function bind() {
   $("priceUnit").addEventListener("change", (event) => {
-    state.priceUnit = event.currentTarget.value === "kg" ? "kg" : "quintal";
+    const selectedUnit = event.currentTarget.value;
+    if (selectedUnit !== "kg" && selectedUnit !== "quintal") return;
+    state.priceUnit = selectedUnit;
     renderResults();
   });
   $("stateSelect").addEventListener("change", (e) => chooseState(e.currentTarget.value));
   $("districtSelect").addEventListener("change", (e) => chooseDistrict(e.currentTarget.value));
   $("indiaBrowse").addEventListener("click", toggleIndiaBrowse);
+  $("locateMandi").addEventListener("click", () => void findMandiNearMe());
+  window.addEventListener("pagehide", () => locateController?.abort(), { once: true });
   $("sortFilter").addEventListener("change", (e) => {
     state.sort = e.currentTarget.value;
     loadPrices();
@@ -1112,6 +1413,7 @@ document.addEventListener("visibilitychange", () => {
 startAutoRefresh();
   onLangChange(() => {
     renderFinder();
+    renderLocate();
     updateControls();
     renderResults();
     renderSync();
@@ -1139,6 +1441,13 @@ async function init() {
     : loadLocation();
   if (initial && state.states.includes(initial.state)) {
     await chooseState(initial.state, initial);
+    // Deep links must always finish with a direct live-price request after the
+    // state → district → mandi directory hydration chain. This guards against
+    // stale selector caches or a cancelled first request leaving a selected
+    // mandi heading with an empty table even though the live API has records.
+    if (state.market && !state.error) {
+      await loadPrices();
+    }
   }
 }
 

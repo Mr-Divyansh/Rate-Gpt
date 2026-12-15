@@ -3,11 +3,11 @@
   "info": {
     "title": "Rate-GPT Mandi Prices API",
     "version": "1.0.0",
-    "description": "Public API for on-demand government-reported Indian mandi price observations. Price records are fetched live from Government of India OGD / AGMARKNET and are not persisted by Rate-GPT. Published arrival observations are not guaranteed real-time trading quotes. The contact endpoint accepts consented messages and forwards them server-to-server."
+    "description": "Public API for government-reported Indian mandi price observations. Live prices are fetched on demand from Government of India OGD / AGMARKNET. A Cloudflare Worker scheduled sync stores observed daily snapshots in Cloudflare D1 with a rolling 15-day retention window; the trend endpoint reads only collected snapshots. Published arrival observations are not guaranteed real-time trading quotes. The contact endpoint accepts consented messages and forwards them server-to-server."
   },
   "servers": [
     {
-      "url": "https://rate-gpt.vercel.app/api/v1"
+      "url": "https://rategpt.cv/api/v1"
     }
   ],
   "paths": {
@@ -63,6 +63,64 @@
         "responses": {
           "200": {
             "description": "Official administrative directory and observed filter metadata"
+          }
+        }
+      }
+    },
+    "/geo/reverse": {
+      "get": {
+        "summary": "Reverse geocode a device location into a place name",
+        "description": "Turns coordinates into the village/town, district and state the person is standing in, for the weather page and the mandi finder. Coordinates are rounded to 4 decimal places (about 11 m) before leaving the server and are never logged or stored. Place names come from OpenStreetMap Nominatim (© OpenStreetMap contributors) in English so they can be matched against the official mandi directory. When no place is known the API returns GEOCODER_NO_RESULT; it never guesses.",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Place name chain (locality, sub-locality, sub-district, district, state, country) for the coordinates. Never cached by shared caches."
+          },
+          "400": {
+            "description": "lat or lon is missing, not a number or out of range"
+          },
+          "404": {
+            "description": "GEOCODER_NO_RESULT: no place name is mapped at these coordinates"
+          },
+          "429": {
+            "description": "Too many location lookups from this client"
+          },
+          "502": {
+            "description": "GEOCODER_UNAVAILABLE: the place-name service did not respond"
+          },
+          "503": {
+            "description": "GEOCODER_BUSY or GEOCODER_DISABLED"
+          }
+        }
+      }
+    },
+    "/meta/sources": {
+      "get": {
+        "summary": "List registered mandi data sources and their operational roles",
+        "responses": {
+          "200": {
+            "description": "Credential-free source registry with active price providers, selector directories, data basis, lineage and discovery status"
           }
         }
       }
@@ -215,22 +273,84 @@
     },
     "/sync-status": {
       "get": {
-        "summary": "Describe live-only data mode",
+        "summary": "Report MongoDB history configuration and readiness",
         "responses": {
           "200": {
-            "description": "Data mode and freshness explanation"
+            "description": "Reports storageConfigured, storageAvailable, schedulerEnabled, retentionDays and latest sync status without exposing credentials."
           }
         }
       }
     },
     "/prices/trend": {
       "get": {
-        "summary": "Historical trends (not available)",
+        "summary": "Read rolling 15-day stored price snapshots",
         "responses": {
-          "410": {
-            "description": "Historical storage is disabled"
+          "200": {
+            "description": "Stored snapshots with snapshot date, source arrival date, price values, unit and fetch timestamp."
+          },
+          "400": {
+            "description": "Invalid history filters or date range."
+          },
+          "503": {
+            "description": "Historical storage is not configured or cannot currently be reached."
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commodity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 15
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000,
+              "default": 500
+            }
+          }
+        ]
       }
     },
     "/contact": {
@@ -309,6 +429,125 @@
           },
           "503": {
             "description": "Contact delivery is not configured or temporarily unavailable"
+          }
+        }
+      }
+    },
+    "/prices/aggregate": {
+      "get": {
+        "summary": "Aggregate source-aware mandi price observations",
+        "description": "Queries each configured, verified provider independently. Returns separate groups for each price basis and event date, includes source status, marks freshness and conflicts, and never averages independent observations. Discovery-only sources are not queried.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commodity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "modal_price_asc",
+                "modal_price_desc",
+                "market_asc",
+                "market_desc",
+                "date_desc",
+                "date_asc",
+                "commodity_asc",
+                "commodity_desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Source-aware mandi observations, selected record, alternatives, source coverage and conflict metadata. A 200 response can be single-source when no independent fallback is enabled."
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          },
+          "410": {
+            "description": "Reliable historical-date filtering is not supported"
+          },
+          "502": {
+            "description": "Failed to process source observations"
+          },
+          "503": {
+            "description": "All configured price sources are unavailable"
+          }
+        }
+      }
+    },
+    "/prices/coverage": {
+      "get": {
+        "summary": "Report coverage of published mandi price observations",
+        "description": "Returns the latest stored OGD/AGMARKNET snapshot's observed state/UT coverage, district, market and commodity counts, unknown-unit count and price-field quality. An absent region means no observation was published in that snapshot; this endpoint does not infer that mandis are closed or unregistered and does not claim a complete administrative-directory join.",
+        "responses": {
+          "200": {
+            "description": "Latest published-price snapshot coverage and data-quality summary"
+          },
+          "503": {
+            "description": "D1 history storage is unavailable"
           }
         }
       }

@@ -63,20 +63,24 @@
   max-width: 1220px;
   margin: clamp(24px, 4vw, 48px) auto;
   padding: clamp(28px, 4vw, 48px);
-  border: 1px solid #dfe9dc;
-  border-radius: 28px;
-  background:
-    radial-gradient(ellipse at 94% 0%, rgba(78, 159, 102, .15), transparent 34rem),
-    linear-gradient(135deg, #fcfdf8, #eef5ec);
-  box-shadow: 0 20px 52px rgba(20, 66, 43, .08);
-  isolation: isolate;
   gap: clamp(16px, 2vw, 24px);
+}
+@media (min-width: 1101px) {
+  .page-home .home-editorial {
+    margin-top: clamp(-36px, -2.5vw, -24px);
+    border: 1px solid rgba(202, 217, 199, .9);
+    border-radius: 26px;
+    background: rgba(248, 248, 239, .96);
+    box-shadow: 0 18px 48px rgba(11, 61, 46, .14);
+  }
 }
 .page-home .home-editorial .editorial-heading {
   max-width: 72ch;
   width: 100%;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
+  justify-items: center;
+  text-align: center;
   background: transparent;
   box-shadow: none;
   gap: 10px;
@@ -227,7 +231,6 @@
     width: calc(100% - 28px);
     margin-block: 24px;
     padding: 22px 18px;
-    border-radius: 21px;
   }
   .page-home .home-editorial .editorial-heading h2 {
     max-width: 18ch;
@@ -713,10 +716,28 @@ html[data-theme="dark"] .weather-editorial .editorial-note a:hover {
   background: #294333;
 }
 
-/* Do not render ad placeholders as empty ad cards. Keep the visible ad label
-   only when a real AdSense slot ID has been configured. */
+/* Placeholders (data-ad-slot="placeholder-...") are never requested and never shown:
+   no empty "Advertisement" boxes appear before AdSense is approved. To go live, set the real
+   slot ID, remove the `hidden` attribute from the wrapper, and delete the placeholder. */
+.ad-unit[hidden] {
+  display: none !important;
+}
 .ad-unit:has(.adsbygoogle[data-ad-slot^="placeholder-"]),
 .ad-unit:has(.adsbygoogle:not([data-ad-slot])),
 .ad-unit:has(.adsbygoogle[data-ad-slot=""]) {
   display: none !important;
+}
+
+/* A real unit must stay measurable while Google decides whether to fill it (AdSense reads the
+   container width; display:none would make it request a 0px slot and never fill). So until an
+   ad has filled it we only hide the label and drop the spacing, then collapse it completely if
+   Google reports that nothing filled it. */
+.ad-unit:not(:has(.adsbygoogle[data-ad-status="filled"])) {
+  margin-block: 0;
+}
+.ad-unit:not(:has(.adsbygoogle[data-ad-status="filled"])) .ad-label {
+  display: none;
+}
+.ad-unit:has(.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none;
 }

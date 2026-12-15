@@ -1,6 +1,7 @@
 import { t, onLangChange } from "./i18n.js";
 import { hydrateIcons } from "./icons.js";
 import { fetchPrices } from "./api.js";
+import { displayUnitForSource } from "./price-units.js";
 import { showFirstVisitWelcome } from "./onboarding.js";
 import { attachImageFallback, showImageFallback } from "./crop-image-fallback.js";
 import {
@@ -68,10 +69,11 @@ $("watchDemo")?.addEventListener("click", () => {
   demoDialog?.showModal();
 });
 demoDialog?.addEventListener("close", stopDemoVideo);
+$("startQuickTour")?.addEventListener("click", () => showFirstVisitWelcome({ openImmediately: true }));
 $("demoTutorialAgain")?.addEventListener("click", () => {
-  // Restart the complete introduction from the Namaste welcome screen.
+  // A replay is an explicit request, so open the introduction immediately.
   if (demoDialog?.open) demoDialog.close();
-  showFirstVisitWelcome();
+  showFirstVisitWelcome({ openImmediately: true });
 });
 $("demoClose")?.addEventListener("click", () => demoDialog?.close());
 demoDialog?.addEventListener("click", (event) => {
@@ -155,10 +157,10 @@ function boardRow(record, axis) {
   crop.append(strong);
   const second = [
     names.secondary,
-    record.variety,
+    typeof record.variety === "string" && record.variety.trim() && !/^other$/i.test(record.variety.trim()) ? record.variety.trim() : "",
     record.market,
     record.district,
-    record.source_unit || t("results.unitUnavailable"),
+    displayUnitForSource(record.source_unit, "quintal", t("results.unitUnavailable")),
   ].filter(Boolean).join(" · ");
   if (second) {
     const small = document.createElement("small");
@@ -221,7 +223,7 @@ function renderBoard() {
 
   $("boardLink").hidden = false;
   const { latest, rows: records, history } = board;
-  title.textContent = t("board.titleNone");
+  title.textContent = t("board.titleIndia");
   $("boardMeta").textContent = t("board.meta", {
     district: latest.district,
     state: latest.state,
@@ -234,9 +236,10 @@ function renderBoard() {
   });
   $("boardLink").href = `mandi-prices.html?${params}`;
 
-  trend.hidden = false;
-  const spark = $("boardSpark");
-  if (history && history.length >= 2) {
+  const hasComparableHistory = Array.isArray(history) && history.length >= 2;
+  trend.hidden = !hasComparableHistory;
+  if (hasComparableHistory) {
+    const spark = $("boardSpark");
     $("boardTrendTitle").textContent = t("board.trend", {
       n: history.length,
       crop: cropNames(latest.commodity).primary,
@@ -244,11 +247,6 @@ function renderBoard() {
     spark.replaceChildren(createSparkline(history));
     $("boardTrendFrom").textContent = `${formatDate(history[0].date, { day: "numeric", month: "short" })} · ${formatPrice(history[0].value)}`;
     $("boardTrendTo").textContent = `${formatDate(history.at(-1).date, { day: "numeric", month: "short" })} · ${formatPrice(history.at(-1).value)}`;
-  } else {
-    $("boardTrendTitle").textContent = t("board.trendEmpty");
-    spark.replaceChildren();
-    $("boardTrendFrom").textContent = "";
-    $("boardTrendTo").textContent = "";
   }
 }
 
@@ -280,10 +278,7 @@ onLangChange(() => {
   hydrateIcons();
 });
 
- // Let the main page render before starting the non-critical mandi preview request.
-if ("requestIdleCallback" in window) {
-  window.requestIdleCallback(() => loadBoard(), { timeout: 1200 });
-} else {
-  window.setTimeout(loadBoard, 250);
-}
+// Start the existing live-price preview as soon as this deferred module executes.
+// The request is asynchronous, so it does not block the first page paint.
+loadBoard();
 

@@ -14,24 +14,32 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style/base.css">
-  <link rel="stylesheet" href="style/weather.css?v=weather-hero-responsive-20261129">
+  <link rel="stylesheet" href="style/weather.css?v=weather-hero-responsive-location-20261213">
   <!-- Google AdSense -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="/style/adsense-content.css?v=weather-editorial-guide-20261129">
-  <link rel="canonical" href="https://rate-gpt.vercel.app/weather.html">
+<link rel="stylesheet" href="/style/adsense-content.css?v=weather-editorial-guide-20261129-adfix-20261213">
+  <link rel="canonical" href="https://rategpt.cv/weather.html">
   <meta property="og:type" content="website"><meta property="og:site_name" content="Rate-GPT">
   <meta property="og:title" content="Weather | Rate-GPT"><meta property="og:description" content="Check current weather for your village, town or city with Rate-GPT.">
-  <meta property="og:url" content="https://rate-gpt.vercel.app/weather.html"><meta property="og:image" content="https://rate-gpt.vercel.app/Images/link-image.png">
+  <meta property="og:url" content="https://rategpt.cv/weather.html"><meta property="og:image" content="https://rategpt.cv/Images/link-image.png">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Weather | Rate-GPT">
-  <meta name="twitter:description" content="Check current weather for your village, town or city with Rate-GPT."><meta name="twitter:image" content="https://rate-gpt.vercel.app/Images/link-image.png">
+  <meta name="twitter:description" content="Check current weather for your village, town or city with Rate-GPT."><meta name="twitter:image" content="https://rategpt.cv/Images/link-image.png">
   <link rel="stylesheet" href="/style/shared-navbar.css?v=shared-header-polish-20261129-v3">
   <link rel="stylesheet" href="/style/theme.css?v=footer-unified-20261129">
   <link rel="stylesheet" href="/style/experience-polish.css?v=20261127">
   <link rel="stylesheet" href="/style/footer-redesign.css?v=footer-unified-20261129">
-  </head>
+    <link rel="stylesheet" href="/style/presentation-refinement.css?v=20261202-scorecard-polish">
+  <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261213-2">
+</head>
 <body class="page-weather">
   <a class="skip-link" href="#main-content" data-i18n="nav.skip">Skip to main content</a>
-  <header class="site-header"></header>
+  <header class="site-header">
+      <noscript>
+        <nav class="noscript-nav" aria-label="Main navigation">
+          <a href="/">Home</a> · <a href="/mandi-prices.html">Mandi prices</a> · <a href="/weather.html">Weather</a> · <a href="/guides.html">Guides</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a>
+        </nav>
+      </noscript>
+    </header>
   <main id="main-content" tabindex="-1">
     <section class="weather-wrap wrap" aria-labelledby="weatherPageTitle">
       <div class="weather-col">
@@ -45,7 +53,8 @@
         <section class="weather-result" id="weatherResult" aria-live="polite" aria-label="Current weather" hidden>
           <div class="weather-result-top">
             <div class="weather-place-block"><span class="weather-result-label" id="weatherSourceLabel" data-i18n="weather.current">CURRENT CONDITIONS</span>
-              <h2 class="weather-city" id="weatherCity"></h2><p class="weather-updated" id="weatherUpdated"></p></div>
+              <h2 class="weather-city" id="weatherCity"></h2><p class="weather-updated" id="weatherUpdated"></p>
+              <div class="weather-location-note" id="weatherLocationNote" hidden></div></div>
           </div>
           <div class="weather-main-reading"><strong class="weather-temperature" id="weatherTemperature"></strong>
             <div><span class="weather-condition" id="weatherCondition"></span><span class="weather-feels-like" id="weatherFeelsLike"></span></div></div>
@@ -55,7 +64,7 @@
             <div class="weather-forecast" id="weatherForecast"></div>
             <p class="weather-forecast-note" data-i18n="weather.forecastNote">Forecasts are estimates and can change. Check local advisories before making weather-sensitive decisions.</p>
           </section>
-          <p class="weather-source" data-i18n="weather.source">Current conditions provided by WeatherAPI.</p>
+          <p class="weather-source" data-i18n="weather.source">Weather data provided by Open-Meteo.</p>
         </section>
         </div>
         <section class="weather-search-card" aria-label="Find a weather location">
@@ -77,7 +86,7 @@
           <button class="btn btn-secondary" id="useMyLocationBtn" type="button"><span aria-hidden="true">◎</span><span data-i18n="weather.useLocation">Use my device location</span></button>
           <button class="weather-text-button" id="useApproxLocationBtn" type="button" data-i18n="weather.useApproxLocation">Use approximate location instead</button>
         </div>
-        <p class="weather-privacy" data-i18n="weather.privacy">Your device location is only used after you tap the button. It is not saved.</p>
+        <p class="weather-privacy" data-i18n="weather.privacy">Your device location is used only after you tap the button and is never saved. Coordinates go to Open-Meteo for the forecast and, rounded, to Rate-GPT's server to look up the place name.</p>
         <p class="weather-status" id="weatherStatus" role="status" aria-live="polite" hidden></p>
         <div class="weather-error" id="weatherError" role="alert" hidden></div>
       </section>
@@ -85,7 +94,7 @@
 
 
     <!-- AdSense: reserved space between weather search and editorial guide -->
-    <div class="ad-unit ad-unit--large">
+    <div class="ad-unit ad-unit--large" hidden>
       <span class="ad-label" data-i18n="ads.advertisement">Advertisement</span>
       <div class="ad-container">
         <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8974289498807134" data-ad-slot="placeholder-weather-1" data-ad-format="auto" data-full-width-responsive="true"></ins>
@@ -115,12 +124,19 @@
       <div class="editorial-note">
         <h3 data-en="Use forecasts carefully for farm decisions" data-hi="खेती के फैसलों में पूर्वानुमान सावधानी से इस्तेमाल करें">Use forecasts carefully for farm decisions</h3>
         <p data-en="Do not use a general forecast as the only basis for irrigation, spraying, harvesting, travel or other weather-sensitive work. Check the latest local conditions and official warnings from the India Meteorological Department, and follow guidance from qualified local agricultural or disaster-management authorities when relevant." data-hi="सिंचाई, छिड़काव, कटाई, यात्रा या मौसम पर निर्भर दूसरे कामों के लिए सामान्य पूर्वानुमान को अकेला आधार न बनाएँ। नवीनतम स्थानीय स्थिति और भारत मौसम विज्ञान विभाग की आधिकारिक चेतावनियाँ देखें। ज़रूरत पड़ने पर योग्य स्थानीय कृषि या आपदा-प्रबंधन अधिकारियों की सलाह मानें।">Do not use a general forecast as the only basis for irrigation, spraying, harvesting, travel or other weather-sensitive work. Check the latest local conditions and official warnings from the India Meteorological Department, and follow guidance from qualified local agricultural or disaster-management authorities when relevant.</p>
-        <p class="editorial-source" data-en="Weather data provider: WeatherAPI. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings." data-hi="मौसम डेटा प्रदाता: WeatherAPI। Rate-GPT तीसरे पक्ष की जानकारी दिखाता है; यह मौसम स्टेशन नहीं चलाता और आधिकारिक चेतावनी जारी नहीं करता।">Weather data provider: WeatherAPI. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings.</p>
+        <p class="editorial-source" data-en="Weather data provider: Open-Meteo. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings." data-hi="मौसम डेटा प्रदाता: Open-Meteo। Rate-GPT तीसरे पक्ष की जानकारी दिखाता है; यह मौसम स्टेशन नहीं चलाता और आधिकारिक चेतावनी जारी नहीं करता।">Weather data provider: Open-Meteo. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings.</p>
         <a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer" data-en="India Meteorological Department — official website ↗" data-hi="भारत मौसम विज्ञान विभाग — आधिकारिक वेबसाइट ↗">India Meteorological Department — official website ↗</a>
+        <a class="editorial-link" href="guide-reading-weather-before-farm-work.html" data-en="Guide: reading a forecast before farm work →" data-hi="गाइड: खेती के काम से पहले पूर्वानुमान कैसे पढ़ें →">Guide: reading a forecast before farm work →</a>
       </div>
     </section>
   </main>
-  <footer class="site-footer"></footer>
+  <footer class="site-footer">
+      <noscript>
+        <nav class="noscript-nav" aria-label="Footer">
+          <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a> · <a href="/contact.html">Contact</a>
+        </nav>
+      </noscript>
+    </footer>
   <script type="module" src="/script/global-nav.js"></script>
   <script type="module" src="/script/weather.js"></script>
 </body>

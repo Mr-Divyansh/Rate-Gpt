@@ -1,7 +1,9 @@
 /* Shared API access + remembered location. Endpoints are unchanged from the original build. */
 
+import { linkedTimeoutSignal } from "./abort-signal.js";
+
 const FILTER_CACHE_TTL_MS = 15 * 60 * 1000;
-const FILTER_CACHE_PREFIX = "rategpt.filters.v1:";
+const FILTER_CACHE_PREFIX = "rategpt.filters.v2:";
 
 function readFilterCache(key) {
   try {
@@ -57,32 +59,42 @@ async function fetchFiltersFromNetwork(query, cacheKey) {
 const filterRefreshes = new Map();
 
 export async function requestJson(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { Accept: "application/json", ...options.headers },
-  });
-  const contentType = response.headers.get("content-type") || "";
-  if (!contentType.includes("application/json")) {
-    throw new Error(
-      response.ok
-        ? "The server returned an unexpected response."
-        : `The server returned HTTP ${response.status}.`,
-    );
+  const { timeoutMs = 20_000, signal: callerSignal, ...fetchOptions } = options;
+  const { signal, cleanup } = linkedTimeoutSignal(callerSignal, timeoutMs);
+  try {
+    const response = await fetch(path, {
+      ...fetchOptions,
+      signal,
+      headers: { Accept: "application/json", ...fetchOptions.headers },
+    });
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error(
+        response.ok
+          ? "The server returned an unexpected response."
+          : `The server returned HTTP ${response.status}.`,
+      );
+    }
+    const payload = await response.json();
+    if (payload?.meta && response.headers.get("x-vercel-cache") === "HIT") {
+      payload.meta.cacheStatus = "temporary-cache";
+    }
+    if (!response.ok || payload?.success !== true) {
+      throw new Error(
+        payload?.error?.message || `The request failed (HTTP ${response.status}).`,
+      );
+    }
+    return payload;
+  } finally {
+    cleanup();
   }
-  const payload = await response.json();
-  if (payload?.meta && response.headers.get("x-vercel-cache") === "HIT") {
-    payload.meta.cacheStatus = "temporary-cache";
-  }
-  if (!response.ok || payload?.success !== true) {
-    throw new Error(
-      payload?.error?.message || `The request failed (HTTP ${response.status}).`,
-    );
-  }
-  return payload;
 }
 
 export async function fetchFilters({ state = "", district = "" } = {}) {
   const query = new URLSearchParams();
+  // Bypass any edge-cached responses produced when selectors were derived
+  // from OGD price rows instead of the AGMARKNET administrative directory.
+  query.set("directoryVersion", "2");
   if (state) query.set("state", state);
   if (district) query.set("district", district);
   const cacheKey = query.toString() || "all";
@@ -156,9 +168,106 @@ export async function fetchPrices(params, { signal } = {}) {
   return payload;
 }
 
+
+// Convert source-aware aggregate groups to the legacy daily-row shape used by
+// the existing table, CSV export and comparisons. Other price bases remain
+// available through the API but are never mixed into the daily mandi table.
+export function normalizeAggregatedPricePayload(payload) {
+  if (!payload || !Array.isArray(payload.data) || !payload.meta) {
+    throw new Error("The aggregated mandi response has an invalid format.");
+  }
+
+  const records = [];
+  for (const group of payload.data) {
+    if (!group || group.priceBasis !== "daily-market-report") continue;
+    const selected = group.selectedObservation;
+    const observation = selected?.observation;
+    if (!observation || !observation.location || !observation.crop) continue;
+
+    const sourceUnit = typeof observation.unit === "string" && observation.unit.trim()
+      ? observation.unit.trim()
+      : "Not provided by source";
+    const sourceRecord = {
+      id: [
+        observation.sourceId || "unknown-source",
+        observation.sourceRecordId || group.aggregateId || group.eventDate,
+        observation.location.market,
+        observation.crop.commodity,
+      ].join(":"),
+      state: observation.location.state,
+      district: observation.location.district,
+      market: observation.location.market,
+      commodity: observation.crop.commodity,
+      variety: observation.crop.variety ?? null,
+      grade: observation.crop.grade ?? null,
+      arrival_date: group.eventDate,
+      min_price: observation.minPrice ?? null,
+      max_price: observation.maxPrice ?? null,
+      modal_price: observation.modalPrice ?? null,
+      source_unit: sourceUnit,
+      price_source_id: selected.sourceId,
+      price_source_name: selected.sourceName,
+      price_lineage_id: selected.lineageId,
+      price_basis: group.priceBasis,
+      price_freshness_status: selected.freshnessStatus,
+      price_freshness_age_days: selected.freshnessAgeDays,
+      price_comparison_status: group.comparisonStatus,
+      price_source_count: group.sourceCount,
+      price_independent_source_count: group.independentSourceCount,
+      price_observation_date: group.eventDate,
+      price_source_updated_at: observation.sourceUpdatedAt ?? null,
+      price_fetched_at: observation.fetchedAt,
+    };
+    if (isPriceRecord(sourceRecord)) records.push(sourceRecord);
+  }
+
+  const meta = payload.meta;
+  const updatedAt = meta.upstreamUpdatedAt;
+  if (
+    updatedAt !== null &&
+    updatedAt !== undefined &&
+    (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt)))
+  ) {
+    throw new Error("The aggregated response has an invalid source update timestamp.");
+  }
+  if (
+    !Number.isInteger(meta.limit) || meta.limit < 1 ||
+    !Number.isInteger(meta.offset) || meta.offset < 0 ||
+    !Number.isInteger(meta.nextOffset) || meta.nextOffset < meta.offset ||
+    typeof meta.hasNext !== "boolean" ||
+    typeof meta.upstreamHasNext !== "boolean" ||
+    typeof meta.truncated !== "boolean"
+  ) {
+    throw new Error("The aggregated response has invalid pagination metadata.");
+  }
+
+  return {
+    ...payload,
+    data: records,
+    meta: {
+      ...meta,
+      source: meta.source || "Government of India OGD / AGMARKNET",
+      sourceId: meta.sourceId || null,
+      fetchedAt: meta.fetchedAt || null,
+      upstreamUpdatedAt: updatedAt ?? null,
+      cacheStatus: meta.cacheStatus || "live",
+    },
+  };
+}
+
+export async function fetchAggregatedPrices(params, { signal } = {}) {
+  const payload = await requestJson(
+    `/api/v1/prices/aggregate?${new URLSearchParams(params)}`,
+    { signal },
+  );
+  return normalizeAggregatedPricePayload(payload);
+}
+
 export async function fetchSyncStatus() {
   const { data } = await requestJson("/api/v1/sync-status");
-  if (!data || typeof data.freshnessStatus !== "string") {
+  // The sync-status endpoint reports database retention/sync state, not
+  // live-price freshness. Validate the fields that endpoint actually returns.
+  if (!data || typeof data.storageConfigured !== "boolean" || data.retentionDays !== 15) {
     throw new Error("The sync status response has an invalid format.");
   }
   return data;

@@ -6,14 +6,19 @@
  */
 
 import { Router, Request, Response } from "express";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { getMandiHistorySyncStatus, getMandiPriceHistory, runMandiHistorySyncBatch } from "../services/mandiHistoryService.js";
 import {
-  fetchLiveFilters,
   fetchLivePrices,
   GovernmentApiError,
   searchLiveCommodities,
 } from "../services/mandiDataService.js";
+import { listMandiSourceSummaries } from "../services/mandiSourceContract.js";
+import { fetchAggregatedMandiPrices } from "../services/mandiAggregationService.js";
+import { GeocoderError, reverseGeocode } from "../services/geoService.js";
 import {
+  fetchAgmarknet2Filters,
   normalizeAgmarknetStateName,
   searchAgmarknet2Commodities,
 } from "../services/agmarknet2Service.js";
@@ -26,23 +31,27 @@ router.get("/", (_req: Request, res: Response) => {
     name: "Rate-GPT Mandi Prices API",
     version: "1.0.0",
     commitSha: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
-    description: "On-demand government-reported Indian mandi price observations and a consent-based contact form. Price records are not stored by Rate-GPT.",
+    description: "Live government-reported mandi prices plus a rolling 15-day MongoDB history collected by scheduled national sync batches.",
     documentation: "https://rate-gpt.vercel.app/docs/api.md",
     openapi: "https://rate-gpt.vercel.app/openapi.json",
     llms: "https://rate-gpt.vercel.app/llms.txt",
     endpoints: {
       filters: "/api/v1/meta/filters",
+      reverseGeocode: "/api/v1/geo/reverse",
+      sources: "/api/v1/meta/sources",
       prices: "/api/v1/prices",
+      aggregatePrices: "/api/v1/prices/aggregate",
       compare: "/api/v1/prices/compare",
       commoditySearch: "/api/v1/commodities/search",
       syncStatus: "/api/v1/sync-status",
       health: "/api/v1/health",
       trend: "/api/v1/prices/trend",
+      historySync: "/api/v1/internal/mandi-sync",
       contact: "/api/v1/contact"
     },
     responseFormat: "{ success, data, meta, message }",
-    priceDataMode: "live-on-demand",
-    priceStorage: "disabled",
+    priceDataMode: "live-plus-daily-snapshots",
+    priceStorage: "mongodb-15-day-ttl",
     source: "Government of India OGD / AGMARKNET"
   }, undefined, "API discovery document");
 });
@@ -87,6 +96,23 @@ router.get("/health", (_req: Request, res: Response) => {
   return sendSuccess(res, { status: "ok" }, undefined, "Service available");
 });
 
+/** Public, credential-free registry of integrated and discovery-only sources. */
+router.get("/meta/sources", (_req: Request, res: Response) => {
+  const sources = listMandiSourceSummaries();
+  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=900, max-age=0");
+  return sendSuccess(
+    res,
+    sources,
+    {
+      count: sources.length,
+      activePriceSources: sources.filter((source) => source.enabledForPrices).length,
+      directorySources: sources.filter((source) => source.enabledForFilters).length,
+      independentFallbacks: sources.filter((source) => source.independentFallbackEligible).length,
+    },
+    "Mandi source registry retrieved",
+  );
+});
+
 /**
  * 2. Filter Metadata Endpoint
  * GET /api/v1/meta/filters?state=...&district=...&search=...
@@ -110,24 +136,19 @@ router.get("/meta/filters", async (req: Request, res: Response) => {
   }
 
   try {
-    // The prices endpoint reads observations from the OGD resource, not the
-    // AGMARKNET 2.0 monthly report. Build the mandi selector from that same
-    // OGD resource so the UI never offers directory-only markets that cannot
-    // be queried by the price endpoint. Normalize legacy state names (e.g.
-    // Kerala -> Keralam) exactly as the live prices route does.
-    const filterOptions = {
-      ...parsed.data,
-      state: parsed.data.state
-        ? normalizeAgmarknetStateName(parsed.data.state)
-        : undefined,
-    };
-    const data = await fetchLiveFilters(filterOptions);
-    // This endpoint contains only the public administrative directory (not prices or user data).
-    // Let Vercel edge cache it so cold starts do not repeatedly wait on AGMARKNET.
+    // Location selectors must come from the official AGMARKNET administrative
+    // directory, not from today's OGD price rows. A registered mandi can have
+    // no price observation on a given day; the prices endpoint remains the
+    // independent source of truth for whether a price is currently published.
+    // Keep canonical UI state names here (including combined UT names); only
+    // the OGD prices route normalizes legacy source spellings.
+    const data = await fetchAgmarknet2Filters(parsed.data);
+    // This response contains public administrative directory metadata only.
+    // Cache briefly at the edge; the service also maintains a bounded in-process cache.
     res.setHeader("Cache-Control", "public, s-maxage=900, stale-while-revalidate=3600, max-age=0");
     const source = "source" in data && typeof data.source === "string"
       ? data.source
-      : "Government of India OGD / AGMARKNET";
+      : "Government of India AGMARKNET 2.0";
     return sendSuccess(
       res,
       data,
@@ -152,6 +173,58 @@ router.get("/meta/filters", async (req: Request, res: Response) => {
       "Failed to retrieve live filter metadata",
       502,
     );
+  }
+});
+
+/**
+ * Reverse geocoding for "use my location".
+ * GET /api/v1/geo/reverse?lat=31.05&lon=76.65
+ *
+ * Turns device coordinates into a real place name (village/town, district,
+ * state) so the weather page and the mandi finder can show where the person
+ * actually is. Coordinates are rounded, never logged and never stored.
+ */
+const coordinateParam = (label: string, min: number, max: number) =>
+  z
+    .string({ error: `${label} is required` })
+    .trim()
+    .min(1, `${label} is required`)
+    .max(24)
+    .transform((value) => Number(value))
+    .pipe(z.number({ error: `${label} must be a number` }).finite().min(min).max(max));
+
+const reverseGeoQuerySchema = z.object({
+  lat: coordinateParam("lat", -90, 90),
+  lon: coordinateParam("lon", -180, 180),
+});
+
+router.get("/geo/reverse", async (req: Request, res: Response) => {
+  const parsed = reverseGeoQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return sendError(
+      res,
+      "VALIDATION_ERROR",
+      "lat (-90..90) and lon (-180..180) are required numbers",
+      400,
+      parsed.error.format(),
+    );
+  }
+
+  try {
+    const { place, cache } = await reverseGeocode(parsed.data.lat, parsed.data.lon);
+    // Location-specific: never allow shared caches to store this response.
+    res.setHeader("Cache-Control", "no-store");
+    return sendSuccess(
+      res,
+      place,
+      { source: place.source, attribution: place.attribution, cache },
+      "Place name retrieved",
+    );
+  } catch (err: unknown) {
+    if (err instanceof GeocoderError) {
+      return sendError(res, err.code, err.message, err.httpStatus);
+    }
+    return sendError(res, "GEOCODER_UNAVAILABLE", "Failed to look up the place name", 502);
   }
 });
 
@@ -243,20 +316,175 @@ router.get("/prices", async (req: Request, res: Response) => {
 });
 
 /**
- * 4. Historical trend endpoint
- *
- * Historical price series are intentionally not retained. The upstream
- * resource exposes arrival-date observations, not a guaranteed historical
- * time-series query for arbitrary date ranges. Do not silently read legacy
- * retained rows or present them as live data.
+ * Source-aware price aggregation endpoint.
+ * Each source is queried independently; observations retain their original
+ * basis and lineage. Conflicts are returned, never averaged.
+ * GET /prices/aggregate?state=&district=&market=&commodity=&limit=&offset=
  */
-router.get("/prices/trend", (_req: Request, res: Response) => {
-  return sendError(
-    res,
-    "HISTORICAL_STORAGE_DISABLED",
-    "Historical price charts are unavailable because Rate-GPT does not retain historical mandi prices.",
-    410,
-  );
+router.get("/prices/aggregate", async (req: Request, res: Response) => {
+  if (req.query.date !== undefined) {
+    return sendError(
+      res,
+      "HISTORICAL_DATE_UNAVAILABLE",
+      "The configured price providers do not expose a reliable historical date filter.",
+      410,
+    );
+  }
+
+  const parsed = pricesQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return sendError(
+      res,
+      "VALIDATION_ERROR",
+      "Invalid query parameters for aggregated mandi prices",
+      400,
+      parsed.error.format(),
+    );
+  }
+
+  try {
+    const query = {
+      ...parsed.data,
+      state: parsed.data.state ? normalizeAgmarknetStateName(parsed.data.state) : undefined,
+    };
+    const result = await fetchAggregatedMandiPrices(query);
+    const availableProviders = result.providers.filter((provider) => provider.status === "available");
+    if (availableProviders.length === 0) {
+      return sendError(
+        res,
+        "UPSTREAM_ERROR",
+        "All configured mandi price sources are temporarily unavailable.",
+        503,
+        { providers: result.providers },
+      );
+    }
+
+    const registry = listMandiSourceSummaries();
+    const activeSources = registry.filter((source) => source.enabledForPrices);
+    const availableSourceIds = new Set(availableProviders.map((provider) => provider.sourceId));
+    const failedProviders = result.providers.filter((provider) => provider.status === "unavailable");
+    const conflictCount = result.aggregates.filter((aggregate) =>
+      aggregate.comparisonStatus === "conflict",
+    ).length;
+    const independentFallbacks = registry.filter((source) =>
+      source.independentFallbackEligible,
+    ).length;
+    const availableIndependentFallbacks = registry.filter((source) =>
+      source.independentFallbackEligible && availableSourceIds.has(source.sourceId),
+    ).length;
+    const verifiedAvailableSources = availableProviders.length;
+    const sourceMeta = availableProviders[0]?.metadata ?? {};
+    const limit = Number.isInteger(sourceMeta.limit) ? Number(sourceMeta.limit) : (query.limit ?? 50);
+    const offset = Number.isInteger(sourceMeta.offset) ? Number(sourceMeta.offset) : (query.offset ?? 0);
+    const nextOffset = Number.isInteger(sourceMeta.nextOffset) ? Number(sourceMeta.nextOffset) : offset;
+    const upstreamHasNext = sourceMeta.upstreamHasNext === true;
+    const truncated = sourceMeta.truncated === true;
+    const hasNext = upstreamHasNext && !truncated && nextOffset > offset;
+    const total = typeof sourceMeta.total === "number" && Number.isFinite(sourceMeta.total)
+      ? sourceMeta.total
+      : null;
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300, max-age=0");
+    res.setHeader("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=300");
+    return sendSuccess(
+      res,
+      result.aggregates,
+      {
+        mode: verifiedAvailableSources > 1 && availableIndependentFallbacks > 0
+          ? "multi-source"
+          : "single-source",
+        aggregationPolicy: "Preserve each source and price basis; report conflicts; never average independent observations.",
+        activePriceSources: activeSources.length,
+        availableProviders: availableProviders.length,
+        independentFallbacks,
+        availableIndependentFallbacks,
+        failedProviders,
+        providerStatus: result.providers,
+        count: result.aggregates.length,
+        conflictCount,
+        limit,
+        offset,
+        nextOffset,
+        total,
+        hasNext,
+        upstreamHasNext,
+        truncated,
+        source: typeof sourceMeta.source === "string" ? sourceMeta.source : "Government of India OGD / AGMARKNET",
+        sourceId: availableProviders[0]?.sourceId ?? null,
+        fetchedAt: typeof sourceMeta.fetchedAt === "string" ? sourceMeta.fetchedAt : null,
+        upstreamUpdatedAt: typeof sourceMeta.sourceUpdatedAt === "string" ? sourceMeta.sourceUpdatedAt : null,
+        cacheStatus: typeof sourceMeta.cacheStatus === "string" ? sourceMeta.cacheStatus : "live",
+        freshnessStatus: typeof sourceMeta.freshnessStatus === "string" ? sourceMeta.freshnessStatus : "unknown",
+        query: {
+          state: query.state ?? null,
+          district: query.district ?? null,
+          market: query.market ?? null,
+          commodity: query.commodity ?? null,
+          limit: query.limit,
+          offset: query.offset,
+        },
+      },
+      "Source-aware mandi price observations aggregated",
+    );
+  } catch (error: any) {
+    if (error instanceof GovernmentApiError) {
+      return sendError(res, "UPSTREAM_ERROR", error.message, error.httpStatus, {
+        upstreamStatus: error.upstreamStatus,
+      });
+    }
+    console.error("[Route /prices/aggregate] Operation=getAggregatedMandiPrices failed", {
+      name: error?.name,
+      code: error?.code,
+    });
+    return sendError(
+      res,
+      "UPSTREAM_ERROR",
+      "Failed to aggregate live mandi prices",
+      502,
+    );
+  }
+});
+
+/**
+ * 4. Rolling historical trend endpoint
+ * GET /prices/trend?commodity=Apple&state=Himachal%20Pradesh&days=15
+ */
+const historyQuerySchema = z.object({
+  state: z.string().trim().min(1).max(100).optional(),
+  district: z.string().trim().min(1).max(100).optional(),
+  market: z.string().trim().min(1).max(100).optional(),
+  commodity: z.string().trim().min(1).max(100).optional(),
+  days: z.coerce.number().int().min(1).max(15).default(15),
+  limit: z.coerce.number().int().min(1).max(5_000).default(500),
+});
+
+router.get("/prices/trend", async (req: Request, res: Response) => {
+  const parsed = historyQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return sendError(res, "VALIDATION_ERROR", "Invalid historical price query", 400, parsed.error.format());
+  }
+  try {
+    const result = await getMandiPriceHistory(parsed.data);
+    return sendSuccess(
+      res,
+      result.records,
+      {
+        count: result.records.length,
+        total: result.total,
+        fromDate: result.fromDate,
+        toDate: result.toDate,
+        days: result.days,
+        retentionDays: result.retentionDays,
+        source: "Rate-GPT daily MongoDB snapshots of Government of India OGD / AGMARKNET observations",
+      },
+      "Historical mandi prices retrieved",
+    );
+  } catch (error: any) {
+    console.warn("[Route /prices/trend] MongoDB history storage is unavailable", {
+      name: error?.name,
+      code: error?.code,
+    });
+    return sendError(res, "HISTORY_UNAVAILABLE", "Historical mandi prices are temporarily unavailable.", 503);
+  }
 });
 
 /**
@@ -485,18 +713,78 @@ router.post("/contact", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/sync-status", (_req: Request, res: Response) => {
-  return sendSuccess(res, {
-    mode: "on-demand",
-    schedulerEnabled: false,
-    bulkSyncEnabled: false,
-    priceStorage: "disabled",
-    source: "Government of India OGD / AGMARKNET",
-    freshnessStatus:
-      "Data is fetched from the government source when requested; published arrival data is not guaranteed real-time.",
-    lastFetchedAt: null,
-    upstreamUpdatedAt: null,
-    timestamp: new Date().toISOString(),
-  });
+router.post("/internal/mandi-sync", async (req: Request, res: Response) => {
+  const configuredSecret = process.env.CRON_SECRET?.trim() ?? "";
+  const suppliedSecret = req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const expected = Buffer.from(configuredSecret);
+  const supplied = Buffer.from(suppliedSecret);
+  if (!configuredSecret || expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+    return sendError(res, "UNAUTHORIZED", "A valid sync authorization token is required.", 401);
+  }
+  if (!process.env.MONGODB_URI?.trim()) {
+    return sendError(res, "MONGODB_NOT_CONFIGURED", "MongoDB history storage is not configured.", 503);
+  }
+  try {
+    const result = await runMandiHistorySyncBatch();
+    return sendSuccess(res, result, undefined, result.message);
+  } catch (error: any) {
+    console.error("[Route /internal/mandi-sync] Batch failed", {
+      name: error?.name,
+      code: error?.code,
+    });
+    return sendError(res, "MANDI_SYNC_FAILED", "The mandi history batch failed. It can safely resume from its last saved offset.", 503);
+  }
+});
+
+router.get("/sync-status", async (_req: Request, res: Response) => {
+  const configured = Boolean(process.env.MONGODB_URI?.trim());
+  if (!configured) {
+    return sendSuccess(res, {
+      mode: "live-only",
+      schedulerEnabled: false,
+      bulkSyncEnabled: false,
+      priceStorage: "mongodb-15-day-ttl",
+      storageConfigured: false,
+      storageAvailable: false,
+      retentionDays: 15,
+      latestSync: null,
+      source: "Government of India OGD / AGMARKNET",
+      timestamp: new Date().toISOString(),
+    });
+  }
+  try {
+    const status = await getMandiHistorySyncStatus();
+    return sendSuccess(res, {
+      mode: "live-plus-daily-snapshots",
+      schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
+      bulkSyncEnabled: Boolean(process.env.CRON_SECRET?.trim()),
+      priceStorage: "mongodb-15-day-ttl",
+      storageConfigured: true,
+      storageAvailable: true,
+      ...status,
+      source: "Government of India OGD / AGMARKNET",
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    // Keep operational status observable even when Atlas rejects the
+    // connection (for example, when the deployment egress IP is not allowed).
+    // Do not report history as available until a real database query succeeds.
+    console.warn("[Route /sync-status] MongoDB history storage is unreachable", {
+      name: error?.name,
+      code: error?.code,
+    });
+    return sendSuccess(res, {
+      mode: "live-only-degraded",
+      schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
+      bulkSyncEnabled: false,
+      priceStorage: "mongodb-15-day-ttl",
+      storageConfigured: true,
+      storageAvailable: false,
+      retentionDays: 15,
+      latestSync: null,
+      source: "Government of India OGD / AGMARKNET",
+      timestamp: new Date().toISOString(),
+    }, undefined, "Live prices are available; historical storage is temporarily unreachable.");
+  }
 });
 export default router;

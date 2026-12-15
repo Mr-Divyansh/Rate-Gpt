@@ -13,7 +13,10 @@ import compression from "compression";
 import crypto from "crypto";
 import apiRouter from "./src/server/routes/api.ts";
 
-dotenv.config();
+// Vercel injects project environment variables before the function starts.
+// Loading a local .env file in production is unnecessary and dotenv v18
+// writes a startup banner to stderr, which pollutes Vercel runtime error logs.
+if (!process.env.VERCEL) dotenv.config();
 
 // Basic environment validation (non-fatal warnings)
 if (!process.env.DATA_GOV_API_KEY) {
@@ -58,10 +61,10 @@ export function createApiApp() {
         styleSrc: ["'self'", "https://fonts.googleapis.com"],
         styleSrcAttr: ["'unsafe-inline'"],
         fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-        imgSrc: ["'self'", "blob:", "data:", "https://cdn.weatherapi.com"],
+        imgSrc: ["'self'", "blob:", "data:"],
         connectSrc: process.env.NODE_ENV === "production"
-          ? ["'self'", "https://api.weatherapi.com", "https://api.web3forms.com", "https://ep1.adtrafficquality.google"]
-          : ["'self'", "https://api.weatherapi.com", "https://api.web3forms.com", "ws://localhost:*", "ws://127.0.0.1:*"],
+          ? ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.web3forms.com", "https://ep1.adtrafficquality.google"]
+          : ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.web3forms.com", "ws://localhost:*", "ws://127.0.0.1:*"],
         formAction: ["'self'", "https://api.web3forms.com"],
         frameSrc: ["'self'", "https://www.youtube-nocookie.com", "https://www.youtube.com", "https://googleads.g.doubleclick.net"],
         frameAncestors: ["'none'"],
@@ -107,6 +110,15 @@ export function createApiApp() {
   app.use("/api/v1/prices", liveDataLimiter);
   app.use("/api/v1/meta/filters", liveDataLimiter);
   app.use("/api/v1/commodities/search", liveDataLimiter);
+  // Place-name lookups call a free public geocoder, so keep them tightly bounded per client.
+  const geoLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 40,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: { code: "RATE_LIMITED", message: "Too many location lookups. Please try again later." } },
+  });
+  app.use("/api/v1/geo", geoLimiter);
   const contactLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 5,

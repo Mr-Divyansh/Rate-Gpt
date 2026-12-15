@@ -12,6 +12,7 @@ const LINKS = [
   ["nav.home", "index.html"],
   ["nav.prices", "mandi-prices.html"],
   ["nav.weather", "weather.html"],
+  ["nav.guides", "guides.html"],
   ["nav.about", "about.html"],
   ["nav.contact", "contact.html"],
 ];
@@ -142,25 +143,17 @@ try {
   if (savedTheme === "dark" || savedTheme === "light") {
     applyTheme(savedTheme, false);
   } else {
-    applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", false);
+    applyTheme("light", false);
   }
 } catch {
-  applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", false);
+  applyTheme("light", false);
 }
-const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-const followSystemTheme = (event) => {
-  try {
-    if (localStorage.getItem(THEME_KEY) === null) applyTheme(event.matches ? "dark" : "light", false);
-  } catch {
-    applyTheme(event.matches ? "dark" : "light", false);
-  }
-};
-systemTheme.addEventListener?.("change", followSystemTheme);
 function navLink([key, href]) {
   const a = document.createElement("a");
   a.href = href;
   a.dataset.i18n = key;
-  if (href === currentPage) a.setAttribute("aria-current", "page");
+  // Guide articles (guide-*.html) belong to the Guides section.
+  if (href === currentPage || (href === "guides.html" && currentPage.startsWith("guide-"))) a.setAttribute("aria-current", "page");
   return a;
 }
 function brand(className) {
@@ -299,8 +292,8 @@ function renderFooter(footer) {
   badgeList.className = "footer-badges";
   for (const [key, iconName] of [
     ["footer.badgeFarmers", "sprout"],
-    ["footer.badgeTrusted", "shield"],
-    ["footer.badgeRealtime", "bolt"],
+    ["footer.badgeTrusted", "info"],
+    ["footer.badgeRealtime", "clock"],
   ]) {
     const badge = document.createElement("li");
     badge.append(icon(iconName, 15));
@@ -322,6 +315,7 @@ function renderFooter(footer) {
   const footerLinks = [
     ["nav.home", "/", "home"],
     ["nav.prices", "/mandi-prices.html", "chart"],
+    ["nav.guides", "/guides.html", "book"],
     ["nav.about", "/about.html", "info"],
     ["nav.contact", "/contact.html", "mail"],
   ];
@@ -425,28 +419,7 @@ if(!footer){footer=document.createElement("footer");document.body.append(footer)
 renderFooter(footer);
 applyI18n();
 
-// Track a visit in this browser profile, not just completion of the welcome
-// dialog. localStorage is scoped to this site and browser profile, so a new
-// device/profile gets its own first-visit experience.
-const DEVICE_VISIT_KEY = "rateGptDeviceVisited";
-let hasVisitedSite = false;
-try {
-  hasVisitedSite =
-    window.localStorage.getItem(DEVICE_VISIT_KEY) === "1" ||
-    window.localStorage.getItem("rateGptWelcomeSeen") === "1" ||
-    // Older visitors may already have a saved language preference from before
-    // device-visit tracking was introduced.
-    window.localStorage.getItem("rategpt.lang") !== null;
-  if (!hasVisitedSite) window.localStorage.setItem(DEVICE_VISIT_KEY, "1");
-} catch {
-  // If browser storage is blocked, the welcome can still be shown this visit.
-}
-
-// The welcome is homepage-only. A device that has already visited any
-// Rate-GPT page will not see it later; manual replay remains available.
-if (!hasVisitedSite && currentPage === "index.html" && document.body.classList.contains("page-home")) {
-  showFirstVisitWelcome();
-}
+// Onboarding is opt-in: visitors can browse immediately and start the tour from the homepage or demo dialog.
 function applySharedTranslations() {
   const hi = getLang() === "hi";
   const labels = {
@@ -477,10 +450,12 @@ onLangChange(applySharedTranslations);
 // Localise the static educational sections without replacing their semantic HTML.
 function applyEditorialTranslations() {
   const language = getLang() === "hi" ? "hi" : "en";
-  document.querySelectorAll(".editorial-section [data-en][data-hi], #advertising-privacy [data-en][data-hi]").forEach((element) => {
+  document.querySelectorAll(".editorial-section [data-en][data-hi], #advertising-privacy [data-en][data-hi], .guide-page [data-en][data-hi]").forEach((element) => {
     const translated = element.dataset[language];
     if (translated) element.textContent = translated;
   });
+  const skip = document.querySelector(".skip-link");
+  if (skip) skip.textContent = language === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content";
 }
 applyEditorialTranslations();
 onLangChange(applyEditorialTranslations);
