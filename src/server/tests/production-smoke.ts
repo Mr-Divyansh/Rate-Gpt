@@ -265,8 +265,8 @@ async function main(): Promise<void> {
   check(
     imageManifest.response.status === 200 &&
       imageManifest.body?.imageBase === "/Images" &&
-      imageEntries.length === 147,
-    "production publishes the manifest for all 147 local commodity photographs",
+      imageEntries.length === 148,
+    "production publishes the manifest for all 148 local commodity photographs",
   );
 
   const imageFailures: string[] = [];
@@ -294,8 +294,8 @@ async function main(): Promise<void> {
     imageFailures.push(...results.filter((result): result is string => Boolean(result)));
   }
   check(
-    imageEntries.length === 147 && imageFailures.length === 0,
-    "all 147 production commodity photo URLs return successful image responses" +
+    imageEntries.length === 148 && imageFailures.length === 0,
+    "all 148 production commodity photo URLs return successful image responses" +
       (imageFailures.length ? ": " + imageFailures.join(", ") : ""),
   );
 

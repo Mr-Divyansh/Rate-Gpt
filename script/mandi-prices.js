@@ -572,7 +572,7 @@ function commodityArtwork(record) {
 
   const image = document.createElement("img");
   image.className = "crop-photo";
-  image.alt = photo ? `${photo.name} photograph` : "Crop photo coming soon";
+  image.alt = photo ? `${photo.name} photograph` : "Neutral commodity illustration";
   image.decoding = "async";
   image.fetchPriority = "low";
   image.width = 320;
