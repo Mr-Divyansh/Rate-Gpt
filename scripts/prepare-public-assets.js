@@ -31,7 +31,7 @@ writeFileSync(
   resolve(root, "cloudflare/build-info.generated.ts"),
   "export const WORKER_BUILD_COMMIT_SHA: string | null = " +
     JSON.stringify(buildCommitSha) +
-    ";\\n",
+    ";\n",
 );
 
 
