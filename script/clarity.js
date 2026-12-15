@@ -98,6 +98,7 @@
       }
       panel.hidden = true;
       settings.hidden = false;
+      settings.setAttribute("aria-expanded", "false");
       if (window.__rateGptClarityLoaded) {
         window.location.reload();
       }
@@ -112,6 +113,7 @@
       loadClarityAfterConsent();
       panel.hidden = true;
       settings.hidden = false;
+      settings.setAttribute("aria-expanded", "false");
     });
 
     var settings = createElement("button", "privacy-settings-button",
