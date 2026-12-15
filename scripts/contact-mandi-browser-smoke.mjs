@@ -55,18 +55,20 @@ try {
       timeout: 30_000,
     });
     assert.equal(homeResponse?.status(), 200, viewport.name + ": homepage must load");
-    await page.waitForSelector("header.site-header .site-nav a[href='contact.html']", { timeout: 15_000 });
+    const contactNavLink = page.locator("header.site-header .site-nav a[href='contact.html']");
+    await contactNavLink.waitFor({ state: "attached", timeout: 15_000 });
     const menuToggle = page.locator("header.site-header .menu-toggle");
     if (await menuToggle.isVisible()) {
       await menuToggle.click();
       assert.equal(await menuToggle.getAttribute("aria-expanded"), "true",
         viewport.name + ": menu should open before selecting Contact");
     }
-    await page.locator("header.site-header .site-nav a[href='contact.html']").click();
+    await contactNavLink.waitFor({ state: "visible", timeout: 5_000 });
+    await contactNavLink.click();
     await page.waitForURL((url) => url.pathname.endsWith("/contact.html"), { timeout: 15_000 });
     await page.waitForSelector("#contactForm", { timeout: 10_000 });
     assert.equal(
-      await page.locator("header.site-header .site-nav a[href='contact.html']").getAttribute("aria-current"),
+      await contactNavLink.getAttribute("aria-current"),
       "page",
       viewport.name + ": Contact navigation should mark the current page",
     );
