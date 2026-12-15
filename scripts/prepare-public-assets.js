@@ -3,7 +3,7 @@
  * Source images stay in /Images; a clean copy is placed in /public/Images
  * before dev/build so Vite serves them from /Images/... in every environment.
  */
-import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveId } from "./commodity-image-map.js";
@@ -14,6 +14,26 @@ const publicDir = resolve(root, "public");
 const publicImages = resolve(publicDir, "Images");
 const sourceManifest = resolve(root, "commodity-image-manifest.json");
 const publicManifest = resolve(publicDir, "commodity-image-manifest.json");
+
+// Workers Builds injects the exact commit being built. Embed it into the Worker
+// bundle so the public API can distinguish the Cloudflare release from its
+// Vercel live-price origin (which may intentionally deploy independently).
+const workersCommitSha = process.env.WORKERS_CI_COMMIT_SHA;
+if (process.env.WORKERS_CI === "1" && !/^[a-f0-9]{40}$/i.test(workersCommitSha || "")) {
+  throw new Error("Workers Builds did not provide a valid WORKERS_CI_COMMIT_SHA.");
+}
+const candidateCommitSha =
+  workersCommitSha || process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "";
+const buildCommitSha = /^[a-f0-9]{40}$/i.test(candidateCommitSha)
+  ? candidateCommitSha.toLowerCase()
+  : null;
+writeFileSync(
+  resolve(root, "cloudflare/build-info.generated.ts"),
+  "export const WORKER_BUILD_COMMIT_SHA: string | null = " +
+    JSON.stringify(buildCommitSha) +
+    ";\\n",
+);
+
 
 if (!existsSync(sourceImages)) {
   throw new Error("Commodity image source directory is missing: " + sourceImages);
