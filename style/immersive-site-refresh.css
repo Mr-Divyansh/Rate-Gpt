@@ -324,6 +324,7 @@ body footer.site-footer a:hover { color:#28764d !important; transform:translateY
   .contact-grid { grid-template-columns:minmax(0,1fr) !important; }
   body footer.site-footer { margin-top:44px !important; }
 }
+
 /* ---- Dark theme guard ---------------------------------------------------
    The refresh above uses light surfaces with !important, which beat the dark
    palette in theme.css and produced white cards with light text. Re-assert the

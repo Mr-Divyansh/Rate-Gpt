@@ -2886,6 +2886,7 @@ html[data-theme="dark"] .page-prices .history-date-chip[aria-pressed="true"]{bac
   .page-prices .toolbar{grid-template-columns:minmax(250px,auto) minmax(0,1fr) minmax(0,180px) auto}
   .page-prices .history-date-inline{grid-column:auto;min-width:250px}
 }
+
 /* ---------- Find mandi near me ---------- */
 .locate-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .locate-btn { gap: 8px; }
