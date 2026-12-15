@@ -92,12 +92,12 @@ check(clarity.includes('clarity("consentv2"'), "Clarity Consent API v2 is used")
 check(clarity.includes('ad_Storage: "denied"'), "Clarity ad storage stays denied");
 check(clarity.includes('analytics_Storage: "granted"'), "Clarity analytics storage is granted only after opt-in");
 check(
-  (clarity.match(/settings\\.setAttribute\\("aria-expanded", "false"\\);/g) ?? []).length === 2,
+  clarity.split('settings.setAttribute("aria-expanded", "false");').length - 1 === 2,
   "accepting or rejecting analytics collapses the privacy panel's accessible expanded state",
 );
 
 check(
-  /<p class="legal-updated"[^>]*>\\s*Last updated: 16 December 2026\\s*<\\/p>/.test(privacy),
+  privacy.split("Last updated: 16 December 2026").length - 1 === 2 && privacy.includes('data-hi="अंतिम अपडेट: 16 दिसंबर 2026"'),
   "Privacy Policy's visible fallback date matches its English and Hindi date attributes",
 );
 
@@ -109,7 +109,7 @@ check(
   "Terms identify the exact OGD price resource and distinguish the AGMARKNET 2.0 directory from a price feed",
 );
 check(
-  /<p class="legal-updated"[^>]*>\\s*Last updated: 16 December 2026\\s*<\\/p>/.test(terms),
+  terms.split("Last updated: 16 December 2026").length - 1 === 2 && terms.includes('data-hi="अंतिम अपडेट: 16 दिसंबर 2026"'),
   "Terms visible fallback date is current and matches its data attributes",
 );
 
