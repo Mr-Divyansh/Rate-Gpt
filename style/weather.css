@@ -442,6 +442,27 @@ body.page-weather {
 
 @keyframes weather-spin { to { transform: rotate(360deg); } }
 
+/* Desktop: once a result exists the card grows to fit its content (forecast included)
+   instead of scrolling inside a fixed square. */
+@media (min-width: 941px) {
+  /* Extra height from a tall result goes to the empty space below the search card,
+     not into a gap between the heading and the search card. */
+  .weather-col { grid-template-rows: auto 1fr; }
+  .weather-search-card { align-self: start; }
+  .weather-art.has-weather {
+    aspect-ratio: auto;
+    min-height: 470px;
+    align-items: stretch;
+    padding: 18px;
+  }
+  .weather-art.has-weather .weather-result {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+}
+
 @media (max-width: 940px) {
   .weather-col {
     grid-template-columns: minmax(0, 1fr);
@@ -526,3 +547,28 @@ body.page-weather {
   .weather-status[data-loading="true"]::before,
   .weather-search-control > .btn:disabled::before { animation: none; }
 }
+
+/* Device-location trust note: accuracy, coordinates and honest warnings. */
+.weather-location-note {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 46ch;
+}
+.weather-location-note[hidden] { display: none; }
+.weather-location-note p { margin: 0; font-size: .82rem; line-height: 1.45; }
+.weather-location-meta {
+  color: rgba(245, 255, 247, .92);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.weather-location-hint { color: rgba(245, 255, 247, .82); }
+.weather-location-hint.is-warning {
+  padding: 8px 10px;
+  border-left: 3px solid #ffd666;
+  border-radius: 8px;
+  background: rgba(255, 214, 102, .14);
+  color: #fff3c9;
+}
+.weather-location-credit { color: rgba(245, 255, 247, .62); font-size: .74rem !important; }
+

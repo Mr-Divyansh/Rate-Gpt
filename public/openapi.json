@@ -67,6 +67,54 @@
         }
       }
     },
+    "/geo/reverse": {
+      "get": {
+        "summary": "Reverse geocode a device location into a place name",
+        "description": "Turns coordinates into the village/town, district and state the person is standing in, for the weather page and the mandi finder. Coordinates are rounded to 4 decimal places (about 11 m) before leaving the server and are never logged or stored. Place names come from OpenStreetMap Nominatim (© OpenStreetMap contributors) in English so they can be matched against the official mandi directory. When no place is known the API returns GEOCODER_NO_RESULT; it never guesses.",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Place name chain (locality, sub-locality, sub-district, district, state, country) for the coordinates. Never cached by shared caches."
+          },
+          "400": {
+            "description": "lat or lon is missing, not a number or out of range"
+          },
+          "404": {
+            "description": "GEOCODER_NO_RESULT: no place name is mapped at these coordinates"
+          },
+          "429": {
+            "description": "Too many location lookups from this client"
+          },
+          "502": {
+            "description": "GEOCODER_UNAVAILABLE: the place-name service did not respond"
+          },
+          "503": {
+            "description": "GEOCODER_BUSY or GEOCODER_DISABLED"
+          }
+        }
+      }
+    },
     "/meta/sources": {
       "get": {
         "summary": "List registered mandi data sources and their operational roles",

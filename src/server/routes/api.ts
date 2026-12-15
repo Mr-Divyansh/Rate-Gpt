@@ -16,6 +16,7 @@ import {
 } from "../services/mandiDataService.js";
 import { listMandiSourceSummaries } from "../services/mandiSourceContract.js";
 import { fetchAggregatedMandiPrices } from "../services/mandiAggregationService.js";
+import { GeocoderError, reverseGeocode } from "../services/geoService.js";
 import {
   fetchAgmarknet2Filters,
   normalizeAgmarknetStateName,
@@ -36,6 +37,7 @@ router.get("/", (_req: Request, res: Response) => {
     llms: "https://rate-gpt.vercel.app/llms.txt",
     endpoints: {
       filters: "/api/v1/meta/filters",
+      reverseGeocode: "/api/v1/geo/reverse",
       sources: "/api/v1/meta/sources",
       prices: "/api/v1/prices",
       aggregatePrices: "/api/v1/prices/aggregate",
@@ -171,6 +173,58 @@ router.get("/meta/filters", async (req: Request, res: Response) => {
       "Failed to retrieve live filter metadata",
       502,
     );
+  }
+});
+
+/**
+ * Reverse geocoding for "use my location".
+ * GET /api/v1/geo/reverse?lat=31.05&lon=76.65
+ *
+ * Turns device coordinates into a real place name (village/town, district,
+ * state) so the weather page and the mandi finder can show where the person
+ * actually is. Coordinates are rounded, never logged and never stored.
+ */
+const coordinateParam = (label: string, min: number, max: number) =>
+  z
+    .string({ error: `${label} is required` })
+    .trim()
+    .min(1, `${label} is required`)
+    .max(24)
+    .transform((value) => Number(value))
+    .pipe(z.number({ error: `${label} must be a number` }).finite().min(min).max(max));
+
+const reverseGeoQuerySchema = z.object({
+  lat: coordinateParam("lat", -90, 90),
+  lon: coordinateParam("lon", -180, 180),
+});
+
+router.get("/geo/reverse", async (req: Request, res: Response) => {
+  const parsed = reverseGeoQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return sendError(
+      res,
+      "VALIDATION_ERROR",
+      "lat (-90..90) and lon (-180..180) are required numbers",
+      400,
+      parsed.error.format(),
+    );
+  }
+
+  try {
+    const { place, cache } = await reverseGeocode(parsed.data.lat, parsed.data.lon);
+    // Location-specific: never allow shared caches to store this response.
+    res.setHeader("Cache-Control", "no-store");
+    return sendSuccess(
+      res,
+      place,
+      { source: place.source, attribution: place.attribution, cache },
+      "Place name retrieved",
+    );
+  } catch (err: unknown) {
+    if (err instanceof GeocoderError) {
+      return sendError(res, err.code, err.message, err.httpStatus);
+    }
+    return sendError(res, "GEOCODER_UNAVAILABLE", "Failed to look up the place name", 502);
   }
 });
 

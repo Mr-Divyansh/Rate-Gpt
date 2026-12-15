@@ -110,6 +110,15 @@ export function createApiApp() {
   app.use("/api/v1/prices", liveDataLimiter);
   app.use("/api/v1/meta/filters", liveDataLimiter);
   app.use("/api/v1/commodities/search", liveDataLimiter);
+  // Place-name lookups call a free public geocoder, so keep them tightly bounded per client.
+  const geoLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 40,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: { code: "RATE_LIMITED", message: "Too many location lookups. Please try again later." } },
+  });
+  app.use("/api/v1/geo", geoLimiter);
   const contactLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 5,

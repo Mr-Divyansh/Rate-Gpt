@@ -72,9 +72,13 @@ body header.site-header .site-nav a {
   transition:background .22s var(--rg-ease),color .22s ease,transform .22s var(--rg-ease) !important;
 }
 body header.site-header .site-nav a:hover { transform:translateY(-1px); }
+/* The current page keeps the solid green pill from shared-navbar.css. A white
+   background here made the white label invisible on every page. */
 body header.site-header .site-nav a[aria-current="page"] {
-  background:#fff !important;
-  box-shadow:0 3px 10px rgba(18,63,49,.08) !important;
+  border-color:#176b49 !important;
+  background:#176b49 !important;
+  color:#fff !important;
+  box-shadow:0 4px 11px rgba(23,107,73,.2), inset 0 1px rgba(255,255,255,.16) !important;
 }
 body header.site-header .header-actions { gap:8px !important; }
 
@@ -212,9 +216,17 @@ body header.site-header .header-actions { gap:8px !important; }
 }
 .page-weather .weather-result,.page-weather .weather-search-card {
   border-radius:22px !important;
+  box-shadow:var(--shadow-soft);
+}
+.page-weather .weather-search-card {
   border:1px solid rgba(213,227,211,.92) !important;
   background:rgba(255,255,255,.92) !important;
-  box-shadow:var(--shadow-soft);
+}
+/* The result text is light, so its glass panel must stay dark (it was turned white). */
+.page-weather .weather-result {
+  border:1px solid rgba(255,255,255,.18) !important;
+  background:rgba(6,18,11,.62) !important;
+  color:#f5fff7;
 }
 .page-weather .weather-search-form input { min-height:52px; }
 
@@ -244,7 +256,7 @@ body header.site-header .header-actions { gap:8px !important; }
 .page-intro { max-width:760px; }
 .page-intro h1 { letter-spacing:-.06em; }
 .contact-grid { gap:clamp(18px,3vw,30px) !important; }
-.contact-grid > *,.legal-section,.not-found-visual {
+.contact-grid > :not(.help-card),.legal-section,.not-found-visual {
   border-radius:22px !important;
   background:rgba(255,255,255,.9) !important;
   border:1px solid rgba(213,226,211,.9) !important;
@@ -311,4 +323,49 @@ body footer.site-footer a:hover { color:#28764d !important; transform:translateY
   .page-weather .weather-intro h1 { font-size:clamp(2.45rem,11vw,3.4rem); }
   .contact-grid { grid-template-columns:minmax(0,1fr) !important; }
   body footer.site-footer { margin-top:44px !important; }
+}
+/* ---- Dark theme guard ---------------------------------------------------
+   The refresh above uses light surfaces with !important, which beat the dark
+   palette in theme.css and produced white cards with light text. Re-assert the
+   dark tokens (--surface / --soft / --line / --ink / --muted) with a more
+   specific selector so the theme toggle never shows unreadable text. */
+html[data-theme="dark"] body header.site-header .site-nav a[aria-current="page"] {
+  border-color:#72b98b !important;
+  background:#72b98b !important;
+  color:#102219 !important;
+  box-shadow:0 4px 12px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.24) !important;
+}
+html[data-theme="dark"] :is(.card,.panel,.finder-panel,.results,.results-table-wrap,.table-wrap,
+       .weather-search-card,.content-card,.source-card,.limits-card,.step-card,.team-card,
+       .leadership-brand,.contributions-grid,.history-explorer,.legal-section,.not-found-visual,
+       .about-visual,.editorial-card) {
+  border-color:var(--line) !important;
+}
+html[data-theme="dark"] .page-weather .weather-search-card {
+  border-color:var(--line) !important;
+  background:var(--surface) !important;
+}
+html[data-theme="dark"] .page-weather .weather-result {
+  border-color:rgba(255,255,255,.14) !important;
+  background:rgba(8,20,13,.66) !important;
+}
+html[data-theme="dark"] .page-prices .finder-main {
+  border-color:var(--line) !important;
+  background:var(--surface) !important;
+  box-shadow:0 20px 55px rgba(0,0,0,.28) !important;
+}
+html[data-theme="dark"] .page-prices .results { background:var(--surface) !important; }
+html[data-theme="dark"] .page-prices .toolbar { background:var(--soft) !important; }
+html[data-theme="dark"] .page-prices .price-table th { background:var(--soft) !important; color:var(--muted) !important; }
+html[data-theme="dark"] .page-prices .price-table tbody tr:hover { background:rgba(255,255,255,.045) !important; }
+html[data-theme="dark"] .page-prices .history-explorer { box-shadow:0 22px 60px rgba(0,0,0,.3) !important; }
+html[data-theme="dark"] .contact-grid > :not(.help-card),
+html[data-theme="dark"] .legal-section,
+html[data-theme="dark"] .not-found-visual {
+  border-color:var(--line) !important;
+  background:var(--surface) !important;
+}
+html[data-theme="dark"] .page-home .hero-secondary {
+  border-color:var(--line) !important;
+  background:rgba(32,30,26,.72) !important;
 }

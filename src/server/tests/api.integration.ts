@@ -208,8 +208,27 @@ marketDirectory.set("Himachal Pradesh| Kangra| SMY Baijnath", {
 });
 
 const upstreamRequests: URL[] = [];
+const geocoderRequests: URL[] = [];
 const upstream = http.createServer((req, res) => {
   const url = new URL(req.url || "/", "http://127.0.0.1");
+
+  // Stand-in for OpenStreetMap Nominatim (the API under test reads GEOCODER_BASE_URL).
+  if (url.pathname === "/geocoder/reverse") {
+    geocoderRequests.push(url);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    if (url.searchParams.get("lat") === "0.1234") {
+      res.end(JSON.stringify({ error: "Unable to geocode" }));
+    } else {
+      res.end(JSON.stringify({
+        address: {
+          neighbourhood: "Baijnath Bazaar", town: "Baijnath", county: "Baijnath",
+          state_district: "Kangra", state: "Himachal Pradesh", postcode: "176125",
+          country: "India", country_code: "in", road: "Main Road",
+        },
+      }));
+    }
+    return;
+  }
   upstreamRequests.push(url);
 
   if (url.pathname.endsWith("/daily-price-arrival/filters")) {
@@ -295,6 +314,7 @@ async function main() {
     `http://127.0.0.1:${upstreamAddress.port}/resource`;
   process.env.AGMARKNET_API_BASE_URL =
     `http://127.0.0.1:${upstreamAddress.port}/v1`;
+  process.env.GEOCODER_BASE_URL = `http://127.0.0.1:${upstreamAddress.port}/geocoder`;
   process.env.NODE_ENV = "test";
   process.env.VERCEL_GIT_COMMIT_SHA = "integration-test-commit";
   const app = createApiApp();
@@ -322,6 +342,39 @@ async function main() {
       (healthResponse.headers.get("permissions-policy") || "").includes("geolocation=(self)"),
       "same-origin weather page is allowed to request browser geolocation",
     );
+    // --- reverse geocoding for "use my location" ---
+    for (const [query, label] of [
+      ["", "missing coordinates"],
+      ["?lat=91&lon=76", "latitude above 90"],
+      ["?lat=31&lon=181", "longitude above 180"],
+      ["?lat=abc&lon=76", "non-numeric latitude"],
+      ["?lat=&lon=76", "empty latitude"],
+    ] as const) {
+      const response = await fetch(`${base}/api/v1/geo/reverse${query}`);
+      const body = await response.json();
+      assert(response.status === 400 && body.error?.code === "VALIDATION_ERROR", `reverse geocode rejects ${label}`, JSON.stringify(body));
+    }
+    assert(geocoderRequests.length === 0, "invalid coordinates never reach the geocoder");
+    const geoResponse = await fetch(`${base}/api/v1/geo/reverse?lat=31.056123&lon=76.653249`);
+    const geo = await geoResponse.json();
+    assert(
+      geoResponse.status === 200 && geo.success && geo.data.displayName === "Baijnath Bazaar, Baijnath, Kangra, Himachal Pradesh",
+      "reverse geocode returns the place chain for the coordinates",
+      JSON.stringify(geo),
+    );
+    assert(geo.data.district === "Kangra" && geo.data.state === "Himachal Pradesh" && geo.data.countryCode === "IN", "reverse geocode exposes district, state and country code for mandi matching");
+    assert(geo.data.latitude === 31.0561 && geo.data.longitude === 76.6532, "reverse geocode echoes coordinates rounded to ~11 m, not the raw fix");
+    assert((geoResponse.headers.get("cache-control") || "").includes("no-store"), "location responses are never stored by shared caches");
+    assert(geo.meta?.attribution === "© OpenStreetMap contributors", "reverse geocode carries the OpenStreetMap attribution");
+    assert(geocoderRequests.length === 1 && geocoderRequests[0].searchParams.get("lat") === "31.0561", "only rounded coordinates are sent to the geocoder");
+    const geoRepeat = await (await fetch(`${base}/api/v1/geo/reverse?lat=31.05614&lon=76.65319`)).json();
+    assert(geoRepeat.meta?.cache === "hit" && geocoderRequests.length === 1, "a repeat lookup for the same spot is served from the in-memory cache");
+    const geoNone = await fetch(`${base}/api/v1/geo/reverse?lat=0.1234&lon=0.5`);
+    const geoNoneBody = await geoNone.json();
+    assert(geoNone.status === 404 && geoNoneBody.error?.code === "GEOCODER_NO_RESULT", "an unmapped point returns an honest no-result error");
+    const geoDiscovery = await (await fetch(`${base}/api/v1/`)).json();
+    assert(JSON.stringify(geoDiscovery).includes("/api/v1/geo/reverse"), "API discovery lists the reverse geocode endpoint");
+
     const securityHeaders = {
       csp: healthResponse.headers.get("content-security-policy") || "",
       hsts: healthResponse.headers.get("strict-transport-security") || "",

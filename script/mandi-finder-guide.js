@@ -87,7 +87,7 @@ function startFinderTour() {
   const thanksArtwork = new Image();
   thanksArtwork.fetchPriority = "high";
   thanksArtwork.decoding = "async";
-  thanksArtwork.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png", import.meta.url).href;
+  thanksArtwork.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp", import.meta.url).href;
 
   const stop = () => {
     if (destroyed) return;
@@ -209,8 +209,8 @@ function startFinderTour() {
     progress.hidden = step === 5;
     hint.hidden = step === 5;
     farmer.src = step === 5
-      ? new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png", import.meta.url).href
-      : new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Point.png", import.meta.url).href;
+      ? new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp", import.meta.url).href
+      : new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Point.webp", import.meta.url).href;
     farmer.classList.toggle("is-thanks", step === 5);
     panel.classList.toggle("is-thanks", step === 5);
     updateActionState();
@@ -231,7 +231,7 @@ function startFinderTour() {
       action.hidden = true;
       progress.hidden = true;
       panel.classList.add("is-thanks");
-      farmer.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png", import.meta.url).href;
+      farmer.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp", import.meta.url).href;
       farmer.classList.add("is-thanks");
       const close = document.createElement("button");
       close.type = "button";

@@ -104,7 +104,8 @@ async function main() {
     homeCss.includes("clip-path: ellipse(150% 180% at 50% -80%)") &&
     homeCss.includes("clip-path: ellipse(150% 140% at 50% -40%)"),
     "homepage background extends below the hero without clipping the farmer");
-  check(home.includes('<header class="site-header"></header>') &&
+  // The header is filled by global-nav.js; an optional <noscript> block is the no-JavaScript navigation fallback.
+  check(/<header class="site-header">\s*(?:<noscript>[\s\S]*?<\/noscript>\s*)?<\/header>/.test(home) &&
     home.includes('/style/shared-navbar.css') &&
     home.includes('/script/global-nav.js') &&
     !/\.page-home\s+\.(?:site-header|header-inner|brand|brand-mark|brand-text|site-nav|header-actions|lang-toggle|menu-toggle)(?:\s|[.:{])/s.test(homeCss),
@@ -255,7 +256,7 @@ async function main() {
     "Mandi result controls use explicit action labels and the date selector is a named group");
   check(/@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-intro\s*\{[^}]*padding:\s*32px 16px 72px;[\s\S]*?\.page-prices \.mandi-hero-highlights li\s*\{[^}]*font-size:\s*\.72rem;[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*height:\s*clamp\(188px, 44vw, 232px\);/s.test(pricesCss),
     "Mandi hero keeps the mobile header compact while enlarging benefit labels and its photo");
-  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v5"') &&
+  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v6"') &&
     serviceWorker.includes('const REQUIRED_PRECACHE_URLS = [') &&
     serviceWorker.includes('const OPTIONAL_PRECACHE_URLS = [') &&
     serviceWorker.includes('await cache.addAll(REQUIRED_PRECACHE_URLS)') &&
@@ -281,16 +282,20 @@ async function main() {
   check(/@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control input\s*\{[^}]*padding:\s*0\s+13px/s.test(weatherCss) &&
     /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control\s*>\s*\.btn\s*\{[^}]*position:\s*static;[^}]*width:\s*100%/s.test(weatherCss),
     "weather search input and action use a single-column mobile layout");
+  // Device location: keep listening and use the most accurate fix (the first fix is often a coarse
+  // Wi-Fi/network position), never reuse a cached position in precise mode, and keep the
+  // lower-accuracy lookup an explicit opt-in.
+  const geoScript = await readFile("script/geo-locate.js", "utf8");
   check(/locationButton\.addEventListener\("click",\s*\(\)\s*=>\s*useDeviceLocation\(\)\)/.test(weatherScript) &&
-    /navigator\.geolocation\.getCurrentPosition\(/.test(weatherScript) &&
-    /enableHighAccuracy\s*:\s*true/.test(weatherScript) &&
-    /timeout\s*:\s*15000/.test(weatherScript) &&
-    /maximumAge\s*:\s*0/.test(weatherScript) &&
-    weatherScript.includes('approximateButton.addEventListener("click",() => useDeviceLocation({') &&
-    /enableHighAccuracy\s*:\s*false/.test(weatherScript) &&
-    /maximumAge\s*:\s*600000/.test(weatherScript) &&
-    !/navigator\.geolocation\.watchPosition\(/.test(weatherScript),
-    "device location uses a fresh precise fix while approximate lookup opts in to a lower-accuracy fix");
+    /approximateButton\.addEventListener\("click",\s*\(\)\s*=>\s*useDeviceLocation\("approximate"\)\)/.test(weatherScript) &&
+    /getBestPosition\(/.test(weatherScript) &&
+    /highAccuracy:\s*false/.test(weatherScript) &&
+    /geolocation\.watchPosition\(/.test(geoScript) &&
+    /enableHighAccuracy:\s*highAccuracy/.test(geoScript) &&
+    /highAccuracy\s*=\s*true/.test(geoScript) &&
+    /maximumAge\s*=\s*0/.test(geoScript) &&
+    !/navigator\.geolocation\.getCurrentPosition\(/.test(weatherScript + geoScript),
+    "device location keeps listening for the most accurate fix while approximate lookup opts in to a lower-accuracy fix");
 
   check(onboardingScript.includes("onboarding-continue") &&
     /class="btn btn-primary onboarding-continue" type="button"/.test(onboardingScript) &&
@@ -321,7 +326,7 @@ async function main() {
     onboardingScript.includes("if (shouldStartWebsiteGuide) startMandiNavGuide()") &&
     onboardingScript.includes("shouldStartWebsiteGuide = false") &&
     mandiNavGuideScript.includes("export function startMandiNavGuide()") &&
-    mandiNavGuideScript.includes("Characte_For_RateGPT_Point.png") &&
+    mandiNavGuideScript.includes("Characte_For_RateGPT_Point.webp") &&
     mandiNavGuideScript.includes('pricesLink.classList.add("is-guide-highlighted")') &&
     mandiNavGuideScript.includes('action.href = "mandi-prices.html"') &&
     mandiNavGuideScript.includes("--spot-x") &&
@@ -354,7 +359,7 @@ async function main() {
     finderTourScript.includes('Your mandi prices are here') &&
     finderTourScript.includes('if (step === 4) return results;') &&
     !finderTourScript.includes('if (step === 4) return pricesHeading;') &&
-    finderTourScript.includes('Characte_For_RateGPT_Namaste.png') &&
+    finderTourScript.includes('Characte_For_RateGPT_Namaste.webp') &&
     finderTourScript.includes('Thanks for completing the tour!') &&
     finderTourScript.includes('Need a hand? Your Farmer Assistant is right here.') &&
     finderTourScript.includes('Close tutorial') &&
@@ -562,7 +567,7 @@ async function main() {
     "desktop price table retains a readable minimum width");
   check(/@media\s*\(max-width:\s*820px\)[\s\S]*?\.table-wrap\s*\{\s*display:\s*none;\s*\}[\s\S]*?\.mobile-list\s*\{\s*display:\s*grid;/s.test(pricesCss),
     "small screens switch from wide table to mobile price cards");
-  check(prices.includes('style/mandi-prices.css?v=mandi-hero-mobile-20261129') &&
+  check(prices.includes('style/mandi-prices.css?v=mandi-hero-mobile-locate-20261213') &&
     prices.includes('/style/theme.css?v=footer-unified-20261129') &&
     pricesCss.includes("grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr))") &&
     pricesCss.includes("grid-template-columns: minmax(0, 1fr) auto;") &&
@@ -616,7 +621,7 @@ async function main() {
     weatherScript.includes('result.closest(".weather-art")?.classList.add("has-weather")') &&
     /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\.has-weather\s*\{[^}]*grid-area:\s*result/s.test(weatherCss),
     "weather report overlays its image and remains visible on compact layouts");
-  check(weather.includes('style/weather.css?v=weather-hero-responsive-20261129') &&
+  check(weather.includes('style/weather.css?v=weather-hero-responsive-location-20261213') &&
     /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\s*\{[^}]*display:\s*flex;[^}]*grid-area:\s*result;[^}]*aspect-ratio:\s*1\.3\s*\/\s*1;/s.test(weatherCss) &&
     /\.weather-intro h1\s*\{[^}]*max-width:\s*13ch;[^}]*font-size:\s*clamp\(2\.85rem,\s*5\.1vw,\s*4\.6rem\);/s.test(weatherCss),
     "weather hero balances its title and keeps its illustration visible on compact screens");

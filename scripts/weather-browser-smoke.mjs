@@ -12,12 +12,20 @@ try{
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height}});
   await context.addInitScript(()=>{
    window.__weatherGeoOptions = null;
+   // A coarse network fix arrives first, the precise GPS fix a moment later. The page must
+   // keep listening and use the better one.
    Object.defineProperty(navigator,"geolocation",{configurable:true,value:{
-    getCurrentPosition(success,error,options){
+    watchPosition(success,error,options){
      window.__weatherGeoOptions = options;
-     queueMicrotask(()=>success({coords:{latitude:31.708,longitude:76.932,accuracy:42},timestamp:Date.now()}));
-    }
+     const coarse = options.enableHighAccuracy ? {latitude:31.9,longitude:76.1,accuracy:9000} : {latitude:31.708,longitude:76.932,accuracy:3000};
+     setTimeout(()=>success({coords:coarse,timestamp:Date.now()}),20);
+     if (options.enableHighAccuracy) setTimeout(()=>success({coords:{latitude:31.708,longitude:76.932,accuracy:42},timestamp:Date.now()}),250);
+     return 1;
+    },
+    clearWatch(){},
+    getCurrentPosition(){ throw new Error("getCurrentPosition must not be used: it only returns the first, often coarse, fix"); }
    }});
+   Object.defineProperty(navigator,"permissions",{configurable:true,value:{query:async()=>({state:"granted"})}});
   });
   const page=await context.newPage();
   const errors=[],searchQueries=[],weatherQueries=[],forecastDayParams=[];
@@ -31,6 +39,12 @@ try{
     {id:2,name:"Mandi Dabwali",admin1:"Haryana",country:"India",latitude:29.98,longitude:74.7}
    ];
    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({results})});
+  });
+  await page.route("**/api/v1/geo/reverse**",async route=>{
+   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,data:{
+    latitude:31.708,longitude:76.932,locality:"Mandi",subLocality:"",subdistrict:"Mandi",district:"Mandi",state:"Himachal Pradesh",
+    postcode:"175001",country:"India",countryCode:"IN",displayName:"Mandi, Himachal Pradesh",source:"OpenStreetMap Nominatim",
+    attribution:"© OpenStreetMap contributors",fetchedAt:"2026-11-21T12:00:00Z"},meta:{}})});
   });
   await page.route("https://api.open-meteo.com/v1/forecast**",async route=>{
    const requestUrl=new URL(route.request().url());
@@ -68,7 +82,7 @@ try{
   assert.equal(forecastDayParams.at(-1),"3");
   assert.equal(await page.locator("#weatherForecast .weather-forecast-day").count(),3);
   assert.match(await page.locator("#weatherForecast").innerText(),/65%/);
-  assert.match(await page.locator("#weatherCity").innerText(),/Mandi, Himachal Pradesh, India/);
+  assert.match(await page.locator("#weatherCity").innerText(),/^Mandi, Himachal Pradesh$/,viewport.name+": an Indian result is titled with its state and without a redundant country");
   pass(viewport.name+": search suggestions load exact selected coordinates");
 
   await page.locator("#locationInput").fill("no-such-place");
@@ -77,18 +91,21 @@ try{
 
   await page.locator("#useMyLocationBtn").click();
   await page.waitForFunction(()=>document.querySelector("#weatherSourceLabel")?.textContent==="DEVICE LOCATION");
-  assert.equal(weatherQueries.at(-1),"31.708,76.932");
-  assert.match(await page.locator("#weatherStatus").innerText(),/accuracy.*42/i);
+  await page.waitForFunction(()=>/Mandi, Himachal Pradesh/.test(document.querySelector("#weatherCity")?.textContent||""));
+  assert.equal(weatherQueries.at(-1),"31.708,76.932",viewport.name+": the forecast uses the precise fix, not the first coarse one");
+  assert.match(await page.locator("#weatherLocationNote").innerText(),/Accuracy ±42 m/,viewport.name+": measured accuracy is shown");
   const geoOptions=await page.evaluate(()=>window.__weatherGeoOptions);
-  assert.deepEqual(geoOptions,{enableHighAccuracy:true,timeout:15000,maximumAge:0},
-    viewport.name+": device location requests a fresh high-accuracy position with a bounded timeout");
-  pass(viewport.name+": device location prefers precise coordinates and reports measured accuracy");
+  assert.equal(geoOptions.enableHighAccuracy,true);
+  assert.equal(geoOptions.maximumAge,0,viewport.name+": device location never reuses a cached position");
+  assert.ok(geoOptions.timeout>=15000&&geoOptions.timeout<=30000,viewport.name+": device location has a bounded timeout");
+  pass(viewport.name+": device location keeps listening, uses the most precise fix, names the real place and reports accuracy");
 
   await page.locator("#useApproxLocationBtn").click();
   await page.waitForFunction(()=>document.querySelector("#weatherSourceLabel")?.textContent==="APPROXIMATE LOCATION");
   assert.equal(weatherQueries.at(-1),"31.708,76.932");
   const approximateOptions=await page.evaluate(()=>window.__weatherGeoOptions);
-  assert.deepEqual(approximateOptions,{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
+  assert.equal(approximateOptions.enableHighAccuracy,false);
+  assert.ok(approximateOptions.maximumAge>0&&approximateOptions.maximumAge<=600000);
   pass(viewport.name+": approximate low-accuracy location is opt-in and labelled");
 
   await page.locator('[data-lang="hi"]').click();

@@ -44,7 +44,7 @@ export function startMandiNavGuide() {
 
   const farmer = document.createElement("img");
   farmer.className = "mandi-nav-guide__farmer";
-  farmer.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Point.png", import.meta.url).href;
+  farmer.src = new URL("../Images/Characte_For_RateGPT/Characte_For_RateGPT_Point.webp", import.meta.url).href;
   farmer.alt = "";
   farmer.width = 300;
   farmer.height = 320;

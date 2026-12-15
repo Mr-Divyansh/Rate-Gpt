@@ -1,3 +1,4 @@
+import { linkedTimeoutSignal } from "./abort-signal.js";
 import { dateFromIsoDateKey, indiaDateWindow } from "./india-date.js";
 import { displayUnitForSource } from "./price-units.js";
 
@@ -111,10 +112,7 @@ async function loadHistory() {
   const controller = new AbortController();
   requestController = controller;
   const requestId = ++requestSequence;
-  const signal = AbortSignal.any([
-    controller.signal,
-    AbortSignal.timeout(15_000),
-  ]);
+  const { signal, cleanup: cleanupSignal } = linkedTimeoutSignal(controller.signal, 15_000);
   setStatus(message("loading"));
   tableWrap.hidden = true;
 
@@ -157,6 +155,7 @@ async function loadHistory() {
       "error",
     );
   } finally {
+    cleanupSignal();
     if (requestId === requestSequence && requestController === controller) {
       requestController = null;
     }

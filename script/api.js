@@ -1,5 +1,7 @@
 /* Shared API access + remembered location. Endpoints are unchanged from the original build. */
 
+import { linkedTimeoutSignal } from "./abort-signal.js";
+
 const FILTER_CACHE_TTL_MS = 15 * 60 * 1000;
 const FILTER_CACHE_PREFIX = "rategpt.filters.v2:";
 
@@ -58,33 +60,34 @@ const filterRefreshes = new Map();
 
 export async function requestJson(path, options = {}) {
   const { timeoutMs = 20_000, signal: callerSignal, ...fetchOptions } = options;
-  const timeoutSignal = AbortSignal.timeout(timeoutMs);
-  const signal = callerSignal
-    ? AbortSignal.any([callerSignal, timeoutSignal])
-    : timeoutSignal;
-  const response = await fetch(path, {
-    ...fetchOptions,
-    signal,
-    headers: { Accept: "application/json", ...fetchOptions.headers },
-  });
-  const contentType = response.headers.get("content-type") || "";
-  if (!contentType.includes("application/json")) {
-    throw new Error(
-      response.ok
-        ? "The server returned an unexpected response."
-        : `The server returned HTTP ${response.status}.`,
-    );
+  const { signal, cleanup } = linkedTimeoutSignal(callerSignal, timeoutMs);
+  try {
+    const response = await fetch(path, {
+      ...fetchOptions,
+      signal,
+      headers: { Accept: "application/json", ...fetchOptions.headers },
+    });
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error(
+        response.ok
+          ? "The server returned an unexpected response."
+          : `The server returned HTTP ${response.status}.`,
+      );
+    }
+    const payload = await response.json();
+    if (payload?.meta && response.headers.get("x-vercel-cache") === "HIT") {
+      payload.meta.cacheStatus = "temporary-cache";
+    }
+    if (!response.ok || payload?.success !== true) {
+      throw new Error(
+        payload?.error?.message || `The request failed (HTTP ${response.status}).`,
+      );
+    }
+    return payload;
+  } finally {
+    cleanup();
   }
-  const payload = await response.json();
-  if (payload?.meta && response.headers.get("x-vercel-cache") === "HIT") {
-    payload.meta.cacheStatus = "temporary-cache";
-  }
-  if (!response.ok || payload?.success !== true) {
-    throw new Error(
-      payload?.error?.message || `The request failed (HTTP ${response.status}).`,
-    );
-  }
-  return payload;
 }
 
 export async function fetchFilters({ state = "", district = "" } = {}) {

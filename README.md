@@ -1,17 +1,51 @@
 # Rate-GPT
 
-Rate-GPT is an agricultural market-intelligence platform for exploring government-reported mandi prices by crop and location. The site helps users compare reported minimum, maximum and modal prices alongside market and arrival-date context.
+Rate-GPT is a mandi-price discovery website for Indian farmers, traders, students, and researchers. It retrieves government-reported market observations and displays minimum, maximum, modal and arrival-date values when those fields are actually available.
+
+## Project leadership
+
+- **Project Owner & Platform Lead:** Mr. Divyansh — leads Rate-GPT's product direction, technical strategy and platform development. [GitHub](https://github.com/Mr-Divyansh)
+- **Founder:** Abhay Gautam — founder of Rate-GPT, credited with starting the project and shaping its founding direction. [GitHub](https://github.com/AbhayWebWorld)
+
+Official team information: https://rategpt.cv/about.html. These labels describe the project's stated roles; repository contribution statistics are a separate measure of recorded GitHub activity and are not used to determine founder or owner status.
+
+Rate-GPT is not a price-prediction service. A successful fetch means the source was queried; it does not mean the observation is a real-time trading quote. Always check the arrival date, source and unit, and confirm a current offer with the relevant mandi.
 
 ## Public production architecture
 
-The public site is served through a Cloudflare Worker with static assets. The Worker handles the public history, trend and sync-status routes using **Cloudflare D1** for rolling mandi-price snapshots, while ordinary live-price API requests are forwarded to the existing API origin. The public D1 history collector runs on a scheduled Cloudflare Worker Cron trigger and processes bounded, resumable batches.
+The public website at `https://rategpt.cv` uses this request path:
 
-The currently integrated live price observations come from the Government of India OGD / AGMARKNET resource. The AGMARKNET 2.0 filters endpoint supplies administrative directory information; it is not treated as a separate price-observation feed. Rate-GPT does not invent missing prices or treat unverified sources as independent confirmations.
+```text
+Browser → Cloudflare Worker → static assets / API routing
+                            ├─ history, trend and sync-status → Cloudflare D1
+                            └─ ordinary API requests → Vercel Express API
+                                                       ├─ live prices → OGD / AGMARKNET
+                                                       └─ location directory → AGMARKNET 2.0
 
-For implementation details, data-flow boundaries and legacy-origin notes, see [Architecture](docs/architecture.md).
+Cloudflare Worker Cron (every 10 minutes)
+  → bounded, resumable pages from the live OGD API
+  → daily snapshots in Cloudflare D1
+  → 15-calendar-day rolling retention
+```
 
+The live price adapter currently uses the Government of India OGD / AGMARKNET resource. AGMARKNET 2.0 supplies the administrative state, district, market and commodity directory; its directory is not a second price feed. The public Worker serves history from the D1 database bound in `wrangler.jsonc`.
+
+The Vercel Express origin still contains legacy MongoDB history routes for direct-origin/local compatibility. The public `rategpt.cv` Worker intercepts the public history, trend and sync-status routes and uses D1 instead. See [Cloudflare deployment](docs/cloudflare-deployment.md) and [architecture](docs/architecture.md).
+
+## Data coverage and limitations
+
+- Registered mandis are directory entries, not proof that a mandi published a price for a particular date.
+- The national snapshot job collects only observations the OGD feed actually returns. It can be marked partial when the upstream pagination limit is reached.
+- The source does not provide a reliable historical-date filter through the current public price API. Snapshots cannot be backfilled for dates before collection began.
+- Missing source units remain unknown; Rate-GPT does not assume every value is `Rs/Quintal`.
+- A mandi without a returned observation remains without a price. Rate-GPT does not create, infer or silently reuse an old quote as today's price.
+
+See [live-data coverage and source limitations](docs/live-data-coverage.md) and the [All-India aggregation execution plan](docs/all-india-mandi-aggregation-plan.md).
 ## Engineering documentation
 
+- Node.js 20 or newer
+- npm
+- An OGD API key configured server-side for the Vercel Express API
 - [API reference](docs/api.md)
 - [Deployment guide](docs/deployment.md)
 - [Environment configuration](docs/environment.md)
@@ -26,9 +60,38 @@ Install the locked dependencies and use the project scripts:
 ```sh
 npm ci
 npm run dev
-npm run build
+```
+
+Set `DATA_GOV_API_KEY` in `.env`; do not commit it or put it in browser code. The legacy Vercel-origin history routes can use `MONGODB_URI` and `CRON_SECRET`, but those variables are not required for the public Cloudflare D1 history path. Set `VITE_WEB3FORMS_ACCESS_KEY` to enable the public contact form. The Weather page uses Open-Meteo and requires no API key.
+
+The local Express API and site are available at `http://localhost:3000`. Use `/api/v1/health` for a basic process check; it does not verify a particular government-data request. The production Worker configuration is in `wrangler.jsonc`.
+
+## Verification
+
+```bash
 npm test
+npm run build
+npm run test:integration
+npm run test:api-contract
+npm run test:agmarknet2
+npm run test:site
+npm run test:responsive
+npm run test:release-gate
 npm run lint
 ```
+
+The CI workflow runs deterministic tests, the public AGMARKNET directory check, dependency audit, TypeScript checks and production build. Production smoke checks run after a successful main-branch CI workflow and verify the deployed commit before checking public endpoints.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [API contract](docs/api.md)
+- [Environment](docs/environment.md)
+- [Security](docs/security.md)
+- [Deployment](docs/deployment.md)
+- [Cloudflare deployment](docs/cloudflare-deployment.md)
+- [Live-data coverage and limitations](docs/live-data-coverage.md)
+- [Mandi source discovery matrix](docs/mandi-source-discovery.md)
+- [All-India aggregation execution plan](docs/all-india-mandi-aggregation-plan.md)
 
 Some integration and production checks require the relevant configured services and environment variables. See the deployment and environment guides before running those checks.

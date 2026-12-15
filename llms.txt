@@ -26,6 +26,16 @@ These labels describe the project's stated leadership roles. They do not assert 
 - Project owner — Mr. Divyansh: https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg
 - Co-Founder — Abhay Gautam: https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg
 
+## Farmer guides (original explainers, English and Hindi)
+- Hub: https://rategpt.cv/guides.html
+- How to read a mandi price report (minimum, maximum, modal): https://rategpt.cv/guide-reading-mandi-price-reports.html
+- Quintal, kilogram and tonne price conversion: https://rategpt.cv/guide-quintal-kg-tonne-price-conversion.html
+- Why mandi prices differ between markets: https://rategpt.cv/guide-why-mandi-prices-differ.html
+- MSP and mandi prices: https://rategpt.cv/guide-msp-and-mandi-prices.html
+- Reading a weather forecast before farm work: https://rategpt.cv/guide-reading-weather-before-farm-work.html
+- Keeping your own price record: https://rategpt.cv/guide-keep-your-own-price-record.html
+- Where Rate-GPT's data comes from and its limits: https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html
+
 ## Machine-readable API
 - OpenAPI specification: https://rategpt.cv/openapi.json
 - API discovery: https://rategpt.cv/api/v1/

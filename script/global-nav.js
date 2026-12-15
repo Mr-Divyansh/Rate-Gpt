@@ -12,6 +12,7 @@ const LINKS = [
   ["nav.home", "index.html"],
   ["nav.prices", "mandi-prices.html"],
   ["nav.weather", "weather.html"],
+  ["nav.guides", "guides.html"],
   ["nav.about", "about.html"],
   ["nav.contact", "contact.html"],
 ];
@@ -151,7 +152,8 @@ function navLink([key, href]) {
   const a = document.createElement("a");
   a.href = href;
   a.dataset.i18n = key;
-  if (href === currentPage) a.setAttribute("aria-current", "page");
+  // Guide articles (guide-*.html) belong to the Guides section.
+  if (href === currentPage || (href === "guides.html" && currentPage.startsWith("guide-"))) a.setAttribute("aria-current", "page");
   return a;
 }
 function brand(className) {
@@ -313,6 +315,7 @@ function renderFooter(footer) {
   const footerLinks = [
     ["nav.home", "/", "home"],
     ["nav.prices", "/mandi-prices.html", "chart"],
+    ["nav.guides", "/guides.html", "book"],
     ["nav.about", "/about.html", "info"],
     ["nav.contact", "/contact.html", "mail"],
   ];
@@ -447,10 +450,12 @@ onLangChange(applySharedTranslations);
 // Localise the static educational sections without replacing their semantic HTML.
 function applyEditorialTranslations() {
   const language = getLang() === "hi" ? "hi" : "en";
-  document.querySelectorAll(".editorial-section [data-en][data-hi], #advertising-privacy [data-en][data-hi]").forEach((element) => {
+  document.querySelectorAll(".editorial-section [data-en][data-hi], #advertising-privacy [data-en][data-hi], .guide-page [data-en][data-hi]").forEach((element) => {
     const translated = element.dataset[language];
     if (translated) element.textContent = translated;
   });
+  const skip = document.querySelector(".skip-link");
+  if (skip) skip.textContent = language === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content";
 }
 applyEditorialTranslations();
 onLangChange(applyEditorialTranslations);

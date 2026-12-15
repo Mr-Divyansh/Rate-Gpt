@@ -11,6 +11,14 @@ const pages = [
   ["weather.html", "https://rategpt.cv/weather.html"],
   ["privacy.html", "https://rategpt.cv/privacy.html"],
   ["terms.html", "https://rategpt.cv/terms.html"],
+  ["guides.html", "https://rategpt.cv/guides.html"],
+  ["guide-reading-mandi-price-reports.html", "https://rategpt.cv/guide-reading-mandi-price-reports.html"],
+  ["guide-quintal-kg-tonne-price-conversion.html", "https://rategpt.cv/guide-quintal-kg-tonne-price-conversion.html"],
+  ["guide-why-mandi-prices-differ.html", "https://rategpt.cv/guide-why-mandi-prices-differ.html"],
+  ["guide-msp-and-mandi-prices.html", "https://rategpt.cv/guide-msp-and-mandi-prices.html"],
+  ["guide-reading-weather-before-farm-work.html", "https://rategpt.cv/guide-reading-weather-before-farm-work.html"],
+  ["guide-keep-your-own-price-record.html", "https://rategpt.cv/guide-keep-your-own-price-record.html"],
+  ["guide-how-rate-gpt-gets-its-data.html", "https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html"],
 ] as const;
 
 let passed = 0;
@@ -88,7 +96,7 @@ async function simulateServiceWorkerActivation(source: string) {
       clients: { claim: async () => { claimedClients = true; } },
     },
     caches: {
-      keys: async () => ["rate-gpt-shell-v4", "rate-gpt-shell-v5", "unrelated-cache"],
+      keys: async () => ["rate-gpt-shell-v5", "rate-gpt-shell-v6", "unrelated-cache"],
       delete: async (key: string) => { deletedCaches.push(key); return true; },
     },
   });
@@ -137,9 +145,9 @@ async function main() {
     check(/<meta\s+name="twitter:card"\s+content="summary_large_image"/.test(html), `${file}: Twitter card`);
     check(/<meta\s+name="twitter:image"\s+content="https:\/\//.test(html), `${file}: absolute Twitter image URL`);
     if (file === "index.html") {
-      check(html.includes("https://rategpt.cv/Images/link-image.png?v=20261122") &&
-        html.includes('property="og:image:type" content="image/png"') &&
-        html.includes('property="og:image:alt" content="Rate-GPT — Government Mandi Prices"') &&
+      check(html.includes("https://rategpt.cv/Images/Logo.webp?v=20261215") &&
+        html.includes('property="og:image:type" content="image/webp"') &&
+        html.includes('property="og:image:alt" content="Rate-GPT official logo"') &&
         html.includes('property="og:image:secure_url"'),
         "homepage restores the existing Rate-GPT social image with explicit crawler metadata and cache refresh");
     }
@@ -210,7 +218,7 @@ async function main() {
     "a required offline-shell failure rejects installation and removes its incomplete cache");
   const activation = await simulateServiceWorkerActivation(serviceWorker);
   check(activation.deletedCaches.length === 1 &&
-    activation.deletedCaches[0] === "rate-gpt-shell-v4" &&
+    activation.deletedCaches[0] === "rate-gpt-shell-v5" &&
     activation.claimedClients,
     "activation deletes the previous Rate-GPT shell cache and claims clients without touching unrelated caches");
 
@@ -296,7 +304,7 @@ async function main() {
   }
   check(aboutSchemaValid, "About page JSON-LD uses the same owner/founder identity as the homepage");
 
-  const machineReadable = await readFile("llms.txt", "utf8");
+  const machineReadable = (await readFile("llms.txt", "utf8")).replace(/\r\n/g, "\n");
   check(machineReadable.includes("Q: Who owns Rate-GPT?\nA: Mr. Divyansh is the project owner and platform lead of Rate-GPT.") &&
     machineReadable.includes("Q: Who is the founder of Rate-GPT?\nA: Abhay Gautam is a co-founder of Rate-GPT.") &&
     machineReadable.includes("https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg") &&

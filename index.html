@@ -18,9 +18,9 @@
   <title>Government Mandi Prices | Rate-GPT</title>
   <link rel="preload" as="image" href="/Images/Indian Farmer Using Rate-GPT Tablet.webp" fetchpriority="high">
   <!-- Preload the small onboarding character artwork so every tutorial step is ready before it is shown. -->
-  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png" fetchpriority="high">
-  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Thinking.png" fetchpriority="high">
-  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Tell.png" fetchpriority="high">
+  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Thinking.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Tell.webp" fetchpriority="high">
   <!-- Load optional brand fonts without blocking the first text paint on slow mobile networks. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="style/base.css">
   <link rel="stylesheet" href="style/style.css?v=home-hero-overlap-20261202">
-  <link rel="stylesheet" href="/style/adsense-content.css?v=home-editorial-spacing-center-20261202">
+  <link rel="stylesheet" href="/style/adsense-content.css?v=home-editorial-spacing-center-20261202-adfix-20261213">
   <link rel="stylesheet" href="style/mandi-nav-guide.css">
   <!-- The homepage welcome dialog is shown immediately; fetch its small stylesheet early. -->
   <link rel="preload" as="style" href="/style/onboarding.css">
@@ -122,11 +122,17 @@
     <link rel="stylesheet" href="/style/footer-redesign.css?v=footer-unified-20261129">
     <link rel="stylesheet" href="/flow-button.css?v=20261128-flow-01">
     <link rel="stylesheet" href="/style/presentation-refinement.css?v=20261202-competition-contrast">
-  <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261213">
+  <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261213-2">
 </head>
 <body class="page-home">
   <a class="skip-link" href="#main-content" data-i18n="nav.skip">Skip to main content</a>
-  <header class="site-header"></header>
+  <header class="site-header">
+      <noscript>
+        <nav class="noscript-nav" aria-label="Main navigation">
+          <a href="/">Home</a> · <a href="/mandi-prices.html">Mandi prices</a> · <a href="/weather.html">Weather</a> · <a href="/guides.html">Guides</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a>
+        </nav>
+      </noscript>
+    </header>
 
   <main id="main-content" tabindex="-1">
     <section class="hero wrap" aria-labelledby="homeTitle">
@@ -138,7 +144,6 @@
         <div class="hero-actions">
           <a class="btn btn-primary flow-button" href="mandi-prices.html">
 
-            
             <span class="flow-button-arrow flow-button-arrow-left" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <span class="flow-button-label" data-i18n="home.go">See prices</span>
             <span class="flow-button-surface" aria-hidden="true"></span>
@@ -205,12 +210,13 @@
         <h3 data-en="How to use Rate-GPT responsibly" data-hi="Rate-GPT का सही उपयोग कैसे करें">How to use Rate-GPT responsibly</h3>
         <p data-en="Select a state, district and mandi, then search for a crop. Compare records from similar dates and check the unit before comparing prices. Consider crop variety, quality, transport costs, fees and local demand. Rate-GPT displays reported observations; it does not set prices, predict future rates, certify a buyer or replace advice from your local mandi." data-hi="राज्य, जिला और मंडी चुनें, फिर फसल खोजें। मिलती-जुलती तारीखों के रिकॉर्ड की तुलना करें और भाव मिलाने से पहले इकाई जाँचें। फसल की किस्म, गुणवत्ता, परिवहन खर्च, शुल्क और स्थानीय मांग भी देखें। Rate-GPT दर्ज जानकारी दिखाता है; यह भाव तय नहीं करता, भविष्य के भाव की भविष्यवाणी नहीं करता, खरीदार प्रमाणित नहीं करता और स्थानीय मंडी की सलाह का विकल्प नहीं है।">Select a state, district and mandi, then search for a crop. Compare records from similar dates and check the unit before comparing prices. Consider crop variety, quality, transport costs, fees and local demand. Rate-GPT displays reported observations; it does not set prices, predict future rates, certify a buyer or replace advice from your local mandi.</p>
         <a class="editorial-link" href="mandi-prices.html" data-en="Explore mandi prices →" data-hi="मंडी भाव देखें →">Explore mandi prices →</a>
+        <a class="editorial-link" href="guides.html" data-en="Read the farmer guides →" data-hi="किसान गाइड पढ़ें →">Read the farmer guides →</a>
       </div>
       <p class="editorial-source" data-en="Data context: market observations are sourced from government-reported mandi data. Publication timing and completeness are controlled by the source." data-hi="डेटा संदर्भ: बाजार के रिकॉर्ड सरकारी मंडी डेटा से लिए जाते हैं। रिकॉर्ड कब प्रकाशित होंगे और कितने उपलब्ध होंगे, यह स्रोत पर निर्भर करता है।">Data context: market observations are sourced from government-reported mandi data. Publication timing and completeness are controlled by the source.</p>
     </section>
 
     <!-- AdSense: reserved space between editorial guide and page footer -->
-    <div class="ad-unit">
+    <div class="ad-unit" hidden>
       <span class="ad-label" data-i18n="ads.advertisement">Advertisement</span>
       <div class="ad-container">
         <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8974289498807134" data-ad-slot="placeholder-home-1" data-ad-format="auto" data-full-width-responsive="true"></ins>
@@ -234,7 +240,7 @@
         title="Rate-GPT video demo"
         loading="lazy"
         referrerpolicy="strict-origin-when-cross-origin"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowfullscreen></iframe>
     </div>
     <div class="demo-dialog-foot">
@@ -245,6 +251,14 @@
       </div>
     </div>
   </dialog>
+
+  <footer class="site-footer">
+    <noscript>
+      <nav class="noscript-nav" aria-label="Footer">
+        <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a> · <a href="/contact.html">Contact</a>
+      </nav>
+    </noscript>
+  </footer>
 
   <script type="module" src="/script/global-nav.js"></script>
   <script type="module" src="/script/mandi-nav-guide.js"></script>
