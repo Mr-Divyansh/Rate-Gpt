@@ -1,6 +1,5 @@
 import http from "http";
 import type { AddressInfo } from "net";
-import { createApiApp } from "../../../server.ts";
 import { normalizeAgmarknetStateName } from "../services/agmarknet2Service.js";
 
 const apiKey = "integration-only-upstream-key";
@@ -309,6 +308,8 @@ function assert(condition: boolean, name: string, detail = "") {
 
 async function main() {
   const upstreamAddress = await listen(upstream);
+  delete process.env.MONGODB_URI;
+  process.env.VERCEL = "1";
   process.env.DATA_GOV_API_KEY = apiKey;
   process.env.DATA_GOV_API_BASE_URL =
     `http://127.0.0.1:${upstreamAddress.port}/resource`;
@@ -317,6 +318,7 @@ async function main() {
   process.env.GEOCODER_BASE_URL = `http://127.0.0.1:${upstreamAddress.port}/geocoder`;
   process.env.NODE_ENV = "test";
   process.env.VERCEL_GIT_COMMIT_SHA = "integration-test-commit";
+  const { createApiApp } = await import("../../../server.ts");
   const app = createApiApp();
   const apiServer = http.createServer(app);
   const apiAddress = await listen(apiServer);
