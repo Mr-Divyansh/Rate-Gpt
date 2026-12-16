@@ -62,7 +62,11 @@ try {
     });
     const page = await context.newPage();
     const pageErrors = [];
-    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("pageerror", (error) => pageErrors.push({
+      message: error.message,
+      stack: error.stack || "",
+      page: page.url(),
+    }));
 
     const homeResponse = await page.goto(baseUrl + "/", {
       waitUntil: "domcontentloaded",
