@@ -17,7 +17,9 @@ const LINKS = [
   ["nav.contact", "contact.html"],
 ];
 
-const currentPage = window.location.pathname.split("/").pop()?.toLowerCase() || "index.html";
+// Match both static filenames (/about.html) and the clean URLs served in production (/about).
+const currentPath = window.location.pathname.replace(/\\/+$/, "").toLowerCase();
+const currentPage = (currentPath.split("/").pop() || "index").replace(/\\.html?$/, "");
 
 // Shared Light / Dark theme preference with a smooth circle View Transition.
 const THEME_KEY = "rateGptTheme";
@@ -152,8 +154,12 @@ function navLink([key, href]) {
   const a = document.createElement("a");
   a.href = href;
   a.dataset.i18n = key;
+  // Compare normalized page names so clean URLs and .html URLs share one active state.
+  const targetPage = href.toLowerCase().replace(/^\\//, "").replace(/\\.html?$/, "");
   // Guide articles (guide-*.html) belong to the Guides section.
-  if (href === currentPage || (href === "guides.html" && currentPage.startsWith("guide-"))) a.setAttribute("aria-current", "page");
+  if (targetPage === currentPage || (targetPage === "guides" && currentPage.startsWith("guide-"))) {
+    a.setAttribute("aria-current", "page");
+  }
   return a;
 }
 function brand(className) {
