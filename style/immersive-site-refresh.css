@@ -594,6 +594,11 @@ body header.site-header .site-nav-footer { display:none; }
 }
 
 /* The homepage board is a paper surface in light mode and a deep forest surface in dark mode. */
+html[data-theme="light"] .page-home #rateBoard {
+  border:1px solid #dce8dc !important;
+  background:#f7fbf5 !important;
+  color:#172a22 !important;
+}
 .page-home #rateBoard .board-head h2,
 .page-home #rateBoard .board-trend,
 .page-home #rateBoard .board-foot a,
