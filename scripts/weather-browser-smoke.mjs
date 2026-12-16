@@ -51,11 +51,13 @@ try {
     await context.addInitScript(() => {
       window.__weatherGpsScenario = "success";
       window.__weatherGeoOptions = null;
+      window.__weatherGeoOptionsHistory = [];
       Object.defineProperty(navigator, "geolocation", {
         configurable: true,
         value: {
           watchPosition(success, error, options) {
             window.__weatherGeoOptions = options;
+            window.__weatherGeoOptionsHistory.push(options);
             const scenario = window.__weatherGpsScenario;
             if (scenario === "unavailable") {
               setTimeout(() => error({ code: 2, message: "location unavailable" }), 10);
@@ -63,6 +65,10 @@ try {
             }
             if (scenario === "timeout") {
               setTimeout(() => error({ code: 3, message: "location timeout" }), 10);
+              return 1;
+            }
+            if (scenario === "precise-timeout-approx-success" && options.enableHighAccuracy) {
+              setTimeout(() => error({ code: 3, message: "precise location timeout" }), 10);
               return 1;
             }
             const outside = scenario === "outside";
@@ -356,6 +362,20 @@ try {
         assert.equal(await page.locator("#retryWeatherLocationBtn").isVisible(), true);
       }
       pass("GPS unavailable and timeout: both stop promptly, announce errors and expose retry");
+
+      await setGpsScenario("precise-timeout-approx-success");
+      requestOrder.length = 0;
+      const locationAttemptsBeforeFallback = await page.evaluate(() => window.__weatherGeoOptionsHistory.length);
+      await page.getByRole("button", { name: "Use My Location" }).click();
+      await page.waitForFunction(() => document.querySelector("#weatherSourceLabel")?.textContent === "APPROXIMATE LOCATION");
+      const fallbackOptions = await page.evaluate((start) => window.__weatherGeoOptionsHistory.slice(start), locationAttemptsBeforeFallback);
+      assert.equal(fallbackOptions.length, 2, "a precise timeout makes one approximate device-location retry");
+      assert.equal(fallbackOptions[0].enableHighAccuracy, true);
+      assert.equal(fallbackOptions[1].enableHighAccuracy, false);
+      assert.ok(requestOrder.indexOf("reverse") >= 0 && requestOrder.indexOf("reverse") < requestOrder.indexOf("weather"),
+        "the fallback location is still verified before weather is requested");
+      assert.equal(weatherQueries.at(-1).latitude, "31.708");
+      pass("GPS timeout: the page retries with an honest approximate device fix and verifies India");
 
       reverseCountryCode = "US";
       const requestsBeforeOutside = weatherQueries.length;

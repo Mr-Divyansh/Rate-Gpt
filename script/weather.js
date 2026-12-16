@@ -479,7 +479,7 @@ import {
   }
 
   async function useDeviceLocation(mode = "precise") {
-    const source = mode === "approximate" ? "approximate" : "device";
+    let source = mode === "approximate" ? "approximate" : "device";
     clearMessages();
     closeSuggestions();
     retryLocationButton.hidden = true;
@@ -503,15 +503,24 @@ import {
       // Keep listening for a few seconds: the first fix is often a coarse Wi-Fi/network
       // position, and the best one is what we use. Never reuse a stale cached position
       // in precise mode.
-      const fix = await getBestPosition({
+      const readPosition = (approximate) => getBestPosition({
         signal: controller.signal,
-        ...(mode === "approximate"
+        ...(approximate
           ? { highAccuracy: false, maximumAge: 120000, targetAccuracy: 5000, acceptableAccuracy: 5000, patienceMs: 0, maxWaitMs: 12000 }
           : {}),
         onProgress: (progress) => {
           if (locateController === controller) setStatus(t("weather.improvingAccuracy",{accuracy:formatAccuracy(progress.accuracy)}), true);
         },
       });
+      let fix;
+      try {
+        fix = await readPosition(mode === "approximate");
+      } catch (error) {
+        if (mode === "approximate" || error?.code !== "timeout") throw error;
+        source = "approximate";
+        setStatus(t("weather.locationApproxRetry"), true);
+        fix = await readPosition(true);
+      }
       if (controller.signal.aborted) return;
       const place = await reversePlace(fix.latitude,fix.longitude,{ signal: controller.signal });
       if (controller.signal.aborted) return;
