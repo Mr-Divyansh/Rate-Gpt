@@ -540,6 +540,21 @@ html[data-theme="dark"] body header.site-header .menu-toggle {
   body header.site-header .menu-toggle {
     display: block !important;
   }
+
+  body header.site-header .theme-toggle,
+  body header.site-header .menu-toggle {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    flex-basis: 44px !important;
+  }
+
+  body header.site-header .lang-toggle { height: 48px; }
+  body header.site-header .lang-toggle button {
+    min-width: 36px;
+    min-height: 44px;
+  }
 }
 
 @media (min-width: 901px) {

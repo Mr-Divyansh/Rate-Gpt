@@ -1,10 +1,10 @@
 import { handleMandiHistoryRequest, runMandiHistorySyncBatch, type HistoryDatabase } from "./mandi-history.js";
+import { handleWeatherRequest, type WeatherEnv } from "./weather.js";
 
-interface Env {
+interface Env extends WeatherEnv {
   ASSETS: {
     fetch(request: Request): Promise<Response>;
   };
-  RATE_GPT_API_ORIGIN?: string;
   HISTORY_DB?: HistoryDatabase;
 }
 
@@ -21,7 +21,7 @@ const DEFAULT_API_ORIGIN = "https://rate-gpt.vercel.app";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy":
-    "default-src 'self' https://*.clarity.ms https://c.bing.com; base-uri 'self'; object-src 'none'; script-src 'self' https://pagead2.googlesyndication.com https://*.clarity.ms https://ep2.adtrafficquality.google; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https://*.clarity.ms https://c.bing.com https://ep1.adtrafficquality.google; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.web3forms.com https://*.clarity.ms https://c.bing.com https://ep1.adtrafficquality.google https://pagead2.googlesyndication.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google https://www.google.com; form-action 'self' https://api.web3forms.com; frame-ancestors 'none'",
+  "default-src 'self' https://*.clarity.ms https://c.bing.com; base-uri 'self'; object-src 'none'; script-src 'self' https://pagead2.googlesyndication.com https://*.clarity.ms https://ep2.adtrafficquality.google; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https://cdn.weatherapi.com https://*.clarity.ms https://c.bing.com https://ep1.adtrafficquality.google; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.web3forms.com https://*.clarity.ms https://c.bing.com https://ep1.adtrafficquality.google https://pagead2.googlesyndication.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google https://www.google.com; form-action 'self' https://api.web3forms.com; frame-ancestors 'none'",
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -68,6 +68,10 @@ export default {
     }
 
     if (isApiRequest(url.pathname)) {
+      if (url.pathname === "/api/weather") {
+        return addSecurityHeaders(await handleWeatherRequest(request, env));
+      }
+
       const historyResponse = await handleMandiHistoryRequest(request, env);
       if (historyResponse) return addSecurityHeaders(historyResponse);
 

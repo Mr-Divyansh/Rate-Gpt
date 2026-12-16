@@ -210,6 +210,10 @@ body.page-weather {
   gap: 10px 16px;
 }
 .weather-location-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   min-height: 48px;
   border: 1px solid #cfdecf;
   border-radius: 10px;
@@ -217,6 +221,13 @@ body.page-weather {
   color: #20583b;
   white-space: normal;
 }
+.weather-location-actions .btn svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+.weather-location-actions [hidden] { display: none !important; }
+.weather-retry-location { border-style: dashed !important; }
 .weather-text-button {
   min-height: 44px;
   padding: 8px 2px;
@@ -371,7 +382,13 @@ body.page-weather {
   letter-spacing: -.07em;
   font-variant-numeric: tabular-nums;
 }
-.weather-main-reading > div { display: flex; flex-direction: column; gap: 4px; }
+.weather-current-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.weather-condition-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.weather-condition-icon[hidden] { display: none; }
 .weather-condition { color: #f5fff7; font-size: 1.14rem; font-weight: 750; }
 .weather-feels-like { color: rgba(245, 255, 247, .85); font-size: .9rem; }
 .weather-details {
