@@ -58,7 +58,7 @@ for (const [page, html] of pageContents) {
       : " does not load the AdSense code on a utility, legal or non-monetized page"),
   );
   check(
-    !/<ins\\b[^>]*class=["'][^"']*\\badsbygoogle\\b/i.test(html),
+    !/<ins\b[^>]*class=["'][^"']*\badsbygoogle\b/i.test(html),
     page + " has no unconfigured or placeholder display ad unit",
   );
 }
