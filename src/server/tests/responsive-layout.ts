@@ -154,7 +154,7 @@ async function main() {
     sharedNavbarCss.includes('html[data-theme="dark"]'),
     "all public pages load one shared full-width navbar with consistent full-height responsive drawer and theme styling");
   check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
-      html.includes('/style/immersive-site-refresh.css?v=20261216-integrated-header-v4') &&
+      html.includes('/style/immersive-site-refresh.css?v=20261216-integrated-header-v5') &&
       html.includes('/script/global-nav.js?v=20261216-mobile-menu-v3')) &&
     globalNav.includes('["nav.home", "index.html", "home"]') &&
     globalNav.includes('className = "site-nav-icon"') &&
@@ -164,13 +164,13 @@ async function main() {
     immersiveCss.includes('body .nav-backdrop {') &&
     immersiveCss.includes('backdrop-filter:blur(6px) saturate(.82)') &&
     immersiveCss.includes('body header.site-header .header-actions {') &&
-    immersiveCss.includes('width:min(84vw,360px) !important') &&
-    immersiveCss.includes('height:calc(100dvh - 20px) !important') &&
-    /body header\.site-header \.site-nav-footer\s*\{[^}]*border:1px solid rgba\(30,104,67,\.12\);[^}]*border-radius:18px;[^}]*background:rgba\(255,255,255,\.54\);/s.test(immersiveCss) &&
+    immersiveCss.includes('width:min(88vw,390px) !important') &&
+    immersiveCss.includes('height:calc(100dvh - 16px) !important') &&
+    /body header\.site-header \.site-nav-footer\s*\{[^}]*margin-top:auto;[^}]*border-top:1px solid rgba\(25,75,48,\.12\);/s.test(immersiveCss) &&
     !/@media \(max-width:900px\)\s*\{\s*body header\.site-header \.site-nav\s*\{[^}]*background:rgba\(255,255,255,\.98\) !important;/s.test(immersiveCss) &&
     immersiveCss.includes('body header.site-header .site-nav.is-open a:nth-of-type(6)') &&
     immersiveCss.includes('@media (prefers-reduced-motion:reduce)'),
-    "mobile navigation uses a contained frosted drawer, branded footer, blurred backdrop and reduced-motion-safe stagger");
+    "mobile navigation uses the shared frosted drawer, logo footer, blurred backdrop and reduced-motion-safe stagger");
   check(/body header\.site-header\s*\{[^}]*top:0 !important;[^}]*width:100% !important;[^}]*margin:0 !important;[^}]*border-radius:0 !important;[^}]*background:var\(--ivory,#f5f6ef\) !important;[^}]*box-shadow:none !important;/s.test(immersiveCss) &&
     /html\[data-theme="dark"\] body header\.site-header\s*\{[^}]*background:var\(--ivory,#151411\) !important;[^}]*box-shadow:none !important;[^}]*border-bottom-color:rgba\(222,239,225,\.09\) !important;/s.test(immersiveCss) &&
     /@media \(max-width:900px\)[\s\S]*?body header\.site-header \{[^}]*top:0 !important;[^}]*width:100% !important;[^}]*margin:0 !important;[^}]*border-radius:0 !important;/s.test(immersiveCss),
