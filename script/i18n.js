@@ -146,16 +146,10 @@ const STRINGS = {
     "weather.loading": "Loading…",
     "weather.current": "CURRENT CONDITIONS",
     "weather.searchResult": "SELECTED PLACE",
-<<<<<<< HEAD
-    "weather.approxLocationSuccess": "Showing weather from your browser's lower-accuracy location. It may be less precise.",
-    "weather.locationAccuracy": "Device location received (accuracy about ±{meters} m).",
-    "weather.source": "Weather data provided by Open-Meteo.",
-=======
     "weather.source": "Weather data provided by {provider}.",
     "weather.indiaOnly": "Weather is available only for locations in India. Search for an Indian city or village instead.",
     "weather.locationVerification": "We could not verify that location. Please try again or search for an Indian place.",
     "weather.rateLimited": "Weather services are busy right now. Please try again shortly.",
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
     "weather.forecastTitle": "3-day outlook",
     "weather.forecastNote": "Forecasts are estimates and can change. Check local advisories before making weather-sensitive decisions.",
     "weather.rainChance": "Rain chance",
@@ -542,16 +536,10 @@ const STRINGS = {
     "weather.loading": "लोड हो रहा है…",
     "weather.current": "मौजूदा मौसम",
     "weather.searchResult": "चुनी गई जगह",
-<<<<<<< HEAD
-    "weather.approxLocationSuccess": "आपके ब्राउज़र की कम-सटीकता वाली लोकेशन का मौसम दिखाया जा रहा है। यह कम सटीक हो सकता है।",
-    "weather.locationAccuracy": "डिवाइस लोकेशन मिली (लगभग ±{meters} मीटर सटीकता)।",
-    "weather.source": "मौसम की जानकारी Open-Meteo से।",
-=======
     "weather.source": "मौसम की जानकारी {provider} से।",
     "weather.indiaOnly": "मौसम की जानकारी केवल भारत की जगहों के लिए उपलब्ध है। किसी भारतीय शहर या गाँव को खोजें।",
     "weather.locationVerification": "इस जगह की पुष्टि नहीं हो सकी। फिर कोशिश करें या भारत की जगह खोजें।",
     "weather.rateLimited": "मौसम सेवाएँ अभी व्यस्त हैं। कुछ देर बाद फिर कोशिश करें।",
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
     "weather.forecastTitle": "अगले 3 दिनों का मौसम",
     "weather.forecastNote": "पूर्वानुमान बदल सकता है। मौसम पर निर्भर फैसला लेने से पहले स्थानीय मौसम चेतावनी देखें।",
     "weather.rainChance": "बारिश की संभावना",
