@@ -36,6 +36,10 @@ export function shiftDateKey(dateKey, days) {
   return date.toISOString().slice(0, 10);
 }
 
+export function shiftIndiaDateKey(dateKey, days) {
+  return shiftDateKey(dateKey, days);
+}
+
 export function dateFromIsoDateKey(dateKey) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
     throw new TypeError("A YYYY-MM-DD date is required.");
