@@ -12,6 +12,8 @@ See [Cloudflare deployment](cloudflare-deployment.md) for the Worker build, D1 b
 
 Configure `DATA_GOV_API_KEY` server-side in the Vercel environment used by the Express API. Do not expose it through a `VITE_` variable, browser code, Cloudflare public vars or GitHub Actions.
 
+Configure `WEATHERAPI_KEY` as a Cloudflare Worker Secret for the production Worker (`npx wrangler secret put WEATHERAPI_KEY`). For local Wrangler development, put the key in an untracked `.dev.vars` file at the project root. Never put the key in `wrangler.jsonc`, a `VITE_` variable, frontend JavaScript, or a committed file. WeatherAPI.com is primary; Open-Meteo is used for Indian place search and as the forecast fallback.
+
 Configure `VITE_WEB3FORMS_ACCESS_KEY` in Workers Builds for the public contact form. It is a public form identifier, not a private server credential. The optional server-side `WEB3FORMS_ACCESS_KEY` proxy requires a Web3Forms Pro plan and server-IP safelisting; the public contact page does not use that proxy.
 
 The public history storage and scheduler are configured in the root `wrangler.jsonc`:
