@@ -597,7 +597,7 @@ body header.site-header .site-nav-footer { display:none; }
    pure-white heading and metadata stay readable in both light and dark themes.
    Price rows remain light cards with dark text to preserve their own contrast. */
 .page-home #rateBoard {
-  border:1px solid rgba(255,255,255,.18) !important;
+  border:0 !important;
   background:linear-gradient(145deg,#174d38 0%,#123f31 78%) !important;
   color:#fff !important;
 }
@@ -620,7 +620,7 @@ body header.site-header .site-nav-footer { display:none; }
 .page-home #rateBoard .board-foot { border-top-color:rgba(255,255,255,.18); }
 
 html[data-theme="dark"] .page-home #rateBoard {
-  border-color:rgba(255,255,255,.14) !important;
+  border:0 !important;
   background:linear-gradient(145deg,#122219 0%,#0e1b14 78%) !important;
   color:#fff !important;
 }
