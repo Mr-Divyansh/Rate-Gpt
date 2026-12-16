@@ -47,11 +47,19 @@ check(
   "AdSense site-verification publisher tag remains in the homepage head",
 );
 
+const adsenseScript = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134";
+const monetizedContentPages = new Set(["index.html", "mandi-prices.html", "weather.html"]);
 for (const [page, html] of pageContents) {
-  if (page === "index.html") continue;
+  const shouldLoadAdsense = monetizedContentPages.has(page);
   check(
-    !html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"),
-    page + " does not load the AdSense tag before its ad placement and consent setup are configured",
+    shouldLoadAdsense ? html.includes(adsenseScript) : !html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"),
+    page + (shouldLoadAdsense
+      ? " includes the account-provided AdSense code on a planned content/ad-placement page"
+      : " does not load the AdSense code on a utility, legal or non-monetized page"),
+  );
+  check(
+    !/<ins\\b[^>]*class=["'][^"']*\\badsbygoogle\\b/i.test(html),
+    page + " has no unconfigured or placeholder display ad unit",
   );
 }
 for (const [page, html] of pageContents) {
@@ -61,6 +69,9 @@ for (const [page, html] of pageContents) {
 
 const privacy = pageContents.get("privacy.html") ?? "";
 for (const required of [
+  "The Weather page uses Open-Meteo geocoding for India-limited place suggestions",
+  "requests current conditions and a three-day forecast from WeatherAPI.com",
+  "WeatherAPI.com as its primary weather forecast provider",
   "Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits",
   "Google Ads Settings",
   "www.aboutads.info/choices/",
@@ -114,6 +125,8 @@ check(
 );
 
 const sourcePage = pageContents.get("data-sources.html") ?? "";
+check(sourcePage.includes("WeatherAPI.com is Rate-GPT’s primary provider for current weather and three-day forecasts"), "Data Sources page identifies WeatherAPI.com as the primary weather provider");
+check(sourcePage.includes("Open-Meteo provides India-limited place-search suggestions and may serve as a fallback weather provider"), "Data Sources page identifies Open-Meteo geocoding and fallback roles");
 check(sourcePage.includes("9ef84268-d588-465a-a308-a864a43d0070"), "Data Sources page identifies the exact OGD resource");
 check(sourcePage.includes("Government Open Data License - India"), "Data Sources page identifies GODL-India");
 check(sourcePage.includes("not operated, approved, endorsed or certified"), "Data Sources page includes a non-endorsement statement");
