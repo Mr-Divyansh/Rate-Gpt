@@ -1,4 +1,4 @@
-import { getLang, onLangChange } from "./i18n.js?v=team-profiles-20261216";
+import { getLang, onLangChange } from "./i18n.js";
 
 const TOUR_PARAM = "startFinderTutorial";
 const TARGET_CLASS = "is-finder-tour-target";
