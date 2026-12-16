@@ -4,7 +4,11 @@
 
 The public website is served by Cloudflare Workers. The Worker serves the Vite build from `dist/`, applies shared security headers, handles the public D1 history routes, and proxies ordinary API requests to the existing Vercel Express API.
 
+<<<<<<< HEAD
+Before deploying, configure `DATA_GOV_API_KEY` server-side for the intended Vercel environment and `VITE_WEB3FORMS_ACCESS_KEY` for the public contact form. The Weather page uses Open-Meteo's public geocoding and forecast APIs and needs no API key.
+=======
 Vercel remains the server-side origin for live OGD prices and AGMARKNET 2.0 directory requests. The public price page at `https://rategpt.cv` is therefore a Cloudflare-fronted site, not a Vercel-hosted static site.
+>>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
 
 See [Cloudflare deployment](cloudflare-deployment.md) for the Worker build, D1 binding, migrations and Cron configuration.
 
