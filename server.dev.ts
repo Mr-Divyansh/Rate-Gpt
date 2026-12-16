@@ -40,6 +40,22 @@ const vite = await createViteServer({
   appType: 'mpa',
 });
 app.use((req, res, next) => {
+  // Mirror the clean-URL aliases handled by the production static-asset layer.
+  // Vite's multi-page dev server otherwise treats /about as a missing file,
+  // even though /about.html exists and production serves the clean URL.
+  const cleanPageAliases: Record<string, string> = {
+    '/mandi-prices': '/mandi-prices.html',
+    '/weather': '/weather.html',
+    '/guides': '/guides.html',
+    '/about': '/about.html',
+    '/contact': '/contact.html',
+  };
+  const requestUrl = new URL(req.url, 'http://localhost');
+  const cleanAlias = cleanPageAliases[requestUrl.pathname.toLowerCase()];
+  if (cleanAlias) {
+    req.url = cleanAlias + requestUrl.search;
+  }
+
   const extension = path.extname(req.path).toLowerCase();
   if (
     (req.method !== 'GET' && req.method !== 'HEAD') ||
