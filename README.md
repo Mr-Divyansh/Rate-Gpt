@@ -62,7 +62,7 @@ npm ci
 npm run dev
 ```
 
-Set `DATA_GOV_API_KEY` in `.env`; do not commit it or put it in browser code. The legacy Vercel-origin history routes can use `MONGODB_URI` and `CRON_SECRET`, but those variables are not required for the public Cloudflare D1 history path. Set `VITE_WEB3FORMS_ACCESS_KEY` to enable the public contact form. The Weather page uses Open-Meteo and requires no API key.
+Set `DATA_GOV_API_KEY` in `.env`; do not commit it or put it in browser code. The legacy Vercel-origin history routes can use `MONGODB_URI` and `CRON_SECRET`, but those variables are not required for the public Cloudflare D1 history path. Set `VITE_WEB3FORMS_ACCESS_KEY` to enable the public contact form. The Weather page uses WeatherAPI.com as its primary provider and Open-Meteo for Indian place search and forecast fallback. Configure `WEATHERAPI_KEY` as a Cloudflare Worker Secret for production; never put it in a `VITE_` variable or browser code. For local Wrangler development, use an untracked `.dev.vars` file.
 
 The local Express API and site are available at `http://localhost:3000`. Use `/api/v1/health` for a basic process check; it does not verify a particular government-data request. The production Worker configuration is in `wrangler.jsonc`.
 
