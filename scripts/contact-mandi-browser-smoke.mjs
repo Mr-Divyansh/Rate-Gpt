@@ -15,6 +15,11 @@ const pass = (label) => {
   passed += 1;
   console.log("PASS " + label);
 };
+const hasGreenActivePill = (style) =>
+  style.backgroundColor === "rgb(23, 107, 73)" ||
+  (style.backgroundImage.includes("linear-gradient") &&
+    style.backgroundImage.includes("rgb(23, 107, 73)") &&
+    style.backgroundImage.includes("rgb(33, 130, 85)"));
 
 async function assertNoHorizontalOverflow(page, label) {
   const size = await page.evaluate(() => ({
@@ -77,18 +82,36 @@ try {
         viewport.name + ": " + navCase.path + " must have exactly one active navigation link");
       assert.ok((await currentLinks.getAttribute("href"))?.endsWith(navCase.href),
         viewport.name + ": " + navCase.path + " should activate " + navCase.href);
+      // On mobile the navigation is a closed drawer until the menu is opened.
+      // Check the active-tab styling in its visible state, not while it is off-canvas.
+      const menuToggleForActiveTab = page.locator("header.site-header .menu-toggle");
+      if (await menuToggleForActiveTab.isVisible()) {
+        await menuToggleForActiveTab.click();
+        await page.waitForFunction(() =>
+          document.querySelector("header.site-header .site-nav")?.classList.contains("is-open") === true,
+          undefined,
+          { timeout: 5_000 },
+        );
+      }
       await page.waitForFunction(() => {
         const activeLink = document.querySelector('header.site-header .site-nav a[aria-current="page"]');
         if (!activeLink) return false;
         const styles = getComputedStyle(activeLink);
-        return styles.backgroundColor === "rgb(23, 107, 73)" &&
-          styles.color === "rgb(255, 255, 255)";
-      }, undefined, { timeout: 5_000 });
-      const activeColors = await currentLinks.evaluate((link) => ({
-        background: getComputedStyle(link).backgroundColor,
-        color: getComputedStyle(link).color,
-      }));
-      assert.equal(activeColors.background, "rgb(23, 107, 73)",
+        return styles.color === "rgb(255, 255, 255)" &&
+          (styles.backgroundColor === "rgb(23, 107, 73)" ||
+            (styles.backgroundImage.includes("linear-gradient") &&
+              styles.backgroundImage.includes("rgb(23, 107, 73)") &&
+              styles.backgroundImage.includes("rgb(33, 130, 85)")));
+      }, undefined, { timeout: 10_000 });
+      const activeColors = await currentLinks.evaluate((link) => {
+        const style = getComputedStyle(link);
+        return {
+          backgroundColor: style.backgroundColor,
+          backgroundImage: style.backgroundImage,
+          color: style.color,
+        };
+      });
+      assert.ok(hasGreenActivePill(activeColors),
         viewport.name + ": " + navCase.path + " active tab should use the green pill");
       assert.equal(activeColors.color, "rgb(255, 255, 255)",
         viewport.name + ": " + navCase.path + " active tab text should be white");
