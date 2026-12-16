@@ -1,4 +1,4 @@
-import { t, onLangChange } from "./i18n.js?v=team-profiles-20261216";
+import { t, onLangChange } from "./i18n.js";
 import { hydrateIcons } from "./icons.js";
 import { fetchPrices } from "./api.js";
 import { displayUnitForSource } from "./price-units.js";
