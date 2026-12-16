@@ -283,10 +283,10 @@
     },
     "/prices/trend": {
       "get": {
-        "summary": "Read rolling 15-day stored price snapshots",
+        "summary": "Read saved prices for one date or the rolling 15-day window",
         "responses": {
           "200": {
-            "description": "Stored snapshots with snapshot date, source arrival date, price values, unit and fetch timestamp."
+            "description": "Paginated saved snapshot rows with snapshot date, source arrival date, reported prices, unit, fetch timestamp and hasNext metadata."
           },
           "400": {
             "description": "Invalid history filters or date range."
@@ -296,6 +296,17 @@
           }
         },
         "parameters": [
+          {
+            "name": "snapshotDate",
+            "in": "query",
+            "required": false,
+            "description": "Optional exact snapshot date within the rolling 15-day retention window.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-15"
+            }
+          },
           {
             "name": "state",
             "in": "query",
@@ -347,7 +358,35 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 5000,
-              "default": 500
+              "default": 10
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of matching saved records to skip.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort order for the selected snapshot.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "date_desc",
+                "modal_price_asc",
+                "modal_price_desc",
+                "commodity_asc"
+              ],
+              "default": "date_desc"
             }
           }
         ]
