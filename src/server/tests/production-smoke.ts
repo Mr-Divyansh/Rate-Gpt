@@ -56,7 +56,7 @@ async function main(): Promise<void> {
       discovery.body?.data?.openapi === "https://rategpt.cv/openapi.json" &&
       discovery.body?.data?.priceStorage === "cloudflare-d1-15-day" &&
       discovery.body?.data?.priceDataMode === "live-plus-daily-snapshots" &&
-      (!expectedCommitSha || discovery.body?.data?.commitSha === expectedCommitSha),
+      (!expectedCommitSha || (discovery.body?.data?.commitSha === expectedCommitSha && discovery.body?.data?.workerCommitSha === expectedCommitSha)),
     "AI-readable API discovery endpoint advertises the configured 15-day snapshot architecture and expected deployed commit",
   );
 

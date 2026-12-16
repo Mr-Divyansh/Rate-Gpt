@@ -91,6 +91,27 @@ check(clarity.includes('choice === "granted" && !privacySignal'), "Clarity loads
 check(clarity.includes('clarity("consentv2"'), "Clarity Consent API v2 is used");
 check(clarity.includes('ad_Storage: "denied"'), "Clarity ad storage stays denied");
 check(clarity.includes('analytics_Storage: "granted"'), "Clarity analytics storage is granted only after opt-in");
+check(
+  clarity.split('settings.setAttribute("aria-expanded", "false");').length - 1 === 2,
+  "accepting or rejecting analytics collapses the privacy panel's accessible expanded state",
+);
+
+check(
+  privacy.split("Last updated: 16 December 2026").length - 1 === 2 && privacy.includes('data-hi="अंतिम अपडेट: 16 दिसंबर 2026"'),
+  "Privacy Policy's visible fallback date matches its English and Hindi date attributes",
+);
+
+const terms = pageContents.get("terms.html") ?? "";
+check(
+  terms.includes("resource ID 9ef84268-d588-465a-a308-a864a43d0070") &&
+    terms.includes("AGMARKNET 2.0 supplies state, district, market and commodity directory filters only") &&
+    terms.includes("AGMARKNET 2.0 केवल राज्य, ज़िला, मंडी और फसल की directory filters देता है"),
+  "Terms identify the exact OGD price resource and distinguish the AGMARKNET 2.0 directory from a price feed",
+);
+check(
+  terms.split("Last updated: 16 December 2026").length - 1 === 2 && terms.includes('data-hi="अंतिम अपडेट: 16 दिसंबर 2026"'),
+  "Terms visible fallback date is current and matches its data attributes",
+);
 
 const sourcePage = pageContents.get("data-sources.html") ?? "";
 check(sourcePage.includes("9ef84268-d588-465a-a308-a864a43d0070"), "Data Sources page identifies the exact OGD resource");

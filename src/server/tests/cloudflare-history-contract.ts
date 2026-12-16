@@ -78,7 +78,7 @@ async function main(): Promise<void> {
   assert(regionCoverage.regionsWithoutObservationsCount === 32 && regionCoverage.regionsWithoutObservations.includes("Meghalaya") && regionCoverage.regionalPublicationCoveragePercent === 11.11, "coverage helper lists absent publication regions without claiming their mandis are closed");
 
   const [
-    worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript,
+    worker, history, wranglerText, migration, sourceMigration, smoke, workflow, ui, assetScript, buildInfo,
     apiDocs, readme, architecture, deployment, environment, coverageDoc, sourceMatrix,
     executionPlan, envExample, monitorWorkflow, writeOptimizationMigration,
   ] = await Promise.all([
@@ -91,6 +91,7 @@ async function main(): Promise<void> {
     readFile(".github/workflows/production-smoke.yml", "utf8"),
     readFile("script/mandi-history.js", "utf8"),
     readFile("scripts/prepare-public-assets.js", "utf8"),
+    readFile("cloudflare/build-info.generated.ts", "utf8"),
     readFile("docs/api.md", "utf8"),
     readFile("README.md", "utf8"),
     readFile("docs/architecture.md", "utf8"),
@@ -119,6 +120,10 @@ async function main(): Promise<void> {
   assert(worker.includes("return addSecurityHeaders(Response.json("), "upstream failure responses receive the shared security headers");
   assert(history.includes("SYNC_TRIGGER_MOVED") && history.includes("Cloudflare Worker Cron"), "the legacy Mongo sync endpoint is retired on the public Worker API");
   assert(assetScript.includes('"openapi.json"') && assetScript.includes('"llms.txt"') && assetScript.includes('"docs/api.md"'), "the build publishes OpenAPI, llms and API reference files to the static Worker assets");
+  assert(assetScript.includes("process.env.WORKERS_CI_COMMIT_SHA") && assetScript.includes("Workers Builds did not provide a valid WORKERS_CI_COMMIT_SHA."), "Workers Builds injects a validated source commit into the generated Worker build metadata");
+  assert(buildInfo.includes("WORKER_BUILD_COMMIT_SHA") && buildInfo.includes("= null"), "local development has an explicit null Worker build metadata fallback");
+  assert(history.includes('import { WORKER_BUILD_COMMIT_SHA } from "./build-info.generated.js"') && history.includes("payload.data.originCommitSha = originCommitSha") && history.includes("payload.data.workerCommitSha = WORKER_BUILD_COMMIT_SHA") && history.includes("payload.data.commitSha = WORKER_BUILD_COMMIT_SHA"), "public API discovery exposes the true Cloudflare Worker SHA separately from the Vercel API-origin SHA");
+
   assert(apiDocs.includes("Cloudflare D1") && !apiDocs.includes("MongoDB snapshot history"), "the public API reference describes the Cloudflare history store");
   assert(history.includes("ON CONFLICT(snapshot_date, record_key) DO UPDATE"), "daily collection is idempotent for each snapshot and source record");
   assert(history.includes("UPDATE mandi_sync_runs") && history.includes("next_offset"), "the sync cursor is persisted so interrupted batches can resume");
