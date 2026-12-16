@@ -1,4 +1,4 @@
-import { cp } from "node:fs/promises";
+import { cp, rm } from "node:fs/promises";
 import path from "path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -8,6 +8,11 @@ const imageLibraryPlugin = {
   name: "copy-static-assets",
   apply: "build" as const,
   async closeBundle() {
+    // Keep the original demo video in the repository, but do not publish the
+    // 177 MiB source file as a Worker static asset (Workers limit: 25 MiB/file).
+    // It is not referenced by the public site; large media belongs on a video
+    // host or R2 rather than inside the Worker static asset bundle.
+    await rm(path.resolve(rootDir, "dist", "Demo Video.mp4"), { force: true });
     await cp(
       path.resolve(rootDir, "Images"),
       path.resolve(rootDir, "dist", "Images"),
