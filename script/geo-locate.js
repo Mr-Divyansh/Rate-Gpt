@@ -199,8 +199,14 @@ export async function getBestPosition(options = {}) {
         if (permission === "prompt") clockStart = now();
       }
       lastError = new LocationError(code, error?.message);
-      // A blocked permission will not fix itself while we wait.
-      if (code === "permission-denied") finish(reject, lastError);
+      if (code === "permission-denied") {
+        finish(reject, lastError);
+      } else if (code === "timeout") {
+        if (best) finish(resolve, snapshot());
+        else finish(reject, lastError);
+      } else if (code === "unavailable" && !best) {
+        finish(reject, lastError);
+      }
     }
 
     signal?.addEventListener?.("abort", onAbort, { once: true });

@@ -9,12 +9,12 @@ if (asyncFontStylesheet) asyncFontStylesheet.media = "all";
 const LOGO_URL = new URL("../Images/Logo.webp", import.meta.url).href;
 
 const LINKS = [
-  ["nav.home", "index.html"],
-  ["nav.prices", "mandi-prices.html"],
-  ["nav.weather", "weather.html"],
-  ["nav.guides", "guides.html"],
-  ["nav.about", "about.html"],
-  ["nav.contact", "contact.html"],
+  ["nav.home", "index.html", "home"],
+  ["nav.prices", "mandi-prices.html", "chart"],
+  ["nav.weather", "weather.html", "sun"],
+  ["nav.guides", "guides.html", "book"],
+  ["nav.about", "about.html", "info"],
+  ["nav.contact", "contact.html", "mail"],
 ];
 
 // Match both static filenames (/about.html) and the clean URLs served in production (/about).
@@ -150,16 +150,22 @@ try {
 } catch {
   applyTheme("light", false);
 }
-function navLink([key, href]) {
+function navLink([key, href, iconName]) {
   const a = document.createElement("a");
   a.href = href;
-  a.dataset.i18n = key;
   // Compare normalized page names so clean URLs and .html URLs share one active state.
   const targetPage = href.toLowerCase().replace(/^\/+/, "").replace(/\.html?$/, "");
   // Guide articles (guide-*.html) belong to the Guides section.
   if (targetPage === currentPage || (targetPage === "guides" && currentPage.startsWith("guide-"))) {
     a.setAttribute("aria-current", "page");
   }
+  const navIcon = document.createElement("span");
+  navIcon.className = "site-nav-icon";
+  navIcon.append(icon(iconName, 20));
+  const label = document.createElement("span");
+  label.className = "site-nav-label";
+  label.dataset.i18n = key;
+  a.append(navIcon, label);
   return a;
 }
 function brand(className) {

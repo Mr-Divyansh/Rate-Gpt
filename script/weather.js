@@ -17,6 +17,7 @@ import {
   const searchButton = document.getElementById("getWeatherBtn");
   const locationButton = document.getElementById("useMyLocationBtn");
   const approximateButton = document.getElementById("useApproxLocationBtn");
+  const retryLocationButton = document.getElementById("retryWeatherLocationBtn");
   const suggestions = document.getElementById("weatherSuggestions");
   const result = document.getElementById("weatherResult");
   const errorBox = document.getElementById("weatherError");
@@ -24,17 +25,18 @@ import {
   const city = document.getElementById("weatherCity");
   const temperature = document.getElementById("weatherTemperature");
   const condition = document.getElementById("weatherCondition");
+  const weatherIcon = document.getElementById("weatherIcon");
   const feelsLike = document.getElementById("weatherFeelsLike");
   const details = document.getElementById("weatherDetails");
   const forecast = document.getElementById("weatherForecast");
   const updated = document.getElementById("weatherUpdated");
   const sourceLabel = document.getElementById("weatherSourceLabel");
   const locationNote = document.getElementById("weatherLocationNote");
+  const sourceAttribution = result?.querySelector(".weather-source");
 
-  if (![form,input,searchButton,locationButton,approximateButton,suggestions,result,errorBox,status,city,temperature,condition,feelsLike,details,forecast,updated,sourceLabel,locationNote].every(Boolean)) return;
+  if (![form,input,searchButton,locationButton,approximateButton,retryLocationButton,suggestions,result,errorBox,status,city,temperature,condition,weatherIcon,feelsLike,details,forecast,updated,sourceLabel,locationNote,sourceAttribution].every(Boolean)) return;
 
   const GEOCODING_API = "https://geocoding-api.open-meteo.com/v1/search";
-  const FORECAST_API = "https://api.open-meteo.com/v1/forecast";
   let searchController = null;
   let searchRequest = null;
   let weatherController = null;
@@ -57,10 +59,11 @@ import {
     searchButton.disabled = busy;
     locationButton.disabled = busy;
     approximateButton.disabled = busy;
+    retryLocationButton.disabled = busy;
     form.setAttribute("aria-busy", String(busy));
     searchButton.textContent = busy ? t("weather.loading") : t("weather.fetch");
   };
-  const isIndia = (place) => place.country_code === "IN" || place.country === "India";
+  const isIndia = (place) => String(place?.country_code || "").toUpperCase() === "IN";
   // "Baijnath, Kangra, Himachal Pradesh": district and state tell same-named places apart.
   const placeParts = (place) => {
     const name = place.name || "";
@@ -155,7 +158,9 @@ import {
   }
 
   async function request(endpoint, query, signal, { countryCode = "" } = {}) {
-    const url = new URL(endpoint === "search" ? GEOCODING_API : FORECAST_API);
+    const url = endpoint === "search"
+      ? new URL(GEOCODING_API)
+      : new URL("/api/weather", location.origin);
     if (endpoint === "search") {
       url.searchParams.set("name",query);
       url.searchParams.set("count","10");
@@ -165,26 +170,26 @@ import {
     } else {
       const [latitude,longitude] = query.split(",").map(Number);
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("request-failed");
-      url.searchParams.set("latitude",String(latitude));
-      url.searchParams.set("longitude",String(longitude));
-      url.searchParams.set("current","temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,surface_pressure,uv_index");
-      url.searchParams.set("daily","weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
-      url.searchParams.set("forecast_days","3");
-      url.searchParams.set("timezone","auto");
-      url.searchParams.set("temperature_unit","celsius");
-      url.searchParams.set("wind_speed_unit","kmh");
+      url.searchParams.set("lat",String(latitude));
+      url.searchParams.set("lon",String(longitude));
+      url.searchParams.set("lang",getLocale() === "hi-IN" ? "hi" : "en");
     }
-    const response = await fetch(url,{signal,headers:{Accept:"application/json"}});
+    const response = await fetch(url,{signal,headers:{Accept:"application/json"},cache:endpoint === "search" ? "default" : "no-store"});
     const data = await response.json().catch(() => null);
-    if (!response.ok || data?.error) throw new Error("service-unavailable");
     if (endpoint === "search") {
+      if (!response.ok || data?.error) throw new Error("service-unavailable");
       const seen = new Set();
       return (Array.isArray(data?.results) ? data.results : []).map((place) => ({
-        ...place,
+        id: place.id,
+        name: place.name,
+        admin1: place.admin1,
+        admin2: place.admin2,
+        country: place.country,
+        country_code: place.country_code,
         lat: place.latitude,
         lon: place.longitude,
         region: place.admin1 || place.admin2 || "",
-      })).filter((place) => Number.isFinite(place.lat) && Number.isFinite(place.lon)).filter((place) => {
+      })).filter((place) => isIndia(place) && Number.isFinite(place.lat) && Number.isFinite(place.lon)).filter((place) => {
         // The geocoder can list the same village several times (different feature codes).
         const key = [place.name,place.admin1,place.admin2,place.lat.toFixed(2),place.lon.toFixed(2)].join("|").toLocaleLowerCase();
         if (seen.has(key)) return false;
@@ -192,51 +197,51 @@ import {
         return true;
       });
     }
-    if (!data?.current || !data?.daily || !Number.isFinite(data.current.temperature_2m)) {
+    if (!response.ok || data?.success !== true) {
+      const code = data?.error?.code;
+      if (code === "OUTSIDE_INDIA") throw new Error("outside-india");
+      if (code === "LOCATION_VERIFICATION_UNAVAILABLE") throw new Error("location-verification");
+      if (code === "WEATHER_RATE_LIMITED") throw new Error("rate-limited");
+      if (code === "WEATHER_UNAVAILABLE") throw new Error("service-unavailable");
+      throw new Error("service-unavailable");
+    }
+    const weather = data.data;
+    const validCondition = (value) => Boolean(value &&
+      ((typeof value.text === "string" && value.text.trim()) || Number.isFinite(value.code)));
+    const forecastDays = weather?.forecast?.forecastday;
+    const validForecast = Array.isArray(forecastDays) && forecastDays.length >= 3 &&
+      forecastDays.slice(0,3).every((day) => day && /^\d{4}-\d{2}-\d{2}$/.test(day.date) &&
+        Number.isFinite(day.day?.maxtemp_c) && Number.isFinite(day.day?.mintemp_c) &&
+        validCondition(day.day?.condition) &&
+        (day.day?.daily_chance_of_rain == null ||
+          (Number.isFinite(day.day.daily_chance_of_rain) && day.day.daily_chance_of_rain >= 0 && day.day.daily_chance_of_rain <= 100)) &&
+        typeof day.day?.sunrise === "string" && Boolean(day.day.sunrise.trim()) &&
+        typeof day.day?.sunset === "string" && Boolean(day.day.sunset.trim()));
+    if (!weather?.location || typeof weather.location.localtime !== "string" || !weather.location.localtime.trim() ||
+        !weather?.current || !Number.isFinite(weather.current.temp_c) ||
+        !Number.isFinite(weather.current.feelslike_c) || !Number.isFinite(weather.current.humidity) ||
+        weather.current.humidity < 0 || weather.current.humidity > 100 ||
+        !Number.isFinite(weather.current.wind_kph) || weather.current.wind_kph < 0 ||
+        !validCondition(weather.current.condition) || !validForecast ||
+        (weather.current.chance_of_rain != null &&
+          (!Number.isFinite(weather.current.chance_of_rain) ||
+            weather.current.chance_of_rain < 0 || weather.current.chance_of_rain > 100))) {
       throw new Error("request-failed");
     }
-    return {
-      location: {
-        name: data.location?.name || "",
-        region: data.location?.region || "",
-        country: data.location?.country || "",
-        localtime: String(data.current.time || "").replace("T"," "),
-      },
-      current: {
-        temp_c: data.current.temperature_2m,
-        feelslike_c: data.current.apparent_temperature,
-        humidity: data.current.relative_humidity_2m,
-        wind_kph: data.current.wind_speed_10m,
-        pressure_mb: data.current.surface_pressure,
-        uv: data.current.uv_index,
-        condition: { text: conditionText(data.current.weather_code) },
-      },
-      forecast: {
-        forecastday: (data.daily.time || []).map((date,index) => ({
-          date,
-          day: {
-            maxtemp_c: data.daily.temperature_2m_max?.[index],
-            mintemp_c: data.daily.temperature_2m_min?.[index],
-            daily_chance_of_rain: data.daily.precipitation_probability_max?.[index],
-            condition: { text: conditionText(data.daily.weather_code?.[index]) },
-          },
-        })),
-      },
-    };
+    return weather;
   }
 
   // Words people add to a place name ("Baijnath Bazaar") that the geocoder does not index.
   const GENERIC_PLACE_WORDS = new Set(["bazaar","bazar","mandi","market","chowk","city","town","village","बाज़ार","बाजार","मंडी","मार्केट","चौक","शहर","गाँव","गांव"]);
   const simplifyQuery = (query) => query.split(/\s+/).filter((word) => word && !GENERIC_PLACE_WORDS.has(word.toLocaleLowerCase())).join(" ");
 
-  // India first (this is an Indian farming site), then the bare place name, then worldwide.
+  // Keep every geocoding request constrained to India.
   async function findPlaces(query, signal) {
     const simple = simplifyQuery(query);
     const attempts = [{ name: query, countryCode: "IN" }];
     if (simple.length >= 2 && simple.toLocaleLowerCase() !== query.toLocaleLowerCase()) attempts.push({ name: simple, countryCode: "IN" });
-    attempts.push({ name: simple.length >= 2 ? simple : query, countryCode: "" });
     for (const attempt of attempts) {
-      const found = await request("search",attempt.name,signal,{ countryCode: attempt.countryCode });
+      const found = (await request("search",attempt.name,signal,{ countryCode: attempt.countryCode })).filter(isIndia);
       if (found.length) return found;
     }
     return [];
@@ -307,14 +312,34 @@ import {
     const current = data.current;
     renderPlaceHeader();
     temperature.textContent = `${current.temp_c}°C`;
-    condition.textContent = current.condition?.text || t("weather.conditionUnavailable");
+    condition.textContent = current.condition?.text || conditionText(current.condition?.code);
     feelsLike.textContent = `${t("weather.feelsLike")}: ${current.feelslike_c}°C`;
+    const iconUrl = current.condition?.icon;
+    if (typeof iconUrl === "string" && /^https:\/\/cdn\.weatherapi\.com\/weather\/\d+x\d+\/(?:day|night)\/\d+\.png$/.test(iconUrl)) {
+      weatherIcon.src = iconUrl;
+      weatherIcon.hidden = false;
+      weatherIcon.onerror = () => {
+        weatherIcon.hidden = true;
+        weatherIcon.removeAttribute("src");
+      };
+    } else {
+      weatherIcon.hidden = true;
+      weatherIcon.removeAttribute("src");
+      weatherIcon.onerror = null;
+    }
+    const valueOrDash = (value, suffix = "") =>
+      value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) ? `${value}${suffix}` : "—";
+    const today = data.forecast?.forecastday?.[0]?.day;
     details.replaceChildren(
-      detail(t("weather.humidity"),`${current.humidity}%`),
-      detail(t("weather.wind"),`${current.wind_kph} km/h`),
-      detail(t("weather.pressure"),`${current.pressure_mb} mb`),
-      detail(t("weather.uv"),String(current.uv ?? "—"))
+      detail(t("weather.humidity"),valueOrDash(current.humidity,"%")),
+      detail(t("weather.wind"),`${valueOrDash(current.wind_kph," km/h")}${current.wind_dir ? ` ${current.wind_dir}` : ""}`),
+      detail(t("weather.rainChance"),valueOrDash(current.chance_of_rain,"%")),
+      detail(t("weather.pressure"),valueOrDash(current.pressure_mb," mb")),
+      detail(t("weather.uv"),valueOrDash(current.uv)),
+      detail(t("weather.sunrise"),today?.sunrise || "—"),
+      detail(t("weather.sunset"),today?.sunset || "—")
     );
+    sourceAttribution.textContent = t("weather.source",{ provider: data.provider || "Weather provider" });
     updated.textContent = displayPlace.localtime ? `${t("weather.localTime")}: ${displayPlace.localtime}` : "";
     forecast.replaceChildren();
     const forecastDays = data.forecast?.forecastday;
@@ -327,7 +352,7 @@ import {
         date.textContent = Number.isNaN(parsedDate.getTime()) ? forecastDay.date
           : new Intl.DateTimeFormat(getLocale(), { weekday: "short", day: "numeric", month: "short" }).format(parsedDate);
         const description = document.createElement("p");
-        description.textContent = forecastDay.day?.condition?.text || t("weather.conditionUnavailable");
+        description.textContent = forecastDay.day?.condition?.text || conditionText(forecastDay.day?.condition?.code);
         const range = document.createElement("p");
         range.className = "weather-forecast-range";
         range.textContent = t("weather.highLow") + ": " + (forecastDay.day?.maxtemp_c ?? "—") +
@@ -357,6 +382,7 @@ import {
     setBusy(true);
     errorBox.hidden = true;
     // Keep old location data from appearing current while a new request is pending.
+    lastWeather = null;
     result.hidden = true;
     result.closest(".weather-art")?.classList.remove("has-weather");
     setStatus(t("weather.loading"), true);
@@ -364,11 +390,14 @@ import {
       const data = await request("forecast",query,controller.signal);
       if (currentSequence !== sequence) return false;
       if (!data?.location || !data?.current) throw new Error("request-failed");
-      renderWeather(data,source,accuracy,place,fix,fix ? "pending" : "");
+      renderWeather(data,source,accuracy,place,fix,fix ? (place ? "found" : "unavailable") : "");
       return true;
     } catch (error) {
       if (currentSequence !== sequence) return false;
       if (error.name === "AbortError") showError(t("weather.timeout"));
+      else if (error.message === "outside-india") showError(t("weather.indiaOnly"));
+      else if (error.message === "location-verification") showError(t("weather.locationVerification"));
+      else if (error.message === "rate-limited") showError(t("weather.rateLimited"));
       else if (error.message === "place-not-found") showError(t("weather.placeNotFound"));
       else if (error.message === "service-unavailable") showError(t("weather.serviceUnavailable"));
       else showError(t("weather.fetchFailed"));
@@ -427,6 +456,10 @@ import {
 
   async function selectPlace(place) {
     closeSuggestions();
+    if (!isIndia(place)) {
+      showError(t("weather.indiaOnly"));
+      return;
+    }
     input.value = label(place);
     await fetchWeather(`${place.lat},${place.lon}`,"search",null,place);
   }
@@ -437,36 +470,28 @@ import {
       case "timeout": return t("weather.locationTimeout");
       case "insecure": return t("weather.insecureContext");
       case "unsupported": return t("weather.geolocationUnsupported");
+      case "outside-india": return t("weather.indiaOnly");
+      case "location-verification": return t("weather.locationVerification");
       case "aborted": return "";
       default: return t("weather.locationUnavailable");
     }
-  }
-
-  // Fill in the real place name once the lookup finishes (the weather is already on screen).
-  function applyDevicePlace(fix, outcome) {
-    if (!lastWeather || lastWeather.fix !== fix) return; // the person has moved on
-    if (outcome.info) {
-      lastWeather.place = {
-        name: outcome.info.displayName,
-        country_code: outcome.info.countryCode,
-        country: outcome.info.country,
-      };
-      lastWeather.placeState = "found";
-    } else {
-      lastWeather.placeState = outcome.error?.code === "no-result" ? "none" : "unavailable";
-    }
-    renderPlaceHeader();
   }
 
   async function useDeviceLocation(mode = "precise") {
     const source = mode === "approximate" ? "approximate" : "device";
     clearMessages();
     closeSuggestions();
+    retryLocationButton.hidden = true;
+    lastWeather = null;
     // A denied or timed-out location request must not leave old conditions visible.
     result.hidden = true;
     result.closest(".weather-art")?.classList.remove("has-weather");
 
-    if ((await getPermissionState()) === "denied") { showError(t("weather.locationDenied")); return; }
+    if ((await getPermissionState()) === "denied") {
+      showError(t("weather.locationDenied"));
+      retryLocationButton.hidden = false;
+      return;
+    }
 
     locateController?.abort();
     const controller = new AbortController();
@@ -487,14 +512,25 @@ import {
         },
       });
       if (controller.signal.aborted) return;
-      // Name the place in parallel with the forecast; a failed lookup never blocks the weather.
-      const placeLookup = reversePlace(fix.latitude,fix.longitude,{ signal: controller.signal })
-        .then((info) => ({ info }), (error) => ({ error }));
-      const shown = await fetchWeather(`${fix.latitude},${fix.longitude}`,source,fix.accuracy,null,fix);
-      if (shown) applyDevicePlace(fix,await placeLookup);
+      const place = await reversePlace(fix.latitude,fix.longitude,{ signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (place.countryCode !== "IN") {
+        const error = Object.assign(new Error("outside-india"),{ code: "outside-india" });
+        throw error;
+      }
+      const shown = await fetchWeather(`${fix.latitude},${fix.longitude}`,source,fix.accuracy, {
+        name: place.displayName,
+        region: place.state || "",
+        country: place.country || "",
+        country_code: place.countryCode,
+      },fix);
+      if (!shown) retryLocationButton.hidden = false;
     } catch (error) {
       const message = locationErrorMessage(error);
-      if (message) showError(message);
+      if (message) {
+        showError(message);
+        retryLocationButton.hidden = error?.code === "outside-india";
+      }
       else setStatus("");
     } finally {
       if (locateController === controller) locateController = null;
@@ -539,6 +575,7 @@ import {
   });
   locationButton.addEventListener("click",() => useDeviceLocation());
   approximateButton.addEventListener("click",() => useDeviceLocation("approximate"));
+  retryLocationButton.addEventListener("click",() => useDeviceLocation());
   window.addEventListener("pagehide",() => {
     searchController?.abort();
     weatherController?.abort();

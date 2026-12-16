@@ -57,36 +57,44 @@
               <div class="weather-location-note" id="weatherLocationNote" hidden></div></div>
           </div>
           <div class="weather-main-reading"><strong class="weather-temperature" id="weatherTemperature"></strong>
-            <div><span class="weather-condition" id="weatherCondition"></span><span class="weather-feels-like" id="weatherFeelsLike"></span></div></div>
+            <div class="weather-current-copy">
+              <img class="weather-condition-icon" id="weatherIcon" alt="" aria-hidden="true" hidden>
+              <span class="weather-condition" id="weatherCondition"></span>
+              <span class="weather-feels-like" id="weatherFeelsLike"></span>
+            </div></div>
           <div class="weather-details" id="weatherDetails"></div>
           <section class="weather-forecast-section" aria-labelledby="weatherForecastTitle">
             <h3 id="weatherForecastTitle" data-i18n="weather.forecastTitle">3-day outlook</h3>
             <div class="weather-forecast" id="weatherForecast"></div>
             <p class="weather-forecast-note" data-i18n="weather.forecastNote">Forecasts are estimates and can change. Check local advisories before making weather-sensitive decisions.</p>
           </section>
-          <p class="weather-source" data-i18n="weather.source">Weather data provided by Open-Meteo.</p>
+          <p class="weather-source" data-i18n="weather.source">Weather data provided by WeatherAPI.com.</p>
         </section>
         </div>
         <section class="weather-search-card" aria-label="Find a weather location">
         <div class="weather-search-heading">
           <span class="weather-location-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.7" stroke="currentColor" stroke-width="1.8"/></svg></span>
           <div><h2 data-i18n="weather.locationTitle">Where do you want the weather?</h2>
-          <p data-i18n="weather.locationHint">Search a place and choose the exact match from the suggestions.</p></div>
+          <p data-i18n="weather.locationHint">Search an Indian place and choose the exact match from the suggestions.</p></div>
         </div>
         <form id="weatherSearchForm" class="weather-search-form" autocomplete="off">
           <label class="visually-hidden" for="locationInput" data-i18n="weather.placeholder">Search village, city, district or PIN code</label>
           <div class="weather-search-control">
-            <input type="search" id="locationInput" name="location" placeholder="Search village, city, district or PIN code" autocomplete="off" aria-autocomplete="list" aria-controls="weatherSuggestions" aria-expanded="false" required>
+            <input type="search" id="locationInput" name="location" placeholder="Search Indian village, city, district or PIN code" data-i18n-attr="placeholder:weather.placeholder" autocomplete="off" aria-autocomplete="list" aria-controls="weatherSuggestions" aria-expanded="false" required>
             <button class="btn btn-primary" id="getWeatherBtn" type="submit" data-i18n="weather.fetch">Search weather</button>
             <ul class="weather-suggestions" id="weatherSuggestions" role="listbox" aria-label="Matching places" hidden></ul>
           </div>
         </form>
         <div class="weather-search-divider"><span data-i18n="weather.orUseDevice">OR USE YOUR DEVICE</span></div>
         <div class="weather-location-actions">
-          <button class="btn btn-secondary" id="useMyLocationBtn" type="button"><span aria-hidden="true">◎</span><span data-i18n="weather.useLocation">Use my device location</span></button>
+          <button class="btn btn-secondary" id="useMyLocationBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.8"/></svg>
+            <span data-i18n="weather.useLocation">Use My Location</span>
+          </button>
           <button class="weather-text-button" id="useApproxLocationBtn" type="button" data-i18n="weather.useApproxLocation">Use approximate location instead</button>
+          <button class="btn btn-secondary weather-retry-location" id="retryWeatherLocationBtn" type="button" data-i18n="weather.retryLocation" hidden>Try location again</button>
         </div>
-        <p class="weather-privacy" data-i18n="weather.privacy">Your device location is used only after you tap the button and is never saved. Coordinates go to Open-Meteo for the forecast and, rounded, to Rate-GPT's server to look up the place name.</p>
+        <p class="weather-privacy" data-i18n="weather.privacy">Your device location is used only after you tap the button and is never saved. Rate-GPT verifies that it is in India before requesting weather.</p>
         <p class="weather-status" id="weatherStatus" role="status" aria-live="polite" hidden></p>
         <div class="weather-error" id="weatherError" role="alert" hidden></div>
       </section>
@@ -119,7 +127,7 @@
       <div class="editorial-note">
         <h3 data-en="Use forecasts carefully for farm decisions" data-hi="खेती के फैसलों में पूर्वानुमान सावधानी से इस्तेमाल करें">Use forecasts carefully for farm decisions</h3>
         <p data-en="Do not use a general forecast as the only basis for irrigation, spraying, harvesting, travel or other weather-sensitive work. Check the latest local conditions and official warnings from the India Meteorological Department, and follow guidance from qualified local agricultural or disaster-management authorities when relevant." data-hi="सिंचाई, छिड़काव, कटाई, यात्रा या मौसम पर निर्भर दूसरे कामों के लिए सामान्य पूर्वानुमान को अकेला आधार न बनाएँ। नवीनतम स्थानीय स्थिति और भारत मौसम विज्ञान विभाग की आधिकारिक चेतावनियाँ देखें। ज़रूरत पड़ने पर योग्य स्थानीय कृषि या आपदा-प्रबंधन अधिकारियों की सलाह मानें।">Do not use a general forecast as the only basis for irrigation, spraying, harvesting, travel or other weather-sensitive work. Check the latest local conditions and official warnings from the India Meteorological Department, and follow guidance from qualified local agricultural or disaster-management authorities when relevant.</p>
-        <p class="editorial-source" data-en="Weather data provider: Open-Meteo. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings." data-hi="मौसम डेटा प्रदाता: Open-Meteo। Rate-GPT तीसरे पक्ष की जानकारी दिखाता है; यह मौसम स्टेशन नहीं चलाता और आधिकारिक चेतावनी जारी नहीं करता।">Weather data provider: Open-Meteo. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings.</p>
+        <p class="editorial-source" data-en="Weather data provider: WeatherAPI.com, with Open-Meteo as a fallback. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings." data-hi="मौसम डेटा प्रदाता: WeatherAPI.com; उपलब्ध न होने पर Open-Meteo विकल्प के रूप में। Rate-GPT तीसरे पक्ष की जानकारी दिखाता है; यह मौसम स्टेशन नहीं चलाता और आधिकारिक चेतावनी जारी नहीं करता।">Weather data provider: WeatherAPI.com, with Open-Meteo as a fallback. Rate-GPT displays third-party information and does not operate weather stations or issue official warnings.</p>
         <a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer" data-en="India Meteorological Department — official website ↗" data-hi="भारत मौसम विज्ञान विभाग — आधिकारिक वेबसाइट ↗">India Meteorological Department — official website ↗</a>
         <a class="editorial-link" href="guide-reading-weather-before-farm-work.html" data-en="Guide: reading a forecast before farm work →" data-hi="गाइड: खेती के काम से पहले पूर्वानुमान कैसे पढ़ें →">Guide: reading a forecast before farm work →</a>
       </div>

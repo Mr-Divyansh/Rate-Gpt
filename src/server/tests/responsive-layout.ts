@@ -54,6 +54,11 @@ async function main() {
   ]);
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
   const contactScript = await readFile("script/contact.js", "utf8");
+  const [weatherWorker, immersiveSiteCss] = await Promise.all([
+    readFile("cloudflare/weather.ts", "utf8"),
+    readFile("style/immersive-site-refresh.css", "utf8"),
+  ]);
+  const wranglerConfig = await readFile("wrangler.jsonc", "utf8");
   const [notFound, notFoundCss] = await Promise.all([
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
@@ -606,6 +611,16 @@ async function main() {
   check(/setAttribute\("aria-expanded","false"\)/.test(globalNav) &&
     /setAttribute\("aria-controls","primaryNavigation"\)/.test(globalNav),
     "mobile navigation toggle exposes its controlled menu state");
+  check(globalNav.includes('["nav.home", "index.html", "home"]') &&
+    globalNav.includes('navIcon.className = "site-nav-icon"') &&
+    globalNav.includes('label.className = "site-nav-label"') &&
+    immersiveSiteCss.includes("body header.site-header .site-nav-icon { display:none; }") &&
+    /@media \(max-width:900px\)[\s\S]*?body header\.site-header \.site-nav-icon\s*\{\s*display:grid;/s.test(immersiveSiteCss),
+    "navigation includes a Home icon and other mobile-only icons while leaving desktop labels unchanged");
+  check(/@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.theme-toggle,[\s\S]*?min-height: 44px !important;[\s\S]*?\.lang-toggle button\s*\{\s*min-width: 36px;[\s\S]*?min-height: 44px;/s.test(sharedNavbarCss) &&
+    immersiveSiteCss.includes("translate3d(calc(100% + 20px),0,0) scale(.985)") &&
+    immersiveSiteCss.includes("transform:translate3d(0,0,0) scale(1) !important;"),
+    "mobile navigation uses minimum touch targets and a right-to-left drawer transition");
   check(/e\.key === "Escape"[\s\S]*?close\(\{ restoreFocus: true \}\)/.test(globalNav),
     "Escape closes the mobile drawer and restores focus to its trigger");
   check(/backdrop\.addEventListener\("click", \(\) => close\(\{ restoreFocus: true \}\)\)/.test(globalNav),
@@ -619,10 +634,24 @@ async function main() {
     "empty, loading and error table messages span the exact five visible price columns");
 
   check(weather.includes('id="weatherForecast"') &&
-    weatherScript.includes('request("forecast"') &&
-    weatherScript.includes('url.searchParams.set("forecast_days","3")') &&
-    weatherScript.includes("precipitation_probability_max"),
-    "weather page requests and renders a source-provided three-day outlook");
+    weatherScript.includes('new URL("/api/weather", location.origin)') &&
+    weatherWorker.includes("WEATHERAPI_KEY") &&
+    weatherWorker.includes("days\", \"3\"") &&
+    weatherWorker.includes("OPEN_METEO_URL") &&
+    weatherWorker.includes('provider: "WeatherAPI.com"') &&
+    weatherWorker.includes('provider: "Open-Meteo"') &&
+    weatherWorker.includes('"Cache-Control": "private, no-store"'),
+    "weather requests use the secure Worker endpoint, WeatherAPI primary, three-day forecast and private fallback response");
+  check(weatherWorker.includes("countryCode = text(place.countryCode, 4).toUpperCase()") &&
+    weatherWorker.includes('if (countryCode !== "IN")') &&
+    weatherWorker.includes("/api/v1/geo/reverse") &&
+    weatherScript.includes('const place = await reversePlace(fix.latitude,fix.longitude') &&
+    weatherScript.includes('if (place.countryCode !== "IN")') &&
+    weatherScript.indexOf('const place = await reversePlace(fix.latitude,fix.longitude') <
+      weatherScript.indexOf('fetchWeather(`${fix.latitude},${fix.longitude}`'),
+    "GPS country-code verification completes before a weather request in both browser and Worker");
+  check(/"traces"\s*:\s*\{\s*"enabled"\s*:\s*true,\s*"head_sampling_rate"\s*:\s*0\s*\}/.test(wranglerConfig),
+    "Cloudflare traces remain unsampled so provider query credentials cannot enter URL span attributes");
   check(weather.indexOf('class="weather-art"') < weather.indexOf('id="weatherResult"') &&
     weatherScript.includes('result.closest(".weather-art")?.classList.add("has-weather")') &&
     /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\.has-weather\s*\{[^}]*grid-area:\s*result/s.test(weatherCss),
@@ -643,10 +672,13 @@ async function main() {
   check(/<img class="weather-background"/.test(weather) &&
     /\.weather-art\s*>\s*\.weather-background\s*\{/.test(weatherCss) &&
     !/\.weather-art\s+img\s*\{/.test(weatherCss) &&
-    !weather.includes('id="weatherIcon"') &&
-    !weatherScript.includes("weatherIcon") &&
-    !weatherCss.includes("weather-condition-icon"),
-    "weather card excludes the decorative provider icon and keeps background image styles scoped");
+    weather.includes('id="weatherIcon"') &&
+    weatherScript.includes("weatherIcon.src = iconUrl") &&
+    weatherWorker.includes("cdn.weatherapi.com") &&
+    weatherWorker.includes("wind_dir:") &&
+    weatherWorker.includes("sunrise") &&
+    weatherWorker.includes("sunset"),
+    "weather card displays a safely allowlisted provider icon, wind direction, rain chance and sun times");
   check(/\.weather-forecast\s*\{[^}]*grid-template-columns:\s*repeat\(3/s.test(weatherCss) &&
     /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-forecast\s*\{\s*grid-template-columns:\s*1fr;/s.test(weatherCss),
     "three-day forecast cards collapse to a single column on mobile");

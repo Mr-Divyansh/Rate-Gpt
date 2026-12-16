@@ -50,6 +50,21 @@ The collector writes one canonical observation per source/snapshot/record, skips
 
 Vercel remains the server-side live OGD / AGMARKNET API origin only. Keep `DATA_GOV_API_KEY` and other live-source credentials there. Do not put server-only credentials in Vite variables or public Worker `vars`.
 
+## Weather API secret
+
+The Worker serves `GET /api/weather?lat=...&lon=...&lang=en|hi`. It validates the coordinates, verifies the reverse-geocoded country code is `IN`, then requests a three-day forecast from WeatherAPI.com. If WeatherAPI is unavailable or its key has not yet been configured, the Worker uses the existing Open-Meteo forecast as a clearly attributed fallback. Location responses are returned with `Cache-Control: private, no-store`.
+
+Create a new WeatherAPI.com key if any previous key was shared in chat, then store it directly as a Cloudflare Worker Secret. Do not add it to source files, `.env` files, Wrangler `vars`, Vite variables, or browser code:
+
+```sh
+npx wrangler secret put WEATHERAPI_KEY
+npx wrangler deploy
+```
+
+The secret is entered at the Wrangler prompt and is not included in the repository or deployment configuration. Until this secret is provisioned, the real Open-Meteo fallback keeps weather available; setting the secret makes WeatherAPI.com the primary provider.
+
+Worker trace sampling is set to zero because WeatherAPI requires its key in the request query string and automatic fetch spans capture URL query attributes. Worker logs remain enabled. Do not increase trace sampling while this provider key is sent in the URL unless outgoing URLs are redacted first.
+
 ## Build variables
 
 The following public variable is required at build time for the browser-side contact form:

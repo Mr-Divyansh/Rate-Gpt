@@ -105,11 +105,22 @@ function fakeGeolocation() {
 }
 {
   const geo = fakeGeolocation();
-  const pending = getBestPosition({ permission: "granted", geolocation: geo.api as never, maxWaitMs: 500 });
+  const started = Date.now();
+  const pending = getBestPosition({ permission: "granted", geolocation: geo.api as never, maxWaitMs: 5000 });
   geo.fail(3);
   let code = "";
   try { await pending; } catch (error) { code = (error as { code: string }).code; }
-  check(code === "timeout", "no fix before the deadline rejects with timeout");
+  check(code === "timeout" && Date.now() - started < 500 && geo.cleared,
+    "a browser timeout without a fix rejects immediately and clears the location watch");
+}
+{
+  const geo = fakeGeolocation();
+  const pending = getBestPosition({ permission: "granted", geolocation: geo.api as never, maxWaitMs: 5000 });
+  geo.fail(2);
+  let code = "";
+  try { await pending; } catch (error) { code = (error as { code: string }).code; }
+  check(code === "unavailable" && geo.cleared,
+    "an unavailable location provider without a fix rejects immediately");
 }
 {
   let code = "";
