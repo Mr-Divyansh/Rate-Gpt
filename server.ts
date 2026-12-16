@@ -61,7 +61,7 @@ export function createApiApp() {
         styleSrc: ["'self'", "https://fonts.googleapis.com"],
         styleSrcAttr: ["'unsafe-inline'"],
         fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-        imgSrc: ["'self'", "blob:", "data:", "https://cdn.weatherapi.com", "https://*.clarity.ms", "https://c.bing.com", "https://ep1.adtrafficquality.google"],
+        imgSrc: ["'self'", "blob:", "data:", "https://cdn.weatherapi.com", "https://*.clarity.ms", "https://c.bing.com", "https://ep1.adtrafficquality.google", "https://pagead2.googlesyndication.com"],
         connectSrc: process.env.NODE_ENV === "production"
           ? ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.web3forms.com", "https://*.clarity.ms", "https://c.bing.com", "https://ep1.adtrafficquality.google", "https://pagead2.googlesyndication.com"]
           : ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.web3forms.com", "https://*.clarity.ms", "https://c.bing.com", "https://ep1.adtrafficquality.google", "https://pagead2.googlesyndication.com", "ws://localhost:*", "ws://127.0.0.1:*"],
