@@ -6,7 +6,7 @@ This document records source-code changes made for AdSense readiness. It is not 
 
 ## Code-level changes in this branch
 
-- Include the AdSense publisher tag in the `<head>` of content pages intended to carry ads (homepage, mandi prices, weather, About, Data Sources, Guides hub and guide articles), matching Google's site-connection guidance. Keep contact, legal, 404 and offline utility pages ad-free unless they are later intentionally monetised.
+- Include the AdSense publisher tag in the `<head>` of content pages intended to carry ads (homepage, mandi prices, weather, About, Data Sources, both team profiles, Guides hub and guide articles), matching Google's site-connection guidance. Keep contact, legal, 404 and offline utility pages ad-free unless they are later intentionally monetised.
 - Remove unconfigured placeholder ad units from public pages. Do not invent ad-slot IDs or activate display ads until real units have been created in the publisher account.
 - Add a data-source and attribution page for the Government of India OGD current mandi-price resource, including the resource ID, dataset title, publisher information, OGD resource URL and Government Open Data License - India link.
 - Clarify that AGMARKNET 2.0 is used for selector/directory information, not as a second independent price feed.
