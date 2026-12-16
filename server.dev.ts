@@ -70,7 +70,9 @@ app.use((req, res, next) => {
     return;
   }
 
-  const pathname = new URL(req.originalUrl, 'http://localhost').pathname;
+  // Use the rewritten URL here, not originalUrl, so the file guard
+  // validates the .html target selected by the clean-route alias above.
+  const pathname = new URL(req.url, 'http://localhost').pathname;
   let relativePath: string;
   try {
     relativePath = decodeURIComponent(pathname === '/' ? '/index.html' : pathname).replace(/^[/\\]+/, '');
