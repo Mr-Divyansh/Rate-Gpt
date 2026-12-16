@@ -50,11 +50,55 @@ try {
       }
     });
 
+    const base = new URL(baseUrl);
+    const isLocalVisualSmoke = ["localhost", "127.0.0.1"].includes(base.hostname);
+    let localPriceFixtureServed = false;
+    if (isLocalVisualSmoke) {
+      // The CI preview server deliberately has no DATA_GOV_API_KEY. Keep this
+      // visual-only test deterministic without weakening production API checks.
+      // An empty success envelope exercises the honest no-records UI and avoids
+      // logging a predictable upstream 503 as a browser console error.
+      await page.route((url) =>
+        url.origin === base.origin &&
+        url.pathname === "/api/v1/prices" &&
+        url.searchParams.get("limit") === "40" &&
+        url.searchParams.get("sort") === "date_desc",
+      async (route) => {
+        localPriceFixtureServed = true;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            data: [],
+            meta: {
+              count: 0,
+              limit: 40,
+              offset: 0,
+              total: 0,
+              nextOffset: 40,
+              hasNext: false,
+              upstreamUpdatedAt: null,
+            },
+            message: "No live records in the local visual-test fixture.",
+          }),
+        });
+      });
+    }
+
     const response = await page.goto(baseUrl + "/", {
       waitUntil: "domcontentloaded",
       timeout: 30_000,
     });
     assert.equal(response?.status(), 200, viewport.name + ": homepage must return HTTP 200");
+    if (isLocalVisualSmoke) {
+      await page.waitForFunction(
+        () => document.querySelector("#rateBoard")?.getAttribute("aria-busy") === "false",
+        null,
+        { timeout: 10_000 },
+      );
+      assert.equal(localPriceFixtureServed, true, viewport.name + ": local homepage price fixture must be served");
+    }
     await page.waitForSelector("[data-theme-toggle]", { timeout: 15_000 });
     await page.waitForSelector("footer.site-footer", { timeout: 15_000 });
     const quickTourButton = page.locator("#startQuickTour");
