@@ -34,6 +34,7 @@ try {
     });
     const pageErrors = [];
     const consoleErrors = [];
+    const externalServerFailures = [];
     let adSenseProviderFailures = 0;
     page.on("pageerror", (error) => pageErrors.push(error.message));
     page.on("console", (message) => {
@@ -41,6 +42,9 @@ try {
     });
     page.on("response", (response) => {
       const url = new URL(response.url());
+      if (response.status() >= 500) {
+        externalServerFailures.push({ url: response.url(), status: response.status() });
+      }
       if (url.hostname === "pagead2.googlesyndication.com" && response.status() >= 500) {
         adSenseProviderFailures += 1;
       }
@@ -116,7 +120,11 @@ try {
     pass(viewport.name + ": theme toggle updates the footer surface");
     assert.deepEqual(pageErrors, [], viewport.name + ": homepage must not emit uncaught JavaScript errors");
     const appConsoleErrors = ignoreRecordedAdSenseProviderErrors(consoleErrors, adSenseProviderFailures);
-    assert.deepEqual(appConsoleErrors, [], viewport.name + ": homepage must not emit app or CSP console errors");
+    assert.deepEqual(
+      appConsoleErrors,
+      [],
+      viewport.name + ": homepage must not emit app or CSP console errors; 5xx response URLs=" + JSON.stringify(externalServerFailures),
+    );
     if (adSenseProviderFailures > 0) {
       console.log("INFO " + viewport.name + ": ignored " + adSenseProviderFailures + " recorded Google AdSense provider 5xx response(s); first-party and CSP errors remain fatal");
     }
