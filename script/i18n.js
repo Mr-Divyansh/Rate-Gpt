@@ -770,7 +770,7 @@ const STRINGS = {
     "about.leadership.cofounder.role": "सह-संस्थापक",
     "about.leadership.cofounder.name": "अभय गौतम",
     "about.leadership.cofounder.bio": "Rate-GPT के सह-संस्थापक हैं और प्रोजेक्ट विज़न, प्रोडक्ट दिशा तथा निरंतर विकास में योगदान देते हैं।",
-    "about.leadership.attribution": "Rate-GPT के प्रोजेक्ट ओनर और प्रमुख श्री दिव्यांश हैं, जबकि अभय गौतम सह-संस्थापक हैं।"
+    "about.leadership.attribution": "Rate-GPT के प्रोजेक्ट ओनर और प्रमुख श्री दिव्यांश हैं, जबकि अभय गौतम सह-संस्थापक हैं।",
     "footer.repository": "GitHub पर स्रोत देखें",
     "about.leadership.moreInfoDivyansh": "दिव्यांश की पूरी प्रोफ़ाइल पढ़ें",
     "about.leadership.moreInfoAbhay": "अभय की पूरी प्रोफ़ाइल पढ़ें",
