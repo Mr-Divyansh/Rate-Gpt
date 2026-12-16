@@ -864,12 +864,13 @@ export async function handleMandiHistoryRequest(
       }
 
       const sort = url.searchParams.get("sort") ?? "date_desc";
-      const orderBy = {
-        date_desc: "arrival_date DESC, commodity ASC",
-        modal_price_asc: "modal_price IS NULL ASC, modal_price ASC, commodity ASC",
-        modal_price_desc: "modal_price IS NULL ASC, modal_price DESC, commodity ASC",
-        commodity_asc: "commodity COLLATE NOCASE ASC, arrival_date DESC",
-      }[sort] ?? "arrival_date DESC, commodity ASC";
+      const orderBy = sort === "modal_price_asc"
+        ? "modal_price IS NULL ASC, modal_price ASC, commodity ASC"
+        : sort === "modal_price_desc"
+          ? "modal_price IS NULL ASC, modal_price DESC, commodity ASC"
+          : sort === "commodity_asc"
+            ? "commodity COLLATE NOCASE ASC, arrival_date DESC"
+            : "arrival_date DESC, commodity ASC";
 
       const sourceBindings: unknown[] = sourceAwareStorageAvailable
         ? [SOURCE_ID, SOURCE_PRICE_BASIS]
