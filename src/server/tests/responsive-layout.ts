@@ -663,7 +663,7 @@ async function main() {
     /\.page-home \.home-editorial \.editorial-card p\s*\{[^}]*line-height:\s*1\.68;/s.test(presentationCss),
     "homepage education cards gain a clear visual sequence and readable supporting copy");
   check(/\.page-home \.board-row \.crop-name strong\s*\{[^}]*text-overflow:\s*ellipsis;/s.test(presentationCss) &&
-    /@media \(max-width: 420px\)[\s\S]*?\.page-home \.board-row \.range\s*\{\s*display:\s*none;/s.test(presentationCss),
+    /@media \(max-width: 460px\)[\s\S]*?\.page-home #rateBoard \.board-row \.range-labels\s*\{[^}]*gap:\s*4px;[^}]*font-size:\s*\.66rem;/s.test(presentationCss),
     "homepage live-price rows remain scannable on narrow screens without text collisions");
 
   check(/\.page-home \.board-row\s*\{[^}]*background:\s*#f7fbf7\s*!important;[^}]*color:\s*#173a2b\s*!important;/s.test(presentationCss) &&
