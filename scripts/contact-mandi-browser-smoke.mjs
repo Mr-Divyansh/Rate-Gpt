@@ -77,6 +77,21 @@ try {
         viewport.name + ": " + navCase.path + " must have exactly one active navigation link");
       assert.ok((await currentLinks.getAttribute("href"))?.endsWith(navCase.href),
         viewport.name + ": " + navCase.path + " should activate " + navCase.href);
+      // On mobile the navigation is a closed drawer until the menu is opened.
+      // Check the active-tab styling in its visible state, not while it is off-canvas.
+      const menuToggleForActiveTab = page.locator("header.site-header .menu-toggle");
+      if (await menuToggleForActiveTab.isVisible()) {
+        await menuToggleForActiveTab.click();
+        await page.waitForFunction(() =>
+          document.querySelector("header.site-header .site-nav")?.classList.contains("is-open") === true,
+          undefined,
+          { timeout: 5_000 },
+        );
+      }
+      await page.waitForFunction(() => {
+        const active = document.querySelector('header.site-header .site-nav a[aria-current="page"]');
+        return active && getComputedStyle(active).backgroundColor === "rgb(23, 107, 73)";
+      }, undefined, { timeout: 10_000 });
       const activeColors = await currentLinks.evaluate((link) => ({
         background: getComputedStyle(link).backgroundColor,
         color: getComputedStyle(link).color,
