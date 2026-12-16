@@ -263,10 +263,10 @@ try {
       return { manifestStatus: manifestResponse.status, total: entries.length, checked, failures };
     });
     assert.equal(imageAudit.manifestStatus, 200, "commodity image manifest must be public");
-    assert.equal(imageAudit.total, 147, "all 147 commodity photographs must be listed");
-    assert.equal(imageAudit.checked, 147, "all listed commodity images must be checked");
+    assert.ok(imageAudit.total >= 147, "the commodity image manifest must retain the known baseline of at least 147 available photographs");
+    assert.equal(imageAudit.checked, imageAudit.total, "every available commodity image listed in the manifest must be checked");
     assert.deepEqual(imageAudit.failures, [], "all commodity image URLs must return successful image responses");
-    pass("all 147 deployed commodity photo URLs return HTTP 200 image content");
+    pass(`all ${imageAudit.checked} deployed commodity photo URLs return HTTP 200 image content`);
   } finally {
     await imagePage.close();
   }
