@@ -5,6 +5,7 @@ Use `.env.example` as the template. Keep `.env` local. Variables prefixed with `
 | Variable | Required | Purpose |
 |---|---:|---|
 | `DATA_GOV_API_KEY` | Yes for live prices | Server-side credential for OGD / AGMARKNET in the Vercel Express API. |
+| `WEATHERAPI_KEY` | Yes for primary production weather | Server-only WeatherAPI.com key configured as a Cloudflare Worker Secret; do not expose it through `VITE_` or public vars. For local Wrangler development, use an untracked `.dev.vars` file. |
 | `DATA_GOV_API_BASE_URL` | No | Defaults to `https://api.data.gov.in/resource`. Useful for isolated tests. |
 | `DATA_GOV_RESOURCE_ID` | No | Defaults to AGMARKNET resource `9ef84268-d588-465a-a308-a864a43d0070`. |
 | `VITE_WEB3FORMS_ACCESS_KEY` | Yes for the public contact form | Public Web3Forms form access key. It is intended for browser-side use and is not an account password or private API secret. |
