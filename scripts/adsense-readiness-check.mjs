@@ -66,7 +66,7 @@ for (const page of adPages) {
   const html = pageContents.get(page) ?? "";
   const headEnd = html.toLowerCase().indexOf("</head>");
   const head = headEnd >= 0 ? html.slice(0, headEnd) : "";
-  check(head.includes(publisherTag), page + " includes the AdSense publisher tag inside its head");
+  check(head.includes("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134") && head.includes('crossorigin="anonymous"'), page + " includes the AdSense publisher tag inside its head");
   check(head.split("adsbygoogle.js").length - 1 === 1, page + " loads exactly one AdSense publisher tag");
 }
 
