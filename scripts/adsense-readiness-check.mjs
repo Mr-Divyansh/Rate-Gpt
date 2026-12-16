@@ -180,7 +180,7 @@ for (const page of ["index.html", "mandi-prices.html"]) {
   const html = pageContents.get(page) ?? "";
   check(
     html.includes('<script type="module" src="/script/adsense-units.js"></script>') &&
-      !/\\(adsbygoogle\\s*=\\s*window\\.adsbygoogle/.test(html),
+      !/\(adsbygoogle\s*=\s*window\.adsbygoogle/.test(html),
     page + " uses the CSP-compatible AdSense module without inline bootstrap JavaScript",
   );
 }
