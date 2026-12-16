@@ -41,18 +41,34 @@ for (const page of publicPages) {
   }
 }
 
-const homepage = pageContents.get("index.html") ?? "";
-check(
-  homepage.includes("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134"),
-  "AdSense site-verification publisher tag remains in the homepage head",
-);
+const publisherTag = "<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134\" crossorigin=\"anonymous\"></script>";
+const adPages = [
+  "index.html",
+  "mandi-prices.html",
+  "weather.html",
+  "about.html",
+  "data-sources.html",
+  "guides.html",
+  "guide-reading-mandi-price-reports.html",
+  "guide-quintal-kg-tonne-price-conversion.html",
+  "guide-why-mandi-prices-differ.html",
+  "guide-msp-and-mandi-prices.html",
+  "guide-reading-weather-before-farm-work.html",
+  "guide-keep-your-own-price-record.html",
+  "guide-how-rate-gpt-gets-its-data.html",
+];
 
-for (const [page, html] of pageContents) {
-  if (page === "index.html") continue;
-  check(
-    !html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"),
-    page + " does not load the AdSense tag before its ad placement and consent setup are configured",
-  );
+for (const page of adPages) {
+  const html = pageContents.get(page) ?? "";
+  const headEnd = html.toLowerCase().indexOf("</head>");
+  const head = headEnd >= 0 ? html.slice(0, headEnd) : "";
+  check(head.includes(publisherTag), page + " includes the AdSense publisher tag inside its head");
+  check(head.split("adsbygoogle.js").length - 1 === 1, page + " loads exactly one AdSense publisher tag");
+}
+
+for (const page of ["contact.html", "privacy.html", "terms.html"]) {
+  const html = pageContents.get(page) ?? "";
+  check(!html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"), page + " remains intentionally ad-free");
 }
 for (const [page, html] of pageContents) {
   check(!html.includes('data-ad-slot="placeholder-'), page + " has no placeholder ad slot");
@@ -62,6 +78,9 @@ for (const [page, html] of pageContents) {
 const privacy = pageContents.get("privacy.html") ?? "";
 for (const required of [
   "Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits",
+  "WeatherAPI.com",
+  "Open-Meteo’s geocoding service",
+  "The AdSense publisher tag is included in the head of Rate-GPT content pages where ads may appear",
   "Google Ads Settings",
   "www.aboutads.info/choices/",
   "Google-certified CMP",
@@ -73,9 +92,9 @@ for (const required of [
 
 const guideGenerator = await readFile("scripts/generate-guides.mjs", "utf8");
 check(
-  guideGenerator.includes('<script type="module" src="/script/clarity.js"></script>') &&
-    !guideGenerator.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"),
-  "generated guide pages retain optional Clarity controls without injecting the AdSense tag",
+  guideGenerator.includes(publisherTag) &&
+    guideGenerator.includes('<script type="module" src="/script/clarity.js"></script>'),
+  "generated guide pages include the AdSense publisher tag and retain optional Clarity controls",
 );
 
 const sharedNavigation = await readFile("script/global-nav.js", "utf8");
@@ -115,6 +134,7 @@ check(
 
 const sourcePage = pageContents.get("data-sources.html") ?? "";
 check(sourcePage.includes("9ef84268-d588-465a-a308-a864a43d0070"), "Data Sources page identifies the exact OGD resource");
+check(sourcePage.includes("WeatherAPI.com is the primary provider") && sourcePage.includes("Open-Meteo provides Indian place search") && sourcePage.includes("WeatherAPI.com documentation"), "Data Sources page identifies the primary and fallback weather providers");
 check(sourcePage.includes("Government Open Data License - India"), "Data Sources page identifies GODL-India");
 check(sourcePage.includes("not operated, approved, endorsed or certified"), "Data Sources page includes a non-endorsement statement");
 
