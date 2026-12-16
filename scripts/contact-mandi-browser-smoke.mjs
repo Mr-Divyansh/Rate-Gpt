@@ -55,6 +55,40 @@ try {
       timeout: 30_000,
     });
     assert.equal(homeResponse?.status(), 200, viewport.name + ": homepage must load");
+
+    // Every top-level page must mark exactly one active tab, including production clean URLs.
+    const activeNavCases = [
+      { path: "/", href: "index.html" },
+      { path: "/mandi-prices", href: "mandi-prices.html" },
+      { path: "/weather", href: "weather.html" },
+      { path: "/guides", href: "guides.html" },
+      { path: "/about", href: "about.html" },
+      { path: "/contact", href: "contact.html" },
+    ];
+    for (const navCase of activeNavCases) {
+      const response = await page.goto(baseUrl + navCase.path, {
+        waitUntil: "domcontentloaded",
+        timeout: 30_000,
+      });
+      assert.equal(response?.status(), 200, viewport.name + ": " + navCase.path + " must load");
+      const currentLinks = page.locator('header.site-header .site-nav a[aria-current="page"]');
+      await currentLinks.waitFor({ state: "attached", timeout: 15_000 });
+      assert.equal(await currentLinks.count(), 1,
+        viewport.name + ": " + navCase.path + " must have exactly one active navigation link");
+      assert.ok((await currentLinks.getAttribute("href"))?.endsWith(navCase.href),
+        viewport.name + ": " + navCase.path + " should activate " + navCase.href);
+      const activeColors = await currentLinks.evaluate((link) => ({
+        background: getComputedStyle(link).backgroundColor,
+        color: getComputedStyle(link).color,
+      }));
+      assert.equal(activeColors.background, "rgb(23, 107, 73)",
+        viewport.name + ": " + navCase.path + " active tab should use the green pill");
+      assert.equal(activeColors.color, "rgb(255, 255, 255)",
+        viewport.name + ": " + navCase.path + " active tab text should be white");
+    }
+    pass(viewport.name + ": all six clean page URLs show one green active tab with white text");
+
+    await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 30_000 });
     const contactNavLink = page.locator("header.site-header .site-nav a[href='contact.html']");
     await contactNavLink.waitFor({ state: "attached", timeout: 15_000 });
     const menuToggle = page.locator("header.site-header .menu-toggle");
