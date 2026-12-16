@@ -1,4 +1,5 @@
-import { dateFromIsoDateKey, localDateWindow } from "./india-date.js";
+import { linkedTimeoutSignal } from "./abort-signal.js";
+import { dateFromIsoDateKey, indiaDateWindow } from "./india-date.js";
 import { displayUnitForSource } from "./price-units.js";
 
 const form = document.getElementById("historySearchForm");
@@ -40,7 +41,7 @@ const dateLabel = (key) => new Intl.DateTimeFormat(
   lang() === "hi" ? "hi-IN" : "en-IN",
   { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
 ).format(dateFromIsoDateKey(key));
-const dates = localDateWindow(15).map(({ key, daysAgo }) => ({
+const dates = indiaDateWindow(15).map(({ key, daysAgo }) => ({
   key,
   date: dateFromIsoDateKey(key),
   daysAgo,
@@ -111,10 +112,7 @@ async function loadHistory() {
   const controller = new AbortController();
   requestController = controller;
   const requestId = ++requestSequence;
-  const signal = AbortSignal.any([
-    controller.signal,
-    AbortSignal.timeout(15_000),
-  ]);
+  const { signal, cleanup: cleanupSignal } = linkedTimeoutSignal(controller.signal, 15_000);
   setStatus(message("loading"));
   tableWrap.hidden = true;
 
@@ -157,6 +155,7 @@ async function loadHistory() {
       "error",
     );
   } finally {
+    cleanupSignal();
     if (requestId === requestSequence && requestController === controller) {
       requestController = null;
     }
