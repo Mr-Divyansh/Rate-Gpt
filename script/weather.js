@@ -1,4 +1,4 @@
-import { getLocale, onLangChange, t } from "./i18n.js?v=team-profiles-20261216";
+import { getLocale, onLangChange, t } from "./i18n.js";
 import {
   classifyAccuracy,
   formatAccuracy,
