@@ -458,19 +458,11 @@ async function main() {
   check(home.includes('id="demoTutorialAgain"') &&
     home.includes('data-i18n="demo.viewTutorialAgain"') &&
     home.includes('href="mandi-prices.html"') &&
-<<<<<<< HEAD
     home.includes('id="demoVideo"') &&
     home.includes('src="/Demo%20Video.mp4"') &&
     home.includes('controls') &&
     home.includes('preload="metadata"') &&
     home.includes('aria-label="Rate-GPT video walkthrough"') &&
-=======
-    home.includes('title="Rate-GPT video demo"') &&
-    home.includes('data-src="https://www.youtube-nocookie.com/embed/w3tyUag43W8?rel=0"') &&
-    !home.includes("embed/AsImBHSFDtI") &&
-    home.includes('allowfullscreen') &&
-    home.includes('loading="lazy"') &&
->>>>>>> 553713b5e35084844257e2b7bc1403945c28c183
     !home.includes("demo-video-placeholder"),
     "homepage demo dialog embeds the supplied local MP4 walkthrough with native controls");
   check(homePreviewScript.includes('demoVideo?.load()') &&
