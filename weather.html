@@ -75,26 +75,39 @@
         <div class="weather-search-heading">
           <span class="weather-location-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.7" stroke="currentColor" stroke-width="1.8"/></svg></span>
           <div><h2 data-i18n="weather.locationTitle">Where do you want the weather?</h2>
-          <p data-i18n="weather.locationHint">Search an Indian place and choose the exact match from the suggestions.</p></div>
+          <p data-i18n="weather.locationHint">Type a place name or choose a state, district and local market.</p></div>
         </div>
         <form id="weatherSearchForm" class="weather-search-form" autocomplete="off">
-          <label class="visually-hidden" for="locationInput" data-i18n="weather.placeholder">Search village, city, district or PIN code</label>
+          <label class="visually-hidden" for="locationInput" data-i18n="weather.placeholder">Search an Indian village, town, district or state</label>
           <div class="weather-search-control">
-            <input type="search" id="locationInput" name="location" placeholder="Search Indian village, city, district or PIN code" data-i18n-attr="placeholder:weather.placeholder" autocomplete="off" aria-autocomplete="list" aria-controls="weatherSuggestions" aria-expanded="false" required>
+            <input type="search" id="locationInput" name="location" placeholder="Search an Indian village, town, district or state" data-i18n-attr="placeholder:weather.placeholder" autocomplete="off" aria-autocomplete="list" aria-controls="weatherSuggestions" aria-expanded="false" required>
             <button class="btn btn-primary" id="getWeatherBtn" type="submit" data-i18n="weather.fetch">Search weather</button>
             <ul class="weather-suggestions" id="weatherSuggestions" role="listbox" aria-label="Matching places" hidden></ul>
           </div>
         </form>
-        <div class="weather-search-divider"><span data-i18n="weather.orUseDevice">OR USE YOUR DEVICE</span></div>
-        <div class="weather-location-actions">
-          <button class="btn btn-secondary" id="useMyLocationBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.8"/></svg>
-            <span data-i18n="weather.useLocation">Use My Location</span>
-          </button>
-          <button class="weather-text-button" id="useApproxLocationBtn" type="button" data-i18n="weather.useApproxLocation">Use approximate location instead</button>
-          <button class="btn btn-secondary weather-retry-location" id="retryWeatherLocationBtn" type="button" data-i18n="weather.retryLocation" hidden>Try location again</button>
+        <div class="weather-search-divider"><span data-i18n="weather.orChooseRegion">OR CHOOSE BY REGION</span></div>
+        <div class="weather-location-picker">
+          <label class="weather-picker-field">
+            <span data-i18n="weather.state">State</span>
+            <select id="weatherStateSelect" autocomplete="off" aria-describedby="weatherPickerHint">
+              <option value="" data-i18n="weather.selectState">Select a state</option>
+            </select>
+          </label>
+          <label class="weather-picker-field">
+            <span data-i18n="weather.district">District</span>
+            <select id="weatherDistrictSelect" autocomplete="off" disabled>
+              <option value="" data-i18n="weather.selectDistrict">Select a district</option>
+            </select>
+          </label>
+          <label class="weather-picker-field">
+            <span data-i18n="weather.localMarket">Mandi / local market</span>
+            <select id="weatherMarketSelect" autocomplete="off" disabled>
+              <option value="" data-i18n="weather.selectLocalMarket">Select a mandi or local market</option>
+            </select>
+          </label>
+          <button class="btn btn-secondary weather-picker-submit" id="getSelectedLocationBtn" type="button" data-i18n="weather.getSelectedWeather" disabled>Get weather for this place</button>
         </div>
-        <p class="weather-privacy" data-i18n="weather.privacy">Your device location is used only after you tap the button and is never saved. Rate-GPT verifies that it is in India before requesting weather.</p>
+        <p class="weather-privacy" id="weatherPickerHint" data-i18n="weather.locationPickerHint">Search suggestions and region lists are limited to India. Choose a mandi or market to see its local forecast.</p>
         <p class="weather-status" id="weatherStatus" role="status" aria-live="polite" hidden></p>
         <div class="weather-error" id="weatherError" role="alert" hidden></div>
       </section>

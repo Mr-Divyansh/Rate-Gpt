@@ -199,8 +199,11 @@ async function main() {
     "contact form has no unresolved build placeholder and identifies its page in the title");
   check(!prices.includes('id="locateMandi"') && !prices.includes('id="locateResult"') &&
     !mandiScript.includes("findMandiNearMe") && !mandiScript.includes("getBestPosition") &&
-    weatherScript.includes("async function useDeviceLocation"),
-    "the mandi finder has no device-location control while Weather keeps its opt-in GPS flow");
+    !weatherScript.includes("navigator.geolocation") &&
+    weather.includes('id="weatherStateSelect"') &&
+    weather.includes('id="weatherDistrictSelect"') &&
+    weather.includes('id="weatherMarketSelect"'),
+    "the mandi finder has no device-location control while Weather uses state, district and market selectors");
   check(contact.includes("contact-legal.css?v=contact-support-card-20261129") &&
     /page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:[\s\S]*?"eyebrow copy"[\s\S]*?"title copy"/s.test(contactLegalCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:\s*"eyebrow"\s*"title"\s*"copy";/s.test(contactLegalCss) &&
@@ -284,29 +287,25 @@ async function main() {
     "weather.html: responsive viewport metadata");
   check(/<a class="skip-link" href="#main-content"/.test(weather),
     "weather.html: keyboard skip navigation");
-  check(/id="useMyLocationBtn"/.test(weather) && /id="useApproxLocationBtn"/.test(weather),
-    "weather page exposes separate device and approximate location actions");
+  check(/id="weatherStateSelect"/.test(weather) && /id="weatherDistrictSelect"/.test(weather) &&
+    /id="weatherMarketSelect"/.test(weather) && /id="getSelectedLocationBtn"/.test(weather) &&
+    !/id="useMyLocationBtn"/.test(weather) && !/id="useApproxLocationBtn"/.test(weather),
+    "weather page exposes cascading state, district and local-market selectors instead of slow GPS actions");
   check(/id="weatherStatus" role="status"/.test(weather) && /id="weatherError" role="alert"/.test(weather),
     "weather page announces loading and error states accessibly");
-  check(/@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-location-actions\s*\{[^}]*flex-direction:column/s.test(weatherCss),
-    "weather location actions stack on narrow screens");
+  check(/weather-location-picker/.test(weatherCss) &&
+    /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-location-picker\s*\{[^}]*grid-template-columns:\s*1fr/s.test(weatherCss),
+    "weather location selectors stack with full-width touch targets on narrow screens");
   check(/@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control input\s*\{[^}]*padding:\s*0\s+13px/s.test(weatherCss) &&
     /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control\s*>\s*\.btn\s*\{[^}]*position:\s*static;[^}]*width:\s*100%/s.test(weatherCss),
     "weather search input and action use a single-column mobile layout");
-  // Device location: keep listening and use the most accurate fix (the first fix is often a coarse
-  // Wi-Fi/network position), never reuse a cached position in precise mode, and keep the
-  // lower-accuracy lookup an explicit opt-in.
-  const geoScript = await readFile("script/geo-locate.js", "utf8");
-  check(/locationButton\.addEventListener\("click",\s*\(\)\s*=>\s*useDeviceLocation\(\)\)/.test(weatherScript) &&
-    /approximateButton\.addEventListener\("click",\s*\(\)\s*=>\s*useDeviceLocation\("approximate"\)\)/.test(weatherScript) &&
-    /getBestPosition\(/.test(weatherScript) &&
-    /highAccuracy:\s*false/.test(weatherScript) &&
-    /geolocation\.watchPosition\(/.test(geoScript) &&
-    /enableHighAccuracy:\s*highAccuracy/.test(geoScript) &&
-    /highAccuracy\s*=\s*true/.test(geoScript) &&
-    /maximumAge\s*=\s*0/.test(geoScript) &&
-    !/navigator\.geolocation\.getCurrentPosition\(/.test(weatherScript + geoScript),
-    "device location keeps listening for the most accurate fix while approximate lookup opts in to a lower-accuracy fix");
+  check(/import \{ fetchFilters \} from "\.\/api\.js"/.test(weatherScript) &&
+    /stateSelect\.addEventListener\("change"/.test(weatherScript) &&
+    /districtSelect\.addEventListener\("change"/.test(weatherScript) &&
+    /administrativeSuggestions/.test(weatherScript) &&
+    /findPlaces\(query\.trim\(\), controller\.signal, context\)/.test(weatherScript) &&
+    !/navigator\.geolocation/.test(weatherScript),
+    "weather place search supports typed Indian state suggestions and cascades to directory-backed districts and markets without GPS");
 
   check(onboardingScript.includes("onboarding-continue") &&
     /class="btn btn-primary onboarding-continue" type="button"/.test(onboardingScript) &&
@@ -645,11 +644,10 @@ async function main() {
   check(weatherWorker.includes("countryCode = text(place.countryCode, 4).toUpperCase()") &&
     weatherWorker.includes('if (countryCode !== "IN")') &&
     weatherWorker.includes("/api/v1/geo/reverse") &&
-    weatherScript.includes('const place = await reversePlace(fix.latitude,fix.longitude') &&
-    weatherScript.includes('if (place.countryCode !== "IN")') &&
-    weatherScript.indexOf('const place = await reversePlace(fix.latitude,fix.longitude') <
-      weatherScript.indexOf('fetchWeather(`${fix.latitude},${fix.longitude}`'),
-    "GPS country-code verification completes before a weather request in both browser and Worker");
+    weatherScript.includes('url.searchParams.set("countryCode",countryCode)') &&
+    weatherScript.includes(".filter(isIndia)") &&
+    !weatherScript.includes("navigator.geolocation"),
+    "typed and selected locations stay India-scoped in the browser and are verified before weather by the Worker");
   check(/"traces"\s*:\s*\{\s*"enabled"\s*:\s*true,\s*"head_sampling_rate"\s*:\s*0\s*\}/.test(wranglerConfig),
     "Cloudflare traces remain unsampled so provider query credentials cannot enter URL span attributes");
   check(weather.indexOf('class="weather-art"') < weather.indexOf('id="weatherResult"') &&

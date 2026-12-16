@@ -49,58 +49,12 @@ try {
   for (const viewport of viewports) {
     const context = await browser.newContext({ viewport });
     await context.addInitScript(() => {
-      window.__weatherGpsScenario = "success";
-      window.__weatherGeoOptions = null;
-      window.__weatherGeoOptionsHistory = [];
-      Object.defineProperty(navigator, "geolocation", {
-        configurable: true,
-        value: {
-          watchPosition(success, error, options) {
-            window.__weatherGeoOptions = options;
-            window.__weatherGeoOptionsHistory.push(options);
-            const scenario = window.__weatherGpsScenario;
-            if (scenario === "unavailable") {
-              setTimeout(() => error({ code: 2, message: "location unavailable" }), 10);
-              return 1;
-            }
-            if (scenario === "timeout") {
-              setTimeout(() => error({ code: 3, message: "location timeout" }), 10);
-              return 1;
-            }
-            if (scenario === "precise-timeout-approx-success" && options.enableHighAccuracy) {
-              setTimeout(() => error({ code: 3, message: "precise location timeout" }), 10);
-              return 1;
-            }
-            const outside = scenario === "outside";
-            const approximate = !options.enableHighAccuracy;
-            const latitude = outside ? 40.7128 : 31.708;
-            const longitude = outside ? -74.006 : 76.932;
-            const coarse = approximate
-              ? { latitude, longitude, accuracy: 3000 }
-              : { latitude: outside ? 40.8 : 31.9, longitude: outside ? -74.1 : 76.1, accuracy: 9000 };
-            setTimeout(() => success({ coords: coarse, timestamp: Date.now() }), 10);
-            if (!approximate) {
-              setTimeout(() => success({ coords: { latitude, longitude, accuracy: 20 }, timestamp: Date.now() }), 40);
-            }
-            return 1;
-          },
-          clearWatch() {},
-        },
-      });
-      Object.defineProperty(navigator, "permissions", {
-        configurable: true,
-        value: {
-          query: async () => ({ state: window.__weatherGpsScenario === "denied" ? "denied" : "granted" }),
-        },
-      });
     });
 
     const page = await context.newPage();
     const pageErrors = [];
     const searchQueries = [];
     const weatherQueries = [];
-    const requestOrder = [];
-    let reverseCountryCode = "IN";
     let weatherBehavior = "success";
     let upstreamForecastRequests = 0;
     page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -111,44 +65,41 @@ try {
       }
     });
 
-    await page.route("https://geocoding-api.open-meteo.com/v1/search**", async (route) => {
+    await page.route("**/api/v1/meta/filters**", async (route) => {
       const url = new URL(route.request().url());
-      const name = url.searchParams.get("name") || "";
-      searchQueries.push({ name, countryCode: url.searchParams.get("countryCode") });
-      const results = name.toLowerCase().includes("no-such") ? [] : [
-        { id: 1, name: "Mandi", admin1: "Himachal Pradesh", admin2: "Mandi", country: "India", country_code: "IN", latitude: 31.708, longitude: 76.932 },
-        { id: 2, name: "Mandi Dabwali", admin1: "Haryana", admin2: "Sirsa", country: "India", country_code: "IN", latitude: 29.98, longitude: 74.7 },
-        { id: 3, name: "Mandi", admin1: "New York", admin2: "", country: "United States", country_code: "US", latitude: 40.7, longitude: -74 },
-      ];
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results }) });
-    });
-    await page.route("**/api/v1/geo/reverse**", async (route) => {
-      const url = new URL(route.request().url());
-      requestOrder.push("reverse");
+      const state = url.searchParams.get("state") || "";
+      const district = url.searchParams.get("district") || "";
+      const states = ["Haryana", "Himachal Pradesh", "Delhi"];
+      const districts = state === "Himachal Pradesh" ? ["Kangra", "Shimla"] : state ? ["District A", "District B"] : [];
+      const markets = district === "Kangra" ? ["SMY Baijnath", "SMY Palampur"] : district ? ["Market One"] : [];
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           success: true,
           data: {
-            latitude: Number(url.searchParams.get("lat")),
-            longitude: Number(url.searchParams.get("lon")),
-            locality: reverseCountryCode === "IN" ? "Mandi" : "New York",
-            subLocality: "",
-            subdistrict: "Mandi",
-            district: reverseCountryCode === "IN" ? "Mandi" : "New York",
-            state: reverseCountryCode === "IN" ? "Himachal Pradesh" : "New York",
-            postcode: "",
-            country: reverseCountryCode === "IN" ? "India" : "United States",
-            countryCode: reverseCountryCode,
-            displayName: reverseCountryCode === "IN" ? "Mandi, Himachal Pradesh" : "New York",
-            source: "OpenStreetMap Nominatim",
-            attribution: "© OpenStreetMap contributors",
-            fetchedAt: "2026-12-16T12:00:00Z",
+            states,
+            districts,
+            markets,
+            coverage: { status: "complete", pagesScanned: 1, recordsScanned: 10, maxOffset: 0, total: 10 },
           },
-          meta: {},
         }),
       });
+    });
+    await page.route("https://geocoding-api.open-meteo.com/v1/search**", async (route) => {
+      const url = new URL(route.request().url());
+      const name = url.searchParams.get("name") || "";
+      searchQueries.push({ name, countryCode: url.searchParams.get("countryCode") });
+      const lowerName = name.toLowerCase();
+      const results = lowerName.includes("no-such") || lowerName.includes("himachal") ? [] : lowerName.includes("baijnath") ? [
+        { id: 4, name: "Baijnāth", admin1: "Himachal Pradesh", admin2: "Kāngra District", country: "India", country_code: "IN", latitude: 32.05, longitude: 76.65 },
+        { id: 5, name: "Baijnāth", admin1: "Uttar Pradesh", admin2: "Lalitpur", country: "India", country_code: "IN", latitude: 24.7, longitude: 78.4 },
+      ] : [
+        { id: 1, name: "Mandi", admin1: "Himachal Pradesh", admin2: "Mandi", country: "India", country_code: "IN", latitude: 31.708, longitude: 76.932 },
+        { id: 2, name: "Mandi Dabwali", admin1: "Haryana", admin2: "Sirsa", country: "India", country_code: "IN", latitude: 29.98, longitude: 74.7 },
+        { id: 3, name: "Mandi", admin1: "New York", admin2: "", country: "United States", country_code: "US", latitude: 40.7, longitude: -74 },
+      ];
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results }) });
     });
     await page.route("**/api/weather**", async (route) => {
       const url = new URL(route.request().url());
@@ -158,7 +109,6 @@ try {
         language: url.searchParams.get("lang"),
         key: url.searchParams.get("key"),
       });
-      requestOrder.push("weather");
       if (weatherBehavior === "slow") await new Promise((resolve) => setTimeout(resolve, 120));
       if (weatherBehavior === "rate-limited") {
         await route.fulfill({
@@ -302,8 +252,11 @@ try {
         ".theme-toggle",
         ".menu-toggle",
         ".lang-toggle button",
-        "#useMyLocationBtn",
         "#getWeatherBtn",
+        "#weatherStateSelect",
+        "#weatherDistrictSelect",
+        "#weatherMarketSelect",
+        "#getSelectedLocationBtn",
       ].flatMap((selector) => [...document.querySelectorAll(selector)].map((element) => {
         const rect = element.getBoundingClientRect();
         return { selector, width: rect.width, height: rect.height, visible: getComputedStyle(element).display !== "none" };
@@ -314,79 +267,7 @@ try {
     pass(`${viewport.width}px: no overflow, clipped controls or weather text`);
 
     if (viewport.width === 390) {
-      const setGpsScenario = (scenario) => page.evaluate((value) => { window.__weatherGpsScenario = value; }, scenario);
-      reverseCountryCode = "IN";
       weatherBehavior = "success";
-      requestOrder.length = 0;
-      await setGpsScenario("success");
-      await page.getByRole("button", { name: "Use My Location" }).click();
-      await page.waitForFunction(() => document.querySelector("#weatherSourceLabel")?.textContent === "DEVICE LOCATION");
-      assert.ok(requestOrder.indexOf("reverse") >= 0 && requestOrder.indexOf("reverse") < requestOrder.indexOf("weather"),
-        "GPS country-code verification completes before requesting weather");
-      assert.equal(weatherQueries.at(-1).latitude, "31.708");
-      assert.match(await page.locator("#weatherLocationNote").innerText(), /Accuracy ±20 m/);
-      const gpsOptions = await page.evaluate(() => window.__weatherGeoOptions);
-      assert.equal(gpsOptions.enableHighAccuracy, true);
-      assert.equal(gpsOptions.maximumAge, 0);
-      pass("GPS permission granted: high-accuracy fix is verified as India before weather is requested");
-
-      await page.getByRole("button", { name: "Use Approximate Location" }).click();
-      await page.waitForFunction(() => document.querySelector("#weatherSourceLabel")?.textContent === "APPROXIMATE LOCATION");
-      const approximateOptions = await page.evaluate(() => window.__weatherGeoOptions);
-      assert.equal(approximateOptions.enableHighAccuracy, false);
-      assert.equal(weatherQueries.at(-1).latitude, "31.708");
-      pass("Approximate location action requests a lower-accuracy fix and still verifies India");
-
-      await setGpsScenario("denied");
-      const requestsBeforeDenied = weatherQueries.length;
-      await page.getByRole("button", { name: "Use My Location" }).click();
-      await page.waitForFunction(() => document.querySelector("#weatherError")?.hidden === false);
-      assert.match(await page.locator("#weatherError").innerText(), /Location permission is blocked/);
-      assert.equal(weatherQueries.length, requestsBeforeDenied);
-      assert.equal(await page.locator("#retryWeatherLocationBtn").isVisible(), true);
-      await setGpsScenario("success");
-      await page.locator("#retryWeatherLocationBtn").click();
-      await page.waitForFunction(() => document.querySelector("#weatherSourceLabel")?.textContent === "DEVICE LOCATION");
-      pass("GPS permission denied: a clear error appears and the retry button runs a fresh request");
-
-      for (const [scenario, message] of [
-        ["unavailable", "Your device location is unavailable right now"],
-        ["timeout", "did not return a location in time"],
-      ]) {
-        const requestsBeforeFailure = weatherQueries.length;
-        await setGpsScenario(scenario);
-        await page.getByRole("button", { name: "Use My Location" }).click();
-        await page.waitForFunction(() => document.querySelector("#weatherError")?.hidden === false);
-        assert.ok((await page.locator("#weatherError").innerText()).includes(message), `${scenario}: helpful location message`);
-        assert.equal(weatherQueries.length, requestsBeforeFailure, `${scenario}: no forecast without a GPS fix`);
-        assert.equal(await page.locator("#retryWeatherLocationBtn").isVisible(), true);
-      }
-      pass("GPS unavailable and timeout: both stop promptly, announce errors and expose retry");
-
-      await setGpsScenario("precise-timeout-approx-success");
-      requestOrder.length = 0;
-      const locationAttemptsBeforeFallback = await page.evaluate(() => window.__weatherGeoOptionsHistory.length);
-      await page.getByRole("button", { name: "Use My Location" }).click();
-      await page.waitForFunction(() => document.querySelector("#weatherSourceLabel")?.textContent === "APPROXIMATE LOCATION");
-      const fallbackOptions = await page.evaluate((start) => window.__weatherGeoOptionsHistory.slice(start), locationAttemptsBeforeFallback);
-      assert.equal(fallbackOptions.length, 2, "a precise timeout makes one approximate device-location retry");
-      assert.equal(fallbackOptions[0].enableHighAccuracy, true);
-      assert.equal(fallbackOptions[1].enableHighAccuracy, false);
-      assert.ok(requestOrder.indexOf("reverse") >= 0 && requestOrder.indexOf("reverse") < requestOrder.indexOf("weather"),
-        "the fallback location is still verified before weather is requested");
-      assert.equal(weatherQueries.at(-1).latitude, "31.708");
-      pass("GPS timeout: the page retries with an honest approximate device fix and verifies India");
-
-      reverseCountryCode = "US";
-      const requestsBeforeOutside = weatherQueries.length;
-      await setGpsScenario("outside");
-      await page.getByRole("button", { name: "Use My Location" }).click();
-      await page.waitForFunction(() => document.querySelector("#weatherError")?.textContent?.includes("only for locations in India"));
-      assert.equal(weatherQueries.length, requestsBeforeOutside, "outside-India GPS must never request weather");
-      assert.equal(await page.locator("#retryWeatherLocationBtn").isVisible(), false);
-      reverseCountryCode = "IN";
-      pass("GPS outside India: country-code check rejects it before any forecast request");
-
       weatherBehavior = "rate-limited";
       await page.locator("#locationInput").fill("Mandi");
       await page.waitForFunction(() => document.querySelectorAll("#weatherSuggestions [role=option]").length === 2);
@@ -415,11 +296,34 @@ try {
       await page.waitForFunction(() => document.querySelector("#weatherResult")?.hidden === false);
       await page.locator('[data-lang="hi"]').click();
       await page.waitForFunction(() => document.documentElement.lang === "hi");
-      assert.match(await page.locator("#useMyLocationBtn").innerText(), /मेरी लोकेशन इस्तेमाल करें/);
+      assert.match(await page.locator("#weatherStateSelect").innerText(), /राज्य चुनें/);
       assert.match(await page.locator(".weather-source").innerText(), /WeatherAPI\.com/);
       await page.locator('[data-lang="en"]').click();
       await page.waitForFunction(() => document.documentElement.lang === "en");
-      pass("Weather controls, labels and provider attribution switch between English and Hindi");
+      pass("Weather location picker labels and provider attribution switch between English and Hindi");
+
+      await page.locator("#locationInput").fill("Himachal");
+      await page.waitForFunction(() => document.querySelectorAll("#weatherSuggestions [role=option]").length === 1);
+      assert.match(await page.locator("#weatherSuggestions [role=option]").first().innerText(), /Himachal Pradesh/);
+      await page.locator("#weatherSuggestions [role=option]").first().click();
+      await page.waitForFunction(() => document.querySelectorAll("#weatherDistrictSelect option").length === 3);
+      await page.locator("#weatherDistrictSelect").selectOption("Kangra");
+      await page.waitForFunction(() => document.querySelectorAll("#weatherMarketSelect option").length === 3);
+      await page.locator("#weatherMarketSelect").selectOption("SMY Baijnath");
+      const marketRequestsBefore = weatherQueries.length;
+      await page.locator("#getSelectedLocationBtn").click();
+      await page.waitForFunction(() => document.querySelector("#weatherResult")?.hidden === false &&
+        document.querySelector("#weatherCity")?.textContent?.includes("Baijnāth"));
+      assert.equal(weatherQueries.length, marketRequestsBefore + 1);
+      assert.deepEqual(weatherQueries.at(-1), {
+        latitude: "32.05",
+        longitude: "76.65",
+        language: "en",
+        key: null,
+      });
+      assert.ok(searchQueries.every((query) => query.countryCode === "IN"),
+        "state, district and local market lookup remains India-scoped");
+      pass("Typing a state, selecting its district and market loads that real location's weather");
     }
 
     assert.deepEqual(pageErrors, [], `${viewport.width}px: no uncaught browser errors`);

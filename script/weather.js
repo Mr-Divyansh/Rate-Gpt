@@ -1,12 +1,5 @@
 import { getLocale, onLangChange, t } from "./i18n.js";
-import {
-  classifyAccuracy,
-  formatAccuracy,
-  formatCoordinates,
-  getBestPosition,
-  getPermissionState,
-  reversePlace,
-} from "./geo-locate.js";
+import { fetchFilters } from "./api.js";
 
 (() => {
   // Weather is a standalone page; do not run this module elsewhere.
@@ -16,9 +9,10 @@ import {
   const form = document.getElementById("weatherSearchForm");
   const input = document.getElementById("locationInput");
   const searchButton = document.getElementById("getWeatherBtn");
-  const locationButton = document.getElementById("useMyLocationBtn");
-  const approximateButton = document.getElementById("useApproxLocationBtn");
-  const retryLocationButton = document.getElementById("retryWeatherLocationBtn");
+  const stateSelect = document.getElementById("weatherStateSelect");
+  const districtSelect = document.getElementById("weatherDistrictSelect");
+  const marketSelect = document.getElementById("weatherMarketSelect");
+  const selectedLocationButton = document.getElementById("getSelectedLocationBtn");
   const suggestions = document.getElementById("weatherSuggestions");
   const result = document.getElementById("weatherResult");
   const errorBox = document.getElementById("weatherError");
@@ -35,7 +29,7 @@ import {
   const locationNote = document.getElementById("weatherLocationNote");
   const sourceAttribution = result?.querySelector(".weather-source");
 
-  if (![form,input,searchButton,locationButton,approximateButton,retryLocationButton,suggestions,result,errorBox,status,city,temperature,condition,weatherIcon,feelsLike,details,forecast,updated,sourceLabel,locationNote,sourceAttribution].every(Boolean)) return;
+  if (![form,input,searchButton,stateSelect,districtSelect,marketSelect,selectedLocationButton,suggestions,result,errorBox,status,city,temperature,condition,weatherIcon,feelsLike,details,forecast,updated,sourceLabel,locationNote,sourceAttribution].every(Boolean)) return;
 
   const GEOCODING_API = "https://geocoding-api.open-meteo.com/v1/search";
   let searchController = null;
@@ -47,7 +41,11 @@ import {
   let sequence = 0;
   let lastWeather = null;
   let cachedSearch = null;
-  let locateController = null;
+  let directoryStates = [];
+  let directoryDistricts = [];
+  let districtRequest = 0;
+  let marketRequest = 0;
+  let weatherBusy = false;
 
   const setStatus = (message, loading = false) => {
     status.textContent = message;
@@ -57,10 +55,9 @@ import {
   const clearMessages = () => { errorBox.textContent = ""; errorBox.hidden = true; setStatus(""); };
   const showError = (message) => { errorBox.textContent = message; errorBox.hidden = false; setStatus(""); };
   const setBusy = (busy) => {
+    weatherBusy = busy;
     searchButton.disabled = busy;
-    locationButton.disabled = busy;
-    approximateButton.disabled = busy;
-    retryLocationButton.disabled = busy;
+    updatePickerControls();
     form.setAttribute("aria-busy", String(busy));
     searchButton.textContent = busy ? t("weather.loading") : t("weather.fetch");
   };
@@ -74,6 +71,19 @@ import {
   };
   const label = (place) => placeParts(place).join(", ") || t("weather.unknownPlace");
   const suggestionDetail = (place) => placeParts(place).slice(1).join(" · ");
+  const normalizeAdminName = (value) => String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/\b(district|dist|zila|jila)\b/g, " ")
+    .replace(/[^a-z0-9\u0900-\u097f]+/g, " ")
+    .trim();
+  const matchesAdminName = (actual, expected) => {
+    const left = normalizeAdminName(actual);
+    const right = normalizeAdminName(expected);
+    return left === right || (left.length > 3 && right.length > 3 && (left.includes(right) || right.includes(left)));
+  };
+  const currentPlaceContext = () => ({ state: stateSelect.value, district: districtSelect.value });
   const conditionText = (code) => {
     const conditions = {
       0: ["Clear sky", "साफ़ आसमान"],
@@ -121,7 +131,7 @@ import {
   function renderSuggestions(places) {
     closeSuggestions();
     matches = places;
-    places.slice(0,8).forEach((place,index) => {
+    places.slice(0,10).forEach((place,index) => {
       const li = document.createElement("li");
       const option = document.createElement("button");
       option.type = "button";
@@ -132,9 +142,11 @@ import {
       const name = document.createElement("strong");
       name.textContent = place.name || t("weather.unknownPlace");
       const detail = document.createElement("span");
-      detail.textContent = suggestionDetail(place);
+      detail.textContent = place.kind === "state"
+        ? t("weather.state")
+        : place.kind === "district" ? `${t("weather.district")} · ${place.state}` : suggestionDetail(place);
       option.append(name,detail);
-      option.addEventListener("click",() => selectPlace(place));
+      option.addEventListener("click",() => selectSuggestion(place));
       li.append(option);
       suggestions.append(li);
     });
@@ -164,7 +176,7 @@ import {
       : new URL("/api/weather", location.origin);
     if (endpoint === "search") {
       url.searchParams.set("name",query);
-      url.searchParams.set("count","10");
+      url.searchParams.set("count","20");
       url.searchParams.set("language",getLocale() === "hi-IN" ? "hi" : "en");
       url.searchParams.set("format","json");
       if (countryCode) url.searchParams.set("countryCode",countryCode);
@@ -190,6 +202,7 @@ import {
         lat: place.latitude,
         lon: place.longitude,
         region: place.admin1 || place.admin2 || "",
+        kind: "place",
       })).filter((place) => isIndia(place) && Number.isFinite(place.lat) && Number.isFinite(place.lon)).filter((place) => {
         // The geocoder can list the same village several times (different feature codes).
         const key = [place.name,place.admin1,place.admin2,place.lat.toFixed(2),place.lon.toFixed(2)].join("|").toLocaleLowerCase();
@@ -234,18 +247,137 @@ import {
 
   // Words people add to a place name ("Baijnath Bazaar") that the geocoder does not index.
   const GENERIC_PLACE_WORDS = new Set(["bazaar","bazar","mandi","market","chowk","city","town","village","बाज़ार","बाजार","मंडी","मार्केट","चौक","शहर","गाँव","गांव"]);
-  const simplifyQuery = (query) => query.split(/\s+/).filter((word) => word && !GENERIC_PLACE_WORDS.has(word.toLocaleLowerCase())).join(" ");
+  const simplifyQuery = (query) => query
+    .replace(/^(?:SMY|PMY)\s+/i, "")
+    .split(/\s+/)
+    .filter((word) => word && !GENERIC_PLACE_WORDS.has(word.toLocaleLowerCase()))
+    .join(" ");
 
   // Keep every geocoding request constrained to India.
-  async function findPlaces(query, signal) {
+  async function findPlaces(query, signal, context = currentPlaceContext()) {
     const simple = simplifyQuery(query);
-    const attempts = [{ name: query, countryCode: "IN" }];
+    const attempts = [{ name: simple || query, countryCode: "IN" }];
     if (simple.length >= 2 && simple.toLocaleLowerCase() !== query.toLocaleLowerCase()) attempts.push({ name: simple, countryCode: "IN" });
     for (const attempt of attempts) {
-      const found = (await request("search",attempt.name,signal,{ countryCode: attempt.countryCode })).filter(isIndia);
+      const found = (await request("search",attempt.name,signal,{ countryCode: attempt.countryCode }))
+        .filter(isIndia)
+        .filter((place) => !context.state || matchesAdminName(place.admin1, context.state))
+        .filter((place) => !context.district || matchesAdminName(place.admin2, context.district));
       if (found.length) return found;
     }
     return [];
+  }
+
+  function setSelectOptions(select, placeholderKey, values) {
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = t(placeholderKey);
+    select.replaceChildren(placeholder);
+    for (const value of values) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      select.append(option);
+    }
+  }
+
+  function updatePickerControls() {
+    stateSelect.disabled = weatherBusy || !directoryStates.length;
+    districtSelect.disabled = weatherBusy || !stateSelect.value || !directoryDistricts.length;
+    marketSelect.disabled = weatherBusy || !districtSelect.value || marketSelect.options.length < 2;
+    selectedLocationButton.disabled = weatherBusy || !stateSelect.value || !districtSelect.value || !marketSelect.value;
+  }
+
+  async function loadStates() {
+    stateSelect.disabled = true;
+    setStatus(t("weather.loadingStates"), true);
+    try {
+      const data = await fetchFilters();
+      directoryStates = data.states;
+      setSelectOptions(stateSelect, "weather.selectState", directoryStates);
+      updatePickerControls();
+      setStatus("");
+    } catch {
+      setStatus("");
+      showError(t("weather.directoryUnavailable"));
+    }
+  }
+
+  async function loadDistricts(stateName) {
+    const requestId = ++districtRequest;
+    directoryDistricts = [];
+    setSelectOptions(districtSelect, "weather.selectDistrict", []);
+    setSelectOptions(marketSelect, "weather.selectLocalMarket", []);
+    updatePickerControls();
+    if (!stateName) return;
+    setStatus(t("weather.loadingDistricts"), true);
+    try {
+      const data = await fetchFilters({ state: stateName });
+      if (requestId !== districtRequest) return;
+      directoryDistricts = data.districts;
+      setSelectOptions(districtSelect, "weather.selectDistrict", directoryDistricts);
+      updatePickerControls();
+      setStatus("");
+    } catch {
+      if (requestId !== districtRequest) return;
+      showError(t("weather.directoryUnavailable"));
+    }
+  }
+
+  async function loadMarkets(stateName, districtName) {
+    const requestId = ++marketRequest;
+    setSelectOptions(marketSelect, "weather.selectLocalMarket", []);
+    updatePickerControls();
+    if (!stateName || !districtName) return;
+    setStatus(t("weather.loadingMarkets"), true);
+    try {
+      const data = await fetchFilters({ state: stateName, district: districtName });
+      if (requestId !== marketRequest) return;
+      setSelectOptions(marketSelect, "weather.selectLocalMarket", data.markets);
+      updatePickerControls();
+      setStatus("");
+    } catch {
+      if (requestId !== marketRequest) return;
+      showError(t("weather.directoryUnavailable"));
+    }
+  }
+
+  function administrativeSuggestions(query) {
+    const normalized = normalizeAdminName(query);
+    if (normalized.length < 2) return [];
+    const startsOrContains = (name) => {
+      const candidate = normalizeAdminName(name);
+      return candidate.startsWith(normalized) || candidate.includes(` ${normalized}`);
+    };
+    const states = directoryStates
+      .filter(startsOrContains)
+      .slice(0, 4)
+      .map((name) => ({ kind: "state", name }));
+    const districts = directoryDistricts
+      .filter(startsOrContains)
+      .slice(0, 4)
+      .map((name) => ({ kind: "district", name, state: stateSelect.value }));
+    return [...states, ...districts];
+  }
+
+  async function selectSuggestion(place) {
+    if (place.kind === "state") {
+      closeSuggestions();
+      input.value = "";
+      stateSelect.value = place.name;
+      await loadDistricts(place.name);
+      setStatus(t("weather.selectDistrict"));
+      return;
+    }
+    if (place.kind === "district") {
+      closeSuggestions();
+      input.value = "";
+      districtSelect.value = place.name;
+      await loadMarkets(place.state, place.name);
+      setStatus(t("weather.selectLocalMarket"));
+      return;
+    }
+    await selectPlace(place);
   }
 
   function detail(labelText,value) {
@@ -261,50 +393,13 @@ import {
     return card;
   }
 
-  const noteLine = (className, text) => {
-    const line = document.createElement("p");
-    line.className = className;
-    line.textContent = text;
-    return line;
-  };
-
-  // Shows how trustworthy a device position is, so a rough fix is never mistaken for an exact one.
-  function renderLocationNote() {
-    const fix = lastWeather?.fix;
-    if (!fix) {
-      locationNote.replaceChildren();
-      locationNote.hidden = true;
-      delete locationNote.dataset.tier;
-      return;
-    }
-    const tier = classifyAccuracy(fix.accuracy);
-    const accuracy = formatAccuracy(fix.accuracy);
-    const lines = [
-      noteLine("weather-location-meta", [accuracy && t("weather.accuracyLine",{accuracy}), formatCoordinates(fix.latitude,fix.longitude)].filter(Boolean).join(" · ")),
-    ];
-    const placeState = lastWeather.placeState;
-    if (placeState === "pending") lines.push(noteLine("weather-location-hint", t("weather.findingPlace")));
-    else if (placeState === "unavailable") lines.push(noteLine("weather-location-hint", t("weather.placeUnavailable")));
-    else if (placeState === "none") lines.push(noteLine("weather-location-hint", t("weather.placeNone")));
-    if (tier === "approximate") lines.push(noteLine("weather-location-hint is-warning", t("weather.hintApproximate")));
-    if (tier === "coarse") lines.push(noteLine("weather-location-hint is-warning", t("weather.hintCoarse",{accuracy})));
-    if (placeState === "found") lines.push(noteLine("weather-location-credit", t("weather.placeCredit")));
-    locationNote.dataset.tier = tier;
-    locationNote.replaceChildren(...lines);
-    locationNote.hidden = false;
-  }
-
   function renderPlaceHeader() {
     if (!lastWeather) return;
-    const { source, place } = lastWeather;
-    const fromDevice = source === "device" || source === "approximate";
-    city.textContent = label({
-      ...(place || {}),
-      name: place?.name || (fromDevice ? t("weather.yourLocation") : t("weather.unknownPlace")),
-    });
-    sourceLabel.textContent = source === "device" ? t("weather.deviceLocation")
-      : source === "approximate" ? t("weather.approximateLabel") : t("weather.searchResult");
-    renderLocationNote();
+    const { place } = lastWeather;
+    city.textContent = label({ ...(place || {}), name: place?.name || t("weather.unknownPlace") });
+    sourceLabel.textContent = t("weather.searchResult");
+    locationNote.replaceChildren();
+    locationNote.hidden = true;
   }
 
   function renderWeather(data,source,accuracy,place = null,fix = null,placeState = "") {
@@ -415,12 +510,14 @@ import {
   async function searchPlaces(query) {
     const normalizedQuery = query.trim().replace(/\s+/g," ").toLocaleLowerCase();
     if (normalizedQuery.length < 2) { closeSuggestions(); return []; }
-    if (cachedSearch?.query === normalizedQuery && Date.now() - cachedSearch.time < 30000) {
+    const context = currentPlaceContext();
+    const cacheKey = `${normalizedQuery}|${context.state}|${context.district}`;
+    if (cachedSearch?.query === cacheKey && Date.now() - cachedSearch.time < 30000) {
       renderSuggestions(cachedSearch.places);
       setStatus(cachedSearch.places.length ? t("weather.chooseMatch") : t("weather.noPlacesFound"));
       return cachedSearch.places;
     }
-    if (searchRequest?.query === normalizedQuery) return searchRequest.promise;
+    if (searchRequest?.query === cacheKey) return searchRequest.promise;
 
     searchController?.abort();
     const controller = new AbortController();
@@ -430,15 +527,25 @@ import {
     errorBox.hidden = true;
     const promise = (async () => {
       try {
-        const places = await findPlaces(query.trim(),controller.signal);
+        const [places, admins] = await Promise.all([
+          findPlaces(query.trim(), controller.signal, context),
+          Promise.resolve(administrativeSuggestions(query.trim())),
+        ]);
         if (searchController !== controller) return [];
-        const found = Array.isArray(places) ? places.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon))) : [];
-        cachedSearch = { query: normalizedQuery, places: found, time: Date.now() };
-        renderSuggestions(found.slice(0,8));
+        const found = [...admins, ...(Array.isArray(places) ? places : [])]
+          .filter((place) => place.kind !== "place" || (Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon))));
+        cachedSearch = { query: cacheKey, places: found, time: Date.now() };
+        renderSuggestions(found);
         setStatus(found.length ? t("weather.chooseMatch") : t("weather.noPlacesFound"));
         return found;
       } catch (error) {
         if (searchController !== controller || error.name === "AbortError") return [];
+        const admins = administrativeSuggestions(query.trim());
+        if (admins.length) {
+          renderSuggestions(admins);
+          setStatus(t("weather.chooseMatch"));
+          return admins;
+        }
         closeSuggestions();
         showError(error.message === "service-unavailable" ? t("weather.serviceUnavailable") : t("weather.searchFailed"));
         return [];
@@ -447,7 +554,7 @@ import {
         if (searchController === controller) searchController = null;
       }
     })();
-    searchRequest = { query: normalizedQuery, promise };
+    searchRequest = { query: cacheKey, promise };
     try {
       return await promise;
     } finally {
@@ -462,89 +569,30 @@ import {
       return;
     }
     input.value = label(place);
-    await fetchWeather(`${place.lat},${place.lon}`,"search",null,place);
+    await fetchWeather(`${place.lat},${place.lon}`, "search", null, place);
   }
 
-  function locationErrorMessage(error) {
-    switch (error?.code) {
-      case "permission-denied": return t("weather.locationDenied");
-      case "timeout": return t("weather.locationTimeout");
-      case "insecure": return t("weather.insecureContext");
-      case "unsupported": return t("weather.geolocationUnsupported");
-      case "outside-india": return t("weather.indiaOnly");
-      case "location-verification": return t("weather.locationVerification");
-      case "aborted": return "";
-      default: return t("weather.locationUnavailable");
-    }
-  }
-
-  async function useDeviceLocation(mode = "precise") {
-    let source = mode === "approximate" ? "approximate" : "device";
+  async function fetchSelectedMarketWeather() {
     clearMessages();
-    closeSuggestions();
-    retryLocationButton.hidden = true;
-    lastWeather = null;
-    // A denied or timed-out location request must not leave old conditions visible.
-    result.hidden = true;
-    result.closest(".weather-art")?.classList.remove("has-weather");
-
-    if ((await getPermissionState()) === "denied") {
-      showError(t("weather.locationDenied"));
-      retryLocationButton.hidden = false;
+    const stateName = stateSelect.value;
+    const districtName = districtSelect.value;
+    const marketName = marketSelect.value;
+    if (!stateName || !districtName || !marketName) {
+      showError(t("weather.selectCompleteLocation"));
       return;
     }
 
-    locateController?.abort();
-    const controller = new AbortController();
-    locateController = controller;
-    setBusy(true);
-    setStatus(t("weather.locatingWeather"), true);
-    try {
-      // Keep listening for a few seconds: the first fix is often a coarse Wi-Fi/network
-      // position, and the best one is what we use. Never reuse a stale cached position
-      // in precise mode.
-      const readPosition = (approximate) => getBestPosition({
-        signal: controller.signal,
-        ...(approximate
-          ? { highAccuracy: false, maximumAge: 120000, targetAccuracy: 5000, acceptableAccuracy: 5000, patienceMs: 0, maxWaitMs: 12000 }
-          : {}),
-        onProgress: (progress) => {
-          if (locateController === controller) setStatus(t("weather.improvingAccuracy",{accuracy:formatAccuracy(progress.accuracy)}), true);
-        },
-      });
-      let fix;
-      try {
-        fix = await readPosition(mode === "approximate");
-      } catch (error) {
-        if (mode === "approximate" || error?.code !== "timeout") throw error;
-        source = "approximate";
-        setStatus(t("weather.locationApproxRetry"), true);
-        fix = await readPosition(true);
-      }
-      if (controller.signal.aborted) return;
-      const place = await reversePlace(fix.latitude,fix.longitude,{ signal: controller.signal });
-      if (controller.signal.aborted) return;
-      if (place.countryCode !== "IN") {
-        const error = Object.assign(new Error("outside-india"),{ code: "outside-india" });
-        throw error;
-      }
-      const shown = await fetchWeather(`${fix.latitude},${fix.longitude}`,source,fix.accuracy, {
-        name: place.displayName,
-        region: place.state || "",
-        country: place.country || "",
-        country_code: place.countryCode,
-      },fix);
-      if (!shown) retryLocationButton.hidden = false;
-    } catch (error) {
-      const message = locationErrorMessage(error);
-      if (message) {
-        showError(message);
-        retryLocationButton.hidden = error?.code === "outside-india";
-      }
-      else setStatus("");
-    } finally {
-      if (locateController === controller) locateController = null;
-      setBusy(false);
+    const query = simplifyQuery(marketName);
+    input.value = query;
+    const places = await searchPlaces(query);
+    const placeMatches = places.filter((place) => place.kind === "place");
+    if (placeMatches.length === 1) {
+      await selectPlace(placeMatches[0]);
+    } else if (placeMatches.length > 1) {
+      renderSuggestions(placeMatches);
+      setStatus(t("weather.chooseMatch"));
+    } else {
+      showError(t("weather.marketPlaceNotFound"));
     }
   }
 
@@ -555,7 +603,7 @@ import {
     const query = input.value.trim();
     if (!query) { showError(t("weather.enterPlace")); return; }
     const found = await searchPlaces(query);
-    if (found.length === 1) await selectPlace(found[0]);
+    if (found.length === 1) await selectSuggestion(found[0]);
     else if (found.length > 1) setStatus(t("weather.chooseMatch"));
   });
   input.addEventListener("input",() => {
@@ -574,22 +622,44 @@ import {
     else if (event.key === "Escape") closeSuggestions();
     else if (event.key === "Enter" && matches.length) {
       event.preventDefault();
-      await selectPlace(matches[activeIndex >= 0 ? activeIndex : 0]);
+      await selectSuggestion(matches[activeIndex >= 0 ? activeIndex : 0]);
     }
   });
+  stateSelect.addEventListener("change", () => {
+    clearMessages();
+    cachedSearch = null;
+    loadDistricts(stateSelect.value);
+  });
+  districtSelect.addEventListener("change", () => {
+    clearMessages();
+    cachedSearch = null;
+    loadMarkets(stateSelect.value, districtSelect.value);
+  });
+  marketSelect.addEventListener("change", () => {
+    clearMessages();
+    updatePickerControls();
+  });
+  selectedLocationButton.addEventListener("click", fetchSelectedMarketWeather);
   document.addEventListener("click",event => {
     if (!event.target.closest(".weather-search-control")) closeSuggestions();
   });
   onLangChange(() => {
     if (lastWeather) renderWeather(lastWeather.data,lastWeather.source,lastWeather.accuracy,lastWeather.place,lastWeather.fix,lastWeather.placeState);
+    const selectedState = stateSelect.value;
+    const selectedDistrict = districtSelect.value;
+    const selectedMarket = marketSelect.value;
+    setSelectOptions(stateSelect, "weather.selectState", directoryStates);
+    stateSelect.value = directoryStates.includes(selectedState) ? selectedState : "";
+    setSelectOptions(districtSelect, "weather.selectDistrict", directoryDistricts);
+    districtSelect.value = directoryDistricts.includes(selectedDistrict) ? selectedDistrict : "";
+    setSelectOptions(marketSelect, "weather.selectLocalMarket", [...marketSelect.options].slice(1).map((option) => option.value));
+    marketSelect.value = [...marketSelect.options].some((option) => option.value === selectedMarket) ? selectedMarket : "";
+    updatePickerControls();
   });
-  locationButton.addEventListener("click",() => useDeviceLocation());
-  approximateButton.addEventListener("click",() => useDeviceLocation("approximate"));
-  retryLocationButton.addEventListener("click",() => useDeviceLocation());
+  loadStates();
   window.addEventListener("pagehide",() => {
     searchController?.abort();
     weatherController?.abort();
-    locateController?.abort();
     clearTimeout(suggestionTimer);
   },{once:true});
 })();
