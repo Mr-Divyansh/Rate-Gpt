@@ -4,6 +4,7 @@
  * before dev/build so Vite serves them from /Images/... in every environment.
  */
 import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveId } from "./commodity-image-map.js";
@@ -18,15 +19,34 @@ const publicManifest = resolve(publicDir, "commodity-image-manifest.json");
 // Workers Builds injects the exact commit being built. Embed it into the Worker
 // bundle so the public API can distinguish the Cloudflare release from its
 // Vercel live-price origin (which may intentionally deploy independently).
-const workersCommitSha = process.env.WORKERS_CI_COMMIT_SHA;
-if (process.env.WORKERS_CI === "1" && !/^[a-f0-9]{40}$/i.test(workersCommitSha || "")) {
-  throw new Error("Workers Builds did not provide a valid WORKERS_CI_COMMIT_SHA.");
+const workersCommitSha = process.env.WORKERS_CI_COMMIT_SHA || "";
+let gitCommitSha = "";
+try {
+  // Workers Builds may omit its documented commit variable in some build
+  // configurations. The checked-out repository HEAD is the authoritative
+  // commit for this build and is available even when CI metadata is absent.
+  gitCommitSha = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+} catch {
+  // Local source archives may not include .git metadata.
 }
 const candidateCommitSha =
-  workersCommitSha || process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "";
+  workersCommitSha ||
+  process.env.GITHUB_SHA ||
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  gitCommitSha;
 const buildCommitSha = /^[a-f0-9]{40}$/i.test(candidateCommitSha)
   ? candidateCommitSha.toLowerCase()
   : null;
+if (process.env.WORKERS_CI === "1" && !buildCommitSha) {
+  throw new Error(
+    "Workers Builds could not determine the checked-out commit SHA. " +
+      "Check WORKERS_CI_COMMIT_SHA or ensure Git metadata is available during the build.",
+  );
+}
 writeFileSync(
   resolve(root, "cloudflare/build-info.generated.ts"),
   "export const WORKER_BUILD_COMMIT_SHA: string | null = " +
