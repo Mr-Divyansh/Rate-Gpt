@@ -391,6 +391,7 @@ async function main() {
       .find(([name]) => name === directive)?.slice(1) ?? [];
     assert(cspSources("script-src").includes("https://*.clarity.ms"), "CSP permits the configured Clarity script");
     assert(cspSources("img-src").includes("https://cdn.weatherapi.com"), "CSP permits the allowlisted WeatherAPI icon host");
+    assert(cspSources("img-src").includes("https://pagead2.googlesyndication.com"), "CSP permits the exact AdSense privacy-pixel image host");
     assert(
       ["https://*.clarity.ms", "https://ep1.adtrafficquality.google", "https://pagead2.googlesyndication.com"]
         .every((source) => cspSources("connect-src").includes(source)),

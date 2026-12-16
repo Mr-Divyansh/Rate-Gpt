@@ -194,6 +194,8 @@ async function main() {
     "CSP permits the observed AdSense ping without broadening other connection sources");
   check(sourcesFor("img-src").includes("https://ep1.adtrafficquality.google"),
     "CSP permits the observed Google Ads traffic-quality image from its exact origin");
+  check(sourcesFor("img-src").includes("https://pagead2.googlesyndication.com"),
+    "CSP permits the exact AdSense privacy-pixel image host without wildcard origins");
 
   const serviceWorker = await readFile("public/service-worker.js", "utf8");
   const precacheLists = [...serviceWorker.matchAll(
