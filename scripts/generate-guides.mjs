@@ -6,9 +6,8 @@
  * Run after editing content/guides.mjs:   node scripts/generate-guides.mjs
  * The output is committed, so the normal `npm run build` does not need this step.
  *
- * Pages use the shared header/footer (script/global-nav.js), optional Clarity
- * privacy controls, theme bootstrap and metadata conventions. The generator
- * deliberately does not inject the AdSense tag or placeholder ad slots. English
+ * Pages use the same shared header/footer (script/global-nav.js), AdSense
+ * snippet, theme bootstrap and metadata conventions as the other pages. English
  * text is the default markup (good for crawlers and no-JS readers); the Hindi
  * translation sits in data-hi and is applied by global-nav.js.
  */
@@ -20,6 +19,7 @@ import { DISCLAIMER, GUIDES, SOURCES, UPDATED, UPDATED_LABEL } from "../content/
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://rategpt.cv";
 const SOCIAL_IMAGE = `${SITE}/Images/link-image.png`;
+const ADSENSE_CLIENT = "ca-pub-8974289498807134";
 
 const escapeHtml = (value) =>
   String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -52,8 +52,9 @@ function head({ title, description, canonical, jsonLd }) {
   <link rel="apple-touch-icon" href="/Images/Logo.webp">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#f7f7f0">
+  <!-- Google AdSense -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>
 <script src="/theme-init.js"></script>
-  <script type="module" src="/script/clarity.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
     <meta name="description" content="${escapeHtml(description)}">
     <title>${escapeHtml(title)}</title>
@@ -79,7 +80,7 @@ function head({ title, description, canonical, jsonLd }) {
     <link rel="stylesheet" href="/style/theme.css?v=footer-unified-20261129">
   <link rel="stylesheet" href="/style/experience-polish.css?v=20261127">
   <link rel="stylesheet" href="/style/footer-redesign.css?v=footer-unified-20261129">
-    <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261213-2">
+    <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261216-integrated-header-v5">
 </head>
   <body class="page-guides">
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -100,7 +101,7 @@ const foot = `    <footer class="site-footer">
         </nav>
       </noscript>
     </footer>
-    <script type="module" src="/script/global-nav.js"></script>
+    <script type="module" src="/script/global-nav.js?v=20261216-mobile-menu-v3"></script>
   </body>
 </html>
 `;

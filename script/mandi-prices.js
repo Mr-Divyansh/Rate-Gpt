@@ -1,11 +1,10 @@
 // @ts-nocheck
-import { t, tCount, onLangChange } from "./i18n.js";
+import { t, tCount, onLangChange } from "./i18n.js?v=team-profiles-20261216";
 import { hydrateIcons, icon } from "./icons.js";
 import {
-  fetchFilters, fetchPrices, fetchHistoricalPrices, fetchAggregatedPrices, fetchSyncStatus,
+  fetchFilters, fetchPrices, fetchAggregatedPrices, fetchSyncStatus,
   loadLocation, saveLocation, loadRecent, pushRecent,
 } from "./api.js";
-import { indiaDateWindow } from "./india-date.js";
 import {
   axisFor, spreadAxis, cropNames, createDelta, createRange,
   formatDate, formatDateTime, formatPrice,
@@ -18,10 +17,7 @@ import {
 import { commodityImageUrl, resolveId } from "../scripts/commodity-image-map.js";
 import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";
 
-const PAGE_SIZE = 10;
-const PRICE_HISTORY_DATES = indiaDateWindow(15);
-const TODAY_SNAPSHOT_DATE = PRICE_HISTORY_DATES[0].key;
-const PRICE_HISTORY_DATE_KEYS = new Set(PRICE_HISTORY_DATES.map(({ key }) => key));
+const PAGE_SIZE = 6;
 const $ = (id) => document.getElementById(id);
 
 function indiaTodayIsoDate() {
@@ -50,7 +46,6 @@ const state = {
   location: { state: "", district: "" },
   market: "",
   allIndia: false,
-  snapshotDate: null,
   records: [],
   meta: {
     limit: PAGE_SIZE, offset: 0, nextOffset: 0, total: 0,
@@ -313,69 +308,6 @@ function clearResults() {
   renderResults();
 }
 
-function renderHistoricalNotice() {
-  const note = $("historicalViewNote");
-  if (!note) return;
-  if (!state.snapshotDate) {
-    note.hidden = true;
-    note.textContent = "";
-    return;
-  }
-
-  const hindi = document.documentElement.lang === "hi";
-  const date = new Intl.DateTimeFormat(hindi ? "hi-IN" : "en-IN", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  }).format(new Date(`${state.snapshotDate}T12:00:00.000Z`));
-
-  note.hidden = false;
-  if (!state.market && !state.allIndia) {
-    note.textContent = hindi
-      ? `${date} के सेव किए गए भाव देखने के लिए मंडी चुनें या पूरे भारत के रिकॉर्ड खोलें।`
-      : `Choose a mandi or browse India to view saved prices for ${date}.`;
-  } else if (state.loading) {
-    note.textContent = hindi
-      ? `${date} के सेव किए गए भाव लोड हो रहे हैं…`
-      : `Loading saved prices for ${date}…`;
-  } else if (state.error) {
-    note.textContent = hindi
-      ? `${date} की हिस्ट्री अभी उपलब्ध नहीं है। दोबारा कोशिश करें।`
-      : `Saved price history for ${date} is temporarily unavailable. Please retry.`;
-  } else if (state.records.length === 0) {
-    note.textContent = hindi
-      ? `${date} के लिए इस चयन में कोई सेव रिकॉर्ड नहीं मिला। संग्रह शुरू होने से पहले की तारीखों का डेटा उपलब्ध नहीं हो सकता।`
-      : `No saved records match this selection for ${date}. Dates before collection began may not have stored data.`;
-  } else {
-    note.textContent = hindi
-      ? `${date} के सेव किए गए भाव दिखाए जा रहे हैं। ये पुराने रिकॉर्ड हैं, लाइव भाव नहीं।`
-      : `Showing saved prices for ${date}. These are historical records, not live quotes.`;
-  }
-}
-
-function setSnapshotDate(value) {
-  const selectedDate = PRICE_HISTORY_DATE_KEYS.has(value) ? value : TODAY_SNAPSHOT_DATE;
-  state.snapshotDate = selectedDate === TODAY_SNAPSHOT_DATE ? null : selectedDate;
-  const picker = $("historyDatePicker");
-  if (picker) picker.value = selectedDate;
-  updateControls();
-  renderHistoricalNotice();
-  renderSync();
-  if (state.market || state.allIndia) {
-    void loadPrices();
-  } else {
-    renderResults();
-  }
-}
-
-function setupHistoryDatePicker() {
-  const picker = $("historyDatePicker");
-  if (!picker) return;
-  picker.min = PRICE_HISTORY_DATES[PRICE_HISTORY_DATES.length - 1].key;
-  picker.max = TODAY_SNAPSHOT_DATE;
-  picker.value = TODAY_SNAPSHOT_DATE;
-  const present = $("viewPresent");
-  if (present) present.hidden = true;
-}
-
 function updateControls() {
   const locked = state.loading || state.exporting;
   const on = Boolean(state.market || state.allIndia) && !locked;
@@ -390,9 +322,7 @@ function updateControls() {
     state.allIndia ? "finder.browsingIndia" : "finder.browseIndia",
   );
   $("exportCsv").disabled = !(state.market || state.allIndia) || (state.loading && !state.exporting);
-  $("refreshPrices").disabled = state.snapshotDate !== null || (!state.market && !state.allIndia);
-  $("viewPresent").hidden = state.snapshotDate === null;
-  $("viewPresent").disabled = locked;
+  $("refreshPrices").disabled = !state.market && !state.allIndia;
   $("exportCsv").textContent = t(state.exporting ? "results.exportCancel" : "results.export");
   $("exportStatus").textContent = state.exportStatus
     ? t(state.exportStatus.key, state.exportStatus.vars)
@@ -741,7 +671,6 @@ function skeletonRows() {
 }
 
 function renderResults() {
-  renderHistoricalNotice();
   const body = $("priceTableBody");
   const list = $("mobilePriceList");
   $("pricesHeading").textContent = state.allIndia
@@ -869,15 +798,11 @@ function priceQueryParams() {
     offset: "0",
     sort: state.sort,
   };
-  if (state.snapshotDate) params.snapshotDate = state.snapshotDate;
   if (state.location.state) params.state = state.location.state;
   if (state.location.district) params.district = state.location.district;
   if (state.market) params.market = state.market;
   const search = $("cropSearch").value.trim();
-  if (search) {
-    if (state.snapshotDate) params.commodity = search;
-    else params.search = search;
-  }
+  if (search) params.search = search;
   return params;
 }
 
@@ -897,7 +822,7 @@ async function exportCsv() {
   try {
     const result = await fetchAllMatchingRecords({
       params: priceQueryParams(),
-      fetchPage: state.snapshotDate ? fetchHistoricalPrices : fetchPrices,
+      fetchPage: fetchPrices,
       signal: controller.signal,
       onProgress: ({ records, pages }) => {
         state.exportStatus = {
@@ -925,7 +850,7 @@ async function exportCsv() {
     link.href = url;
     link.download = createCsvFilename(
       state.allIndia ? "India" : state.market,
-      state.snapshotDate || indiaTodayIsoDate(),
+      indiaTodayIsoDate(),
     );
     document.body.append(link);
     link.click();
@@ -968,7 +893,7 @@ function clearAlternativeMandis() {
 async function loadAlternativeMandis() {
   const container = $("alternativeMandis");
   if (
-    !container || !state.market || state.allIndia || state.snapshotDate ||
+    !container || !state.market || state.allIndia ||
     !state.location.state || $("cropSearch").value.trim()
   ) return;
 
@@ -1098,27 +1023,19 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
   if (state.location.district) params.district = state.location.district;
   if (state.market) params.market = state.market;
   const search = $("cropSearch").value.trim();
-  if (search) {
-    if (state.snapshotDate) params.commodity = search;
-    else params.search = search;
-  }
-  if (state.snapshotDate) params.snapshotDate = state.snapshotDate;
+  if (search) params.search = search;
 
   try {
     let payload;
     let aggregationWarning = false;
-    if (state.snapshotDate) {
-      payload = await fetchHistoricalPrices(params, { signal: controller.signal });
-    } else {
-      try {
-        payload = await fetchAggregatedPrices(params, { signal: controller.signal });
-      } catch (aggregateError) {
-        if (controller.signal.aborted) return;
-        // Keep the existing page usable during an aggregate-service outage.
-        // The banner below makes this fallback visible instead of hiding it.
-        payload = await fetchPrices(params, { signal: controller.signal });
-        aggregationWarning = true;
-      }
+    try {
+      payload = await fetchAggregatedPrices(params, { signal: controller.signal });
+    } catch (aggregateError) {
+      if (controller.signal.aborted) return;
+      // Keep the existing page usable during an aggregate-service outage.
+      // The banner below makes this fallback visible instead of hiding it.
+      payload = await fetchPrices(params, { signal: controller.signal });
+      aggregationWarning = true;
     }
     const meta = payload.meta;
     if (
@@ -1174,7 +1091,7 @@ async function loadPrices({ append = false, offset = 0, preserveHistory = false 
       updateControls();
       renderResults();
       if (
-        !state.snapshotDate && !state.error && state.records.length === 0 && state.market &&
+        !state.error && state.records.length === 0 && state.market &&
         !state.allIndia && !$("cropSearch").value.trim()
       ) {
         void loadAlternativeMandis();
@@ -1188,18 +1105,6 @@ function renderSync() {
   const text = $("syncText");
   const dot = $("syncDot");
   const next = $("nextSyncAt");
-  if (state.snapshotDate) {
-    const hindi = document.documentElement.lang === "hi";
-    const date = new Intl.DateTimeFormat(hindi ? "hi-IN" : "en-IN", {
-      day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-    }).format(new Date(`${state.snapshotDate}T12:00:00.000Z`));
-    text.textContent = hindi ? `सेव की गई हिस्ट्री: ${date}` : `Saved history selected: ${date}`;
-    dot.dataset.state = "stale";
-    next.textContent = hindi
-      ? "यह चयनित तारीख का सेव किया हुआ डेटा है, लाइव फीड नहीं।"
-      : "Stored snapshot for the selected date; not a live feed.";
-    return;
-  }
   const data = state.sync;
   if (!data) return;
   if (data === "error") {
@@ -1293,12 +1198,6 @@ function bind() {
     renderSync();
     void loadPrices();
   });
-  $("historyDatePicker").addEventListener("change", (event) => {
-    setSnapshotDate(event.currentTarget.value);
-  });
-  $("viewPresent").addEventListener("click", () => {
-    setSnapshotDate(TODAY_SNAPSHOT_DATE);
-  });
   $("loadMore").addEventListener("click", () => {
     state.meta.offset = state.meta.nextOffset;
     loadPrices({ append: true });
@@ -1366,7 +1265,6 @@ startAutoRefresh();
 }
 
 async function init() {
-  setupHistoryDatePicker();
   bind();
   renderFinder();
   renderResults();

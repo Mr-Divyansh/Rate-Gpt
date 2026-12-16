@@ -54,12 +54,19 @@ async function main() {
   ]);
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
   const contactScript = await readFile("script/contact.js", "utf8");
+  const iconsScript = await readFile("script/icons.js", "utf8");
   const [notFound, notFoundCss] = await Promise.all([
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
   ]);
   const flowButtonCss = await readFile("public/flow-button.css", "utf8");
   const footerCss = await readFile("style/footer-redesign.css", "utf8");
+  const immersiveCss = await readFile("style/immersive-site-refresh.css", "utf8");
+  const teamProfileCss = await readFile("style/team-profile.css", "utf8");
+  const [divyanshProfile, abhayProfile] = await Promise.all([
+    readFile("team-divyansh.html", "utf8"),
+    readFile("team-abhay-gautam.html", "utf8"),
+  ]);
   const homeEditorialContainer =
     homeEditorialCss.match(/\.page-home\s+\.home-editorial\s*\{([^}]*)\}/)?.[1] ?? "";
   const { calculateSpotlightGeometry } = await import("../../../script/mandi-nav-guide.js" as string);
@@ -146,6 +153,36 @@ async function main() {
     sharedNavbarCss.includes('position: fixed !important') &&
     sharedNavbarCss.includes('html[data-theme="dark"]'),
     "all public pages load one shared full-width navbar with consistent full-height responsive drawer and theme styling");
+  check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
+      html.includes('/style/immersive-site-refresh.css?v=20261216-integrated-header-v5') &&
+      html.includes('/script/global-nav.js?v=20261216-mobile-menu-v3')) &&
+    globalNav.includes('["nav.home", "index.html", "home"]') &&
+    globalNav.includes('className = "site-nav-icon"') &&
+    globalNav.includes('className = "site-nav-footer"') &&
+    globalNav.includes('footerTagline.dataset.i18n = "brand.tag"') &&
+    immersiveCss.includes('backdrop-filter:blur(20px) saturate(1.3) !important') &&
+    immersiveCss.includes('body .nav-backdrop {') &&
+    immersiveCss.includes('backdrop-filter:blur(6px) saturate(.82)') &&
+    immersiveCss.includes('body header.site-header .header-actions {') &&
+    immersiveCss.includes('width:min(88vw,390px) !important') &&
+    immersiveCss.includes('height:calc(100dvh - 16px) !important') &&
+    /body header\.site-header \.site-nav-footer\s*\{[^}]*margin-top:auto;[^}]*border-top:1px solid rgba\(25,75,48,\.12\);/s.test(immersiveCss) &&
+    !/@media \(max-width:900px\)\s*\{\s*body header\.site-header \.site-nav\s*\{[^}]*background:rgba\(255,255,255,\.98\) !important;/s.test(immersiveCss) &&
+    immersiveCss.includes('body header.site-header .site-nav.is-open a:nth-of-type(6)') &&
+    immersiveCss.includes('@media (prefers-reduced-motion:reduce)'),
+    "mobile navigation uses the shared frosted drawer, logo footer, blurred backdrop and reduced-motion-safe stagger");
+  check(/body header\.site-header\s*\{[^}]*top:0 !important;[^}]*width:100% !important;[^}]*margin:0 !important;[^}]*border-radius:0 !important;[^}]*background:var\(--ivory,#f5f6ef\) !important;[^}]*box-shadow:none !important;/s.test(immersiveCss) &&
+    /html\[data-theme="dark"\] body header\.site-header\s*\{[^}]*background:var\(--ivory,#151411\) !important;[^}]*box-shadow:none !important;[^}]*border-bottom-color:rgba\(222,239,225,\.09\) !important;/s.test(immersiveCss) &&
+    /@media \(max-width:900px\)[\s\S]*?body header\.site-header \{[^}]*top:0 !important;[^}]*width:100% !important;[^}]*margin:0 !important;[^}]*border-radius:0 !important;/s.test(immersiveCss),
+    "shared header sits flush with the page and follows dark-theme surfaces instead of a floating white card");
+  check(globalNav.includes('icon("github", 16)') &&
+    globalNav.includes('repository.href = "https://github.com/Mr-Divyansh/Rate-Gpt"') &&
+    globalNav.includes('repositoryText.dataset.i18n = "footer.repository"') &&
+    (about.match(/data-icon="github"/g) ?? []).length === 4 &&
+    iconsScript.includes('if (name === "github")') &&
+    i18n.includes('"footer.repository": "View source on GitHub"') &&
+    i18n.includes('"footer.repository": "GitHub पर स्रोत देखें"'),
+    "footer exposes a translated, recognizable repository icon and team profiles use a real GitHub mark");
   check([home, prices, weather, about, contact, privacy, terms, notFound].every(html =>
       html.includes('/style/footer-redesign.css?v=footer-unified-20261129')) &&
     [prices, weather, about, contact, privacy, terms, notFound].every(html =>
@@ -662,17 +699,42 @@ async function main() {
   check(/\.page-home \.home-editorial \.editorial-card::before\s*\{[^}]*counter\(rg-guide-card\)/s.test(presentationCss) &&
     /\.page-home \.home-editorial \.editorial-card p\s*\{[^}]*line-height:\s*1\.68;/s.test(presentationCss),
     "homepage education cards gain a clear visual sequence and readable supporting copy");
-  check(/\.page-home \.board-row \.crop-name strong\s*\{[^}]*text-overflow:\s*ellipsis;/s.test(presentationCss) &&
-    /@media \(max-width: 420px\)[\s\S]*?\.page-home \.board-row \.range\s*\{\s*display:\s*none;/s.test(presentationCss),
-    "homepage live-price rows remain scannable on narrow screens without text collisions");
+  check(/\.page-home #rateBoard \.board-row\s*\{[^}]*grid-template-areas:\s*"crop price"\s*"range range";/s.test(presentationCss) &&
+    /\.page-home #rateBoard \.board-row \.crop-name strong\s*\{[^}]*-webkit-line-clamp:\s*2;/s.test(presentationCss) &&
+    /\.page-home #rateBoard \.board-row \.range-labels\s*\{[^}]*display:\s*flex !important;/s.test(presentationCss) &&
+    /@media \(max-width: 460px\)[\s\S]*?\.page-home #rateBoard \.board-row \.range-labels\s*\{[^}]*font-size:\s*\.66rem;/s.test(presentationCss),
+    "homepage price preview wraps crop details, shows the price range and scales labels for small screens");
 
   check(/\.page-home \.board-row\s*\{[^}]*background:\s*#f7fbf7\s*!important;[^}]*color:\s*#173a2b\s*!important;/s.test(presentationCss) &&
     /\.page-home \.board-row \.crop-name small\s*\{[^}]*color:\s*#465b4e\s*!important;/s.test(presentationCss) &&
     /\.page-home \.board-row \.board-modal strong\s*\{[^}]*color:\s*#075b39\s*!important;/s.test(presentationCss),
     "homepage live-price text maintains high contrast on the dark preview panel");
   check(/\.page-home \.hero-copy \.lede\s*\{[^}]*color:\s*#344b3e;/s.test(presentationCss) &&
-    /\.page-home \.board-meta\s*\{[^}]*color:\s*#e5f1e8\s*!important;/s.test(presentationCss),
-    "homepage supporting text and live-preview metadata use readable contrast");
+    /\.page-home #rateBoard \.board-meta\s*\{\s*color:\s*#4b6254\s*!important;/s.test(immersiveCss) &&
+    /\.page-home #rateBoard \.board-head h2[\s\S]*?color:\s*#173a2b\s*!important;/s.test(immersiveCss) &&
+    /html\[data-theme="dark"\] \.page-home #rateBoard\s*\{[^}]*background:linear-gradient\([^;]+!important;/s.test(immersiveCss) &&
+    /html\[data-theme="dark"\] \.page-home #rateBoard \.board-meta\s*\{[^}]*color:\s*#c3d6c8\s*!important;/s.test(immersiveCss),
+    "homepage price-board text matches its light and dark surfaces");
+
+  check(/body header\.site-header \.site-nav-icon\s*\{\s*display:none;\s*\}/.test(immersiveCss) &&
+    /@media \(max-width:900px\)[\s\S]*?body header\.site-header \.site-nav-icon\s*\{\s*display:grid;/s.test(immersiveCss) &&
+    globalNav.includes('footerLogo.src = LOGO_URL') &&
+    globalNav.includes('footerMark.append(footerLogo)') &&
+    !globalNav.includes('footerMark.append(icon("sprout"'),
+    "navigation icons are mobile-only and the drawer footer uses the Rate-GPT logo");
+
+  check(divyanshProfile.includes('href="about.html#team"') &&
+    divyanshProfile.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
+    divyanshProfile.includes('data-i18n="profile.divyansh.approach"') &&
+    abhayProfile.includes('href="about.html#team"') &&
+    abhayProfile.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
+    abhayProfile.includes('data-i18n="profile.abhay.approach"') &&
+    !/Age:\s*16|Class:\s*9|Aligarh/i.test(abhayProfile),
+    "team profile pages include accurate project context without exposing Abhay's age or location");
+  check(/@media \(max-width: 850px\)[\s\S]*?\.member-profile-hero\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(teamProfileCss) &&
+    /@media \(max-width: 560px\)[\s\S]*?\.member-project-grid\s*\{[^}]*grid-template-columns:\s*1fr/s.test(teamProfileCss) &&
+    teamProfileCss.includes('html[data-theme="dark"] .page-member-profile'),
+    "member profile pages stack cleanly on mobile and retain dark-theme styling");
 
   check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
     !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),
@@ -682,16 +744,6 @@ async function main() {
   check(home.includes("open the live mandi price explorer") &&
     !home.includes("The video walkthrough will be available here soon."),
     "homepage demo dialog avoids presenting a stale upcoming-video message");
-
-  check(prices.includes('id="historyDatePicker"') &&
-    prices.includes('id="historicalViewNote"') &&
-    !prices.includes("historyDateChips") &&
-    !prices.includes("history-explorer") &&
-    !prices.includes("historySearchForm") &&
-    !prices.includes('/script/mandi-history.js') &&
-    mandiScript.includes("const PAGE_SIZE = 10") &&
-    mandiScript.includes("fetchHistoricalPrices(params"),
-    "Mandi history uses one main calendar and renders saved prices through the normal ten-record results flow");
 
   console.log(`
 Responsive layout checks: ${passed} passed, ${failed} failed`);

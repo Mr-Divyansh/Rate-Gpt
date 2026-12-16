@@ -565,7 +565,8 @@ html[data-theme="dark"] .page-about .story-lead {
   box-shadow: 0 7px 18px rgba(23, 77, 56, .1);
 }
 .team-repo-link:focus-visible,
-.team-profile:focus-visible {
+.team-profile:focus-visible,
+.leadership-more:focus-visible {
   outline: 3px solid #d49a32;
   outline-offset: 3px;
 }
@@ -667,6 +668,23 @@ html[data-theme="dark"] .team-attribution { color: #c4d4c7; }
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.leadership-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin: 10px 0 0 2px;
+  color: #176b49;
+  font-size: .88rem;
+  font-weight: 850;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+.leadership-more span:last-child {
+  transition: transform .18s ease;
+}
+.leadership-more:hover { text-decoration: underline; }
+.leadership-more:hover span:last-child { transform: translate(2px, -2px); }
 .github-mark {
   display: grid;
   width: 24px;
@@ -775,6 +793,7 @@ html[data-theme="dark"] .team-attribution { color: #c4d4c7; }
 @media (prefers-reduced-motion: reduce) {
   .about-hero-actions .btn,
   .about-text-link,
+  .leadership-more span:last-child,
   .about-visual,
   .about-visual img,
   .step-card,

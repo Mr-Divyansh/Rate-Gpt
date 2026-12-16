@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url><loc>https://rategpt.cv/</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://rategpt.cv/data-sources.html</loc><lastmod>2026-12-16</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
   <url><loc>https://rategpt.cv/mandi-prices.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url>
     <loc>https://rategpt.cv/about.html</loc>
@@ -14,8 +13,30 @@
     </image:image>
     <image:image>
       <image:loc>https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg</image:loc>
-      <image:title>Abhay Gautam — Rate-GPT Founder</image:title>
-      <image:caption>Abhay Gautam, founder of Rate-GPT.</image:caption>
+      <image:title>Abhay Gautam — Rate-GPT Co-Founder</image:title>
+      <image:caption>Abhay Gautam, co-founder of Rate-GPT.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rategpt.cv/team-divyansh.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg</image:loc>
+      <image:title>Mr. Divyansh — Rate-GPT Project Owner</image:title>
+      <image:caption>Mr. Divyansh, project owner and platform lead of Rate-GPT.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rategpt.cv/team-abhay-gautam.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg</image:loc>
+      <image:title>Abhay Gautam — Rate-GPT Co-Founder</image:title>
+      <image:caption>Abhay Gautam, co-founder of Rate-GPT and student web developer.</image:caption>
     </image:image>
   </url>
   <url><loc>https://rategpt.cv/contact.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>

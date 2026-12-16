@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="google-site-verification" content="RCQGHH5Gtk1N0XinaBv6hVmbjDnjW3l7umWJvTebzgQ" />
   <!-- Microsoft Clarity is loaded from a same-origin file to comply with CSP. -->
-  <script type="module" src="/script/clarity.js"></script>
+  <script src="/script/clarity.js" defer></script>
   <meta name="theme-color" content="#F7F7F0">
   <meta name="author" content="Rate-GPT project team">
   <script src="/theme-init.js"></script>
@@ -116,8 +116,8 @@
     <link rel="stylesheet" href="/style/experience-polish.css?v=20261128-market-spotlight">
     <link rel="stylesheet" href="/style/footer-redesign.css?v=footer-unified-20261129">
     <link rel="stylesheet" href="/flow-button.css?v=20261128-flow-01">
-    <link rel="stylesheet" href="/style/presentation-refinement.css?v=20261202-competition-contrast">
-  <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261213-2">
+    <link rel="stylesheet" href="/style/presentation-refinement.css?v=20261216-readable-price-board">
+  <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261216-integrated-header-v5">
 </head>
 <body class="page-home">
   <a class="skip-link" href="#main-content" data-i18n="nav.skip">Skip to main content</a>
@@ -210,7 +210,12 @@
     </section>
 
     <!-- AdSense: reserved space between editorial guide and page footer -->
-    
+    <div class="ad-unit" hidden>
+      <span class="ad-label" data-i18n="ads.advertisement">Advertisement</span>
+      <div class="ad-container">
+        <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8974289498807134" data-ad-slot="placeholder-home-1" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      </div>
+    </div>
 
   </main>
 
@@ -249,7 +254,7 @@
     </noscript>
   </footer>
 
-  <script type="module" src="/script/global-nav.js"></script>
+  <script type="module" src="/script/global-nav.js?v=20261216-mobile-menu-v3"></script>
   <script type="module" src="/script/mandi-nav-guide.js"></script>
   <script type="module" src="/script/home-market-preview.js"></script>
 </body>
