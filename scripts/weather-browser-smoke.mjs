@@ -181,8 +181,9 @@ try {
       await route.fulfill({ status: 200, contentType: "image/png", body: transparentPng });
     });
 
-    const response = await page.goto(`${baseUrl}/weather.html`, { waitUntil: "domcontentloaded" });
+    const response = await page.goto(`${baseUrl}/weather`, { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200, `${viewport.width}px: weather page returns HTTP 200`);
+    assert.equal(new URL(page.url()).pathname, "/weather", `${viewport.width}px: clean weather route remains active`);
     assert.equal(weatherQueries.length, 0, `${viewport.width}px: no automatic weather request`);
     assert.equal(searchQueries.length, 0, `${viewport.width}px: no automatic location search`);
     pass(`${viewport.width}px: page does not request location or weather on load`);
