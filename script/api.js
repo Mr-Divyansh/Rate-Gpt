@@ -170,7 +170,16 @@ export async function fetchPrices(params, { signal } = {}) {
 
 export async function fetchHistoricalPrices(params, { signal } = {}) {
   const payload = await requestJson(`/api/v1/prices/trend?${new URLSearchParams(params)}`, { signal });
-  if (!Array.isArray(payload.data) || !payload.data.every(isPriceRecord)) {
+  if (!Array.isArray(payload.data)) {
+    throw new Error("The saved mandi history returned invalid price records.");
+  }
+  payload.data = payload.data.map((record) => ({
+    ...record,
+    source_unit: typeof record?.source_unit === "string" && record.source_unit.trim()
+      ? record.source_unit.trim()
+      : "Not provided by source",
+  }));
+  if (!payload.data.every(isPriceRecord)) {
     throw new Error("The saved mandi history returned invalid price records.");
   }
   const meta = payload.meta;
