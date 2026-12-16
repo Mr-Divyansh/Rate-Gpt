@@ -77,6 +77,13 @@ try {
         viewport.name + ": " + navCase.path + " must have exactly one active navigation link");
       assert.ok((await currentLinks.getAttribute("href"))?.endsWith(navCase.href),
         viewport.name + ": " + navCase.path + " should activate " + navCase.href);
+      await page.waitForFunction(() => {
+        const activeLink = document.querySelector('header.site-header .site-nav a[aria-current="page"]');
+        if (!activeLink) return false;
+        const styles = getComputedStyle(activeLink);
+        return styles.backgroundColor === "rgb(23, 107, 73)" &&
+          styles.color === "rgb(255, 255, 255)";
+      }, undefined, { timeout: 5_000 });
       const activeColors = await currentLinks.evaluate((link) => ({
         background: getComputedStyle(link).backgroundColor,
         color: getComputedStyle(link).color,
