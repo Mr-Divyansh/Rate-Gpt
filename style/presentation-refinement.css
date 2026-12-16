@@ -259,8 +259,8 @@ html[data-theme="dark"] .page-about :where(.step-card, .journey-point, .source-c
   color: #365c46 !important;
 }
 .page-home .board-meta {
-  color: #e5f1e8 !important;
-  font-weight: 550;
+  color: #fff !important;
+  font-weight: 600;
 }
 .page-home .board-head h2,
 .page-home .board-trend,

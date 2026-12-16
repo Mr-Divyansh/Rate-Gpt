@@ -117,3 +117,64 @@
   .guide-card:hover,
   .guide-card:focus-visible { transform: none; }
 }
+
+/* Farmer-guide motion: calm staggered entrances for the hub and article pages.
+   The animation only runs when the visitor has not requested reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-guides .guide-hub .page-intro,
+  .page-guides .guide-article .guide-breadcrumb,
+  .page-guides .guide-article .guide-header {
+    animation: rg-guide-enter .68s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .page-guides .guide-article .guide-takeaways {
+    animation: rg-guide-enter .62s .08s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .page-guides .guide-grid > .guide-card {
+    animation: rg-guide-enter .58s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .page-guides .guide-grid > .guide-card:nth-child(2) { animation-delay: .06s; }
+  .page-guides .guide-grid > .guide-card:nth-child(3) { animation-delay: .12s; }
+  .page-guides .guide-grid > .guide-card:nth-child(4) { animation-delay: .18s; }
+  .page-guides .guide-grid > .guide-card:nth-child(5) { animation-delay: .24s; }
+  .page-guides .guide-grid > .guide-card:nth-child(6) { animation-delay: .30s; }
+  .page-guides .guide-grid > .guide-card:nth-child(7) { animation-delay: .36s; }
+  .page-guides .guide-about,
+  .page-guides .guide-article .guide-section,
+  .page-guides .guide-article .guide-sources,
+  .page-guides .guide-article .guide-disclaimer,
+  .page-guides .guide-article .guide-cta,
+  .page-guides .guide-article .guide-related {
+    animation: rg-guide-enter .62s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .page-guides .guide-article .guide-section:nth-of-type(3) { animation-delay: .06s; }
+  .page-guides .guide-article .guide-section:nth-of-type(4) { animation-delay: .12s; }
+  .page-guides .guide-article .guide-section:nth-of-type(5) { animation-delay: .18s; }
+  .page-guides .guide-article .guide-sources { animation-delay: .20s; }
+  .page-guides .guide-article .guide-disclaimer { animation-delay: .24s; }
+  .page-guides .guide-article .guide-cta { animation-delay: .28s; }
+  .page-guides .guide-article .guide-related { animation-delay: .32s; }
+
+  @keyframes rg-guide-enter {
+    from { opacity: 0; translate: 0 14px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-guides .guide-hub .page-intro,
+  .page-guides .guide-about,
+  .page-guides .guide-grid > .guide-card,
+  .page-guides .guide-article .guide-breadcrumb,
+  .page-guides .guide-article .guide-header,
+  .page-guides .guide-article .guide-takeaways,
+  .page-guides .guide-article .guide-section,
+  .page-guides .guide-article .guide-sources,
+  .page-guides .guide-article .guide-disclaimer,
+  .page-guides .guide-article .guide-cta,
+  .page-guides .guide-article .guide-related {
+    animation: none !important;
+    opacity: 1;
+    translate: none;
+  }
+}
+

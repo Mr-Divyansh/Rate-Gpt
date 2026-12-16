@@ -53,6 +53,8 @@ async function main() {
     readFile("script/about-contributions.js", "utf8"),
   ]);
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
+  const guidesCss = await readFile("style/guides.css", "utf8");
+  const guidesHub = await readFile("guides.html", "utf8");
   const contactScript = await readFile("script/contact.js", "utf8");
   const [weatherWorker, immersiveSiteCss] = await Promise.all([
     readFile("cloudflare/weather.ts", "utf8"),
@@ -703,8 +705,19 @@ async function main() {
     /\.page-home \.board-row \.board-modal strong\s*\{[^}]*color:\s*#075b39\s*!important;/s.test(presentationCss),
     "homepage live-price text maintains high contrast on the dark preview panel");
   check(/\.page-home \.hero-copy \.lede\s*\{[^}]*color:\s*#344b3e;/s.test(presentationCss) &&
-    /\.page-home \.board-meta\s*\{[^}]*color:\s*#e5f1e8\s*!important;/s.test(presentationCss),
-    "homepage supporting text and live-preview metadata use readable contrast");
+    /\.page-home \.board-meta\s*\{[^}]*color:\s*#fff\s*!important;/s.test(presentationCss),
+    "homepage supporting text and live-preview metadata use pure-white contrast");
+
+  check(/\.page-home #rateBoard\s*\{[^}]*background:linear-gradient\(145deg,#174d38 0%,#123f31 78%\) !important;[^}]*color:#fff !important;/s.test(immersiveSiteCss) &&
+    /\.page-home #rateBoard \.board-head h2,[\s\S]*?\.page-home #rateBoard \.board-status\s*\{[^}]*color:#fff !important;/s.test(immersiveSiteCss),
+    "homepage Latest across India panel keeps a dark surface with pure-white headings and metadata");
+
+  check(guidesHub.includes('<body class="page-guides">') &&
+    /@media \(prefers-reduced-motion: no-preference\)[\s\S]*?\.page-guides \.guide-hub \.page-intro[\s\S]*?animation: rg-guide-enter/s.test(guidesCss) &&
+    /\.page-guides \.guide-grid > \.guide-card\s*\{[^}]*animation: rg-guide-enter/s.test(guidesCss) &&
+    /\.page-guides \.guide-article \.guide-section\s*\{[^}]*animation: rg-guide-enter/s.test(guidesCss) &&
+    /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.page-guides[\s\S]*?animation: none !important;/s.test(guidesCss),
+    "farmer guide hub and article sections animate while respecting reduced-motion preferences");
 
   check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
     !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),

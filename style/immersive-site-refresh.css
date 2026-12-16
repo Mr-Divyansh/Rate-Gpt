@@ -593,42 +593,53 @@ body header.site-header .site-nav-footer { display:none; }
   }
 }
 
-/* The homepage board is a paper surface in light mode and a deep forest surface in dark mode. */
+/* The latest-across-India dashboard uses a forest surface so its requested
+   pure-white heading and metadata stay readable in both light and dark themes.
+   Price rows remain light cards with dark text to preserve their own contrast. */
+.page-home #rateBoard {
+  border:1px solid rgba(255,255,255,.18) !important;
+  background:linear-gradient(145deg,#174d38 0%,#123f31 78%) !important;
+  color:#fff !important;
+}
 .page-home #rateBoard .board-head h2,
+.page-home #rateBoard .board-meta,
 .page-home #rateBoard .board-trend,
+.page-home #rateBoard .board-trend p,
 .page-home #rateBoard .board-foot a,
 .page-home #rateBoard .board-status {
-  color:#173a2b !important;
+  color:#fff !important;
 }
-.page-home #rateBoard .board-meta { color:#4b6254 !important; }
+.page-home #rateBoard .board-meta { font-weight:600; }
 .page-home #rateBoard .board-unit {
-  border:1px solid #dce8dc;
-  background:#eef4ed;
-  color:#294a37;
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.1);
+  color:#fff;
 }
 .page-home #rateBoard .board-unit span:first-child,
-.page-home #rateBoard .board-chart-mark { color:#176b49; }
-.page-home #rateBoard .board-foot { border-top-color:rgba(23,58,43,.16); }
+.page-home #rateBoard .board-chart-mark { color:#f3cd69; }
+.page-home #rateBoard .board-foot { border-top-color:rgba(255,255,255,.18); }
+
 html[data-theme="dark"] .page-home #rateBoard {
-  border:1px solid #294936 !important;
-  background:linear-gradient(145deg,#17291e,#121e17 78%) !important;
-  color:#e5f1e8;
+  border-color:rgba(255,255,255,.14) !important;
+  background:linear-gradient(145deg,#122219 0%,#0e1b14 78%) !important;
+  color:#fff !important;
 }
 html[data-theme="dark"] .page-home #rateBoard .board-head h2,
+html[data-theme="dark"] .page-home #rateBoard .board-meta,
 html[data-theme="dark"] .page-home #rateBoard .board-trend,
+html[data-theme="dark"] .page-home #rateBoard .board-trend p,
 html[data-theme="dark"] .page-home #rateBoard .board-foot a,
 html[data-theme="dark"] .page-home #rateBoard .board-status {
-  color:#f0f5ef !important;
+  color:#fff !important;
 }
-html[data-theme="dark"] .page-home #rateBoard .board-meta { color:#c3d6c8 !important; }
 html[data-theme="dark"] .page-home #rateBoard .board-unit {
-  border-color:rgba(198,224,202,.18);
-  background:rgba(255,255,255,.07);
-  color:#e5f1e8;
+  border-color:rgba(255,255,255,.2);
+  background:rgba(255,255,255,.08);
+  color:#fff;
 }
 html[data-theme="dark"] .page-home #rateBoard .board-unit span:first-child,
 html[data-theme="dark"] .page-home #rateBoard .board-chart-mark { color:#f3cd69; }
-html[data-theme="dark"] .page-home #rateBoard .board-foot { border-top-color:rgba(214,235,218,.18); }
+html[data-theme="dark"] .page-home #rateBoard .board-foot { border-top-color:rgba(255,255,255,.18); }
 html[data-theme="dark"] .contact-grid > :not(.help-card),
 html[data-theme="dark"] .legal-section,
 html[data-theme="dark"] .not-found-visual {
