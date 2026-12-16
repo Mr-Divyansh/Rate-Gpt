@@ -51,6 +51,15 @@ try {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
     });
+    // Keep the optional analytics prompt out of interaction tests by explicitly
+    // choosing the privacy-preserving "reject" option for this isolated test context.
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem("rategpt-optional-analytics-consent-v1", "denied");
+      } catch {
+        // The app still needs to remain testable when browser storage is unavailable.
+      }
+    });
     const page = await context.newPage();
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
