@@ -1,5 +1,5 @@
 /* Shared presentation helpers: number/date formatting, crop names, the price-range bar, sparkline. */
-import { getLang, getLocale, t } from "./i18n.js?v=team-profiles-20261216";
+import { getLang, getLocale, t } from "./i18n.js";
 import { calculatePriceDelta } from "./price-comparison.js";
 
 const numberFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
