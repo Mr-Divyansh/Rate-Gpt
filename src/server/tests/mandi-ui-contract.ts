@@ -5,12 +5,13 @@ function assert(condition: boolean, message: string): void {
 }
 
 async function main(): Promise<void> {
-  const [priceScript, historyScript, homeScript, page, translations] = await Promise.all([
+  const [priceScript, historyScript, homeScript, page, translations, mobileCss] = await Promise.all([
     readFile("script/mandi-prices.js", "utf8"),
     readFile("script/mandi-history.js", "utf8"),
     readFile("script/home-market-preview.js", "utf8"),
     readFile("mandi-prices.html", "utf8"),
     readFile("script/i18n.js", "utf8"),
+    readFile("style/mandi-mobile.css", "utf8"),
   ]);
 
   assert(
@@ -63,6 +64,19 @@ async function main(): Promise<void> {
     historyScript.includes("No saved price records match this selection and date.") &&
       !historyScript.includes("No saved snapshot exists for this date yet."),
     "the empty state does not falsely claim a whole-day snapshot is missing when filtered records are empty",
+  );
+
+  assert(
+    page.includes('style/mandi-mobile.css?v=20261216-mobile-v1') &&
+      /@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mobile-list\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(mobileCss) &&
+      /\.page-prices \.price-card\s*\{[^}]*grid-template-columns:\s*84px minmax\(0,\s*1fr\)/s.test(mobileCss) &&
+      /\.page-prices \.results-head\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto/s.test(mobileCss) &&
+      /\.page-prices \.history-date-chips\s*\{[^}]*grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/s.test(mobileCss) &&
+      /@media \(max-width: 360px\)[\s\S]*?\.page-prices \.results-actions\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(mobileCss) &&
+      mobileCss.includes("min-height: 44px") &&
+      mobileCss.includes("overflow-wrap: anywhere") &&
+      mobileCss.includes("overscroll-behavior-inline: contain"),
+    "Mandi page loads the mobile hardening stylesheet with single-column phone cards, safe result controls, wrapped content, touch targets and contained history scrolling",
   );
 
   console.log("Mandi UI contract tests passed.");
