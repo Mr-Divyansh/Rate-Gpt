@@ -62,6 +62,30 @@ try {
     });
     const page = await context.newPage();
     const pageErrors = [];
+    await page.addInitScript(() => {
+      const record = (details) => {
+        window.__rateGptBrowserErrorDetails = window.__rateGptBrowserErrorDetails || [];
+        window.__rateGptBrowserErrorDetails.push(details);
+      };
+      window.addEventListener("error", (event) => {
+        record({
+          type: "error",
+          message: event.message || "",
+          filename: event.filename || "",
+          line: event.lineno || 0,
+          column: event.colno || 0,
+          stack: event.error && event.error.stack ? event.error.stack : "",
+        });
+      }, true);
+      window.addEventListener("unhandledrejection", (event) => {
+        const reason = event.reason;
+        record({
+          type: "unhandledrejection",
+          message: reason && reason.message ? reason.message : String(reason),
+          stack: reason && reason.stack ? reason.stack : "",
+        });
+      }, true);
+    });
     page.on("pageerror", (error) => pageErrors.push({
       message: error.message,
       stack: error.stack || "",
@@ -199,7 +223,12 @@ try {
     await assertNoHorizontalOverflow(page, viewport.name + " Mandi");
     pass(viewport.name + ": Mandi selectors fit the viewport without location controls");
 
-    assert.deepEqual(pageErrors, [], viewport.name + ": no uncaught browser errors");
+    const browserErrorDetails = await page.evaluate(() => window.__rateGptBrowserErrorDetails || []);
+    assert.deepEqual(
+      pageErrors,
+      [],
+      viewport.name + ": no uncaught browser errors; source details=" + JSON.stringify(browserErrorDetails),
+    );
     await context.close();
   }
 
