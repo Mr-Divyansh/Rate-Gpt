@@ -15,6 +15,18 @@ function pass(label) {
   console.log("PASS " + label);
 }
 
+function ignoreRecordedAdSenseProviderErrors(errors, providerFailureCount) {
+  const remainingErrors = [...errors];
+  let remainingProviderFailures = providerFailureCount;
+  for (let index = remainingErrors.length - 1; index >= 0 && remainingProviderFailures > 0; index -= 1) {
+    if (/Failed to load resource: the server responded with a status of 5[0-9]{2}/.test(remainingErrors[index])) {
+      remainingErrors.splice(index, 1);
+      remainingProviderFailures -= 1;
+    }
+  }
+  return remainingErrors;
+}
+
 try {
   for (const viewport of viewports) {
     const page = await browser.newPage({
@@ -22,9 +34,16 @@ try {
     });
     const pageErrors = [];
     const consoleErrors = [];
+    let adSenseProviderFailures = 0;
     page.on("pageerror", (error) => pageErrors.push(error.message));
     page.on("console", (message) => {
       if (message.type() === "error") consoleErrors.push(message.text());
+    });
+    page.on("response", (response) => {
+      const url = new URL(response.url());
+      if (url.hostname === "pagead2.googlesyndication.com" && response.status() >= 500) {
+        adSenseProviderFailures += 1;
+      }
     });
 
     const response = await page.goto(baseUrl + "/", {
@@ -96,7 +115,11 @@ try {
     );
     pass(viewport.name + ": theme toggle updates the footer surface");
     assert.deepEqual(pageErrors, [], viewport.name + ": homepage must not emit uncaught JavaScript errors");
-    assert.deepEqual(consoleErrors, [], viewport.name + ": homepage must not emit browser console errors");
+    const appConsoleErrors = ignoreRecordedAdSenseProviderErrors(consoleErrors, adSenseProviderFailures);
+    assert.deepEqual(appConsoleErrors, [], viewport.name + ": homepage must not emit app or CSP console errors");
+    if (adSenseProviderFailures > 0) {
+      console.log("INFO " + viewport.name + ": ignored " + adSenseProviderFailures + " recorded Google AdSense provider 5xx response(s); first-party and CSP errors remain fatal");
+    }
     await page.close();
   }
 
