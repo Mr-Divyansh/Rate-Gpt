@@ -4,7 +4,13 @@ const adUnits = document.querySelectorAll("ins.adsbygoogle");
 const adQueue = (window.adsbygoogle = window.adsbygoogle || []);
 
 for (const unit of adUnits) {
-  if (unit.dataset.rateGptAdInitialized === "true") continue;
+  // Google may auto-process a slot before this module runs. Never push an
+  // already-processed <ins>; AdSense throws a TagError for duplicate requests.
+  if (
+    unit.dataset.rateGptAdInitialized === "true" ||
+    unit.hasAttribute("data-adsbygoogle-status")
+  ) continue;
+
   unit.dataset.rateGptAdInitialized = "true";
   adQueue.push({});
 }

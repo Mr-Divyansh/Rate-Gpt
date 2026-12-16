@@ -173,6 +173,7 @@ const adUnitsScript = await readFile("script/adsense-units.js", "utf8");
 check(
   adUnitsScript.includes('document.querySelectorAll("ins.adsbygoogle")') &&
     adUnitsScript.includes("window.adsbygoogle") &&
+    adUnitsScript.includes('unit.hasAttribute("data-adsbygoogle-status")') &&
     adUnitsScript.includes(".push({})"),
   "AdSense ad units initialize from a same-origin external script",
 );
