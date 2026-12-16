@@ -18,7 +18,10 @@ import {
 import { commodityImageUrl, resolveId } from "../scripts/commodity-image-map.js";
 import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";
 
-const PAGE_SIZE = 10;\nconst PRICE_HISTORY_DATES = indiaDateWindow(15);\nconst TODAY_SNAPSHOT_DATE = PRICE_HISTORY_DATES[0].key;\nconst PRICE_HISTORY_DATE_KEYS = new Set(PRICE_HISTORY_DATES.map(({ key }) => key));
+const PAGE_SIZE = 10;
+const PRICE_HISTORY_DATES = indiaDateWindow(15);
+const TODAY_SNAPSHOT_DATE = PRICE_HISTORY_DATES[0].key;
+const PRICE_HISTORY_DATE_KEYS = new Set(PRICE_HISTORY_DATES.map(({ key }) => key));
 const $ = (id) => document.getElementById(id);
 
 function indiaTodayIsoDate() {
