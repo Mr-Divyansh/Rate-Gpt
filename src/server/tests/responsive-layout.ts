@@ -320,7 +320,8 @@ async function main() {
     onboardingCss.includes(".onboarding-prompt") &&
     onboardingCss.includes("@media (prefers-reduced-motion: reduce)"),
     "first-visit onboarding is an optional inline prompt; the accessible dialog opens only on request and can be dismissed");
-  check(home.includes("Prices reflect completed mandi sales, not guaranteed buyer offers.") &&
+  const normalizedHome = home.replace(/\\s+/g, " ");
+  check(normalizedHome.includes("Prices reflect completed mandi sales, not guaranteed buyer offers.") &&
     i18n.includes('"home.fine": "Prices use the unit reported by the government source and reflect completed mandi sales, not guaranteed buyer offers."') &&
     i18n.includes('"home.fine": "भाव सरकारी स्रोत में बताई गई इकाई में हैं और पूरी हो चुकी मंडी बिक्री के रिकॉर्ड हैं, खरीदारों के पक्के ऑफर नहीं।"'),
     "homepage price disclaimer clearly distinguishes completed sales from guaranteed buyer offers");
