@@ -715,7 +715,7 @@ async function main() {
   check(guidesHub.includes('<body class="page-guides">') &&
     /@media \(prefers-reduced-motion: no-preference\)[\s\S]*?\.page-guides \.guide-hub \.page-intro[\s\S]*?animation: rg-guide-enter/s.test(guidesCss) &&
     /\.page-guides \.guide-grid > \.guide-card\s*\{[^}]*animation: rg-guide-enter/s.test(guidesCss) &&
-    /\.page-guides \.guide-article \.guide-section\s*\{[^}]*animation: rg-guide-enter/s.test(guidesCss) &&
+    /\.page-guides \.guide-article \.guide-section,[\s\S]*?animation: rg-guide-enter/s.test(guidesCss) &&
     /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.page-guides[\s\S]*?animation: none !important;/s.test(guidesCss),
     "farmer guide hub and article sections animate while respecting reduced-motion preferences");
 
