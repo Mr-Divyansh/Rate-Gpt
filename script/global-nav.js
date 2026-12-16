@@ -18,7 +18,6 @@ const LINKS = [
 ];
 
 // Match both static filenames (/about.html) and the clean URLs served in production (/about).
-// Match both static filenames (/about.html) and the clean URLs served in production (/about).
 const currentPath = window.location.pathname.replace(/\/+$/, "").toLowerCase();
 const currentPage = (currentPath.split("/").pop() || "index").replace(/\.html?$/, "");
 
