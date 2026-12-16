@@ -1,4 +1,4 @@
-import { t, getLocale, onLangChange } from "./i18n.js?v=team-profiles-20261216";
+import { t, getLocale, onLangChange } from "./i18n.js";
 
 const root = document.querySelector("[data-contributions]");
 if (root) {

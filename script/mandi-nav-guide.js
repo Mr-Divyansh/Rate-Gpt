@@ -1,4 +1,4 @@
-import { getLang, onLangChange } from "./i18n.js?v=team-profiles-20261216";
+import { getLang, onLangChange } from "./i18n.js";
 
 // Keep spotlight geometry in the same viewport coordinate space as
 // getBoundingClientRect() and fixed-position overlays.
