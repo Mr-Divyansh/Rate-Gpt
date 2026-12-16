@@ -213,7 +213,7 @@ try {
     assert.match(await page.locator("#weatherDetails").innerText(), /Sunset\s+05:22 PM/);
     assert.match(await page.locator("#weatherUpdated").innerText(), /Local time: 2026-12-16 17:30/);
     assert.match(await page.locator("#weatherCity").innerText(), /^Mandi, Himachal Pradesh$/);
-    assert.match(await page.locator(".weather-source").innerText(), /WeatherAPI\.com/);
+    assert.match(await page.locator("#weatherResult .weather-source").innerText(), /WeatherAPI\.com/);
     assert.equal(await page.locator("#weatherIcon").isVisible(), true);
     assert.equal(upstreamForecastRequests, 0, `${viewport.width}px: provider credentials and forecast calls stay server-side`);
     pass(`${viewport.width}px: India search renders current weather, icon, all requested measurements and a three-day forecast`);
@@ -297,7 +297,7 @@ try {
       await page.locator('[data-lang="hi"]').click();
       await page.waitForFunction(() => document.documentElement.lang === "hi");
       assert.match(await page.locator("#weatherStateSelect").innerText(), /राज्य चुनें/);
-      assert.match(await page.locator(".weather-source").innerText(), /WeatherAPI\.com/);
+      assert.match(await page.locator("#weatherResult .weather-source").innerText(), /WeatherAPI\.com/);
       await page.locator('[data-lang="en"]').click();
       await page.waitForFunction(() => document.documentElement.lang === "en");
       pass("Weather location picker labels and provider attribution switch between English and Hindi");
