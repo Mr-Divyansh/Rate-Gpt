@@ -188,6 +188,7 @@ const SOURCE_HISTORY_SELECT = `
     record_key AS recordKey,
     snapshot_date AS snapshotDate,
     fetched_at AS fetchedAt,
+    source_updated_at AS sourceUpdatedAt,
     state,
     district,
     market,
@@ -892,6 +893,9 @@ export async function handleMandiHistoryRequest(
         ...row,
         snapshotDate: row.snapshotDate,
         fetchedAt: row.fetchedAt,
+        source_unit: typeof row.source_unit === "string" && row.source_unit.trim()
+          ? row.source_unit.trim()
+          : "Not provided by source",
         min_price: row.min_price === null ? null : Number(row.min_price),
         max_price: row.max_price === null ? null : Number(row.max_price),
         modal_price: row.modal_price === null ? null : Number(row.modal_price),
