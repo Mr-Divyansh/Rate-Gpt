@@ -14,8 +14,8 @@
     </image:image>
     <image:image>
       <image:loc>https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg</image:loc>
-      <image:title>Abhay Gautam — Rate-GPT Founder</image:title>
-      <image:caption>Abhay Gautam, founder of Rate-GPT.</image:caption>
+      <image:title>Abhay Gautam — Rate-GPT Co-Founder</image:title>
+      <image:caption>Abhay Gautam, co-founder of Rate-GPT.</image:caption>
     </image:image>
   </url>
   <url><loc>https://rategpt.cv/contact.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -32,4 +32,6 @@
   <url><loc>https://rategpt.cv/guide-keep-your-own-price-record.html</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <!-- guides:end -->
+  <url><loc>https://rategpt.cv/team-divyansh.html</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.6</priority><image:image><image:loc>https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg</image:loc><image:title>Mr. Divyansh — Rate-GPT Project Owner</image:title></image:image></url>
+  <url><loc>https://rategpt.cv/team-abhay-gautam.html</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.6</priority><image:image><image:loc>https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg</image:loc><image:title>Abhay Gautam — Rate-GPT Co-Founder</image:title></image:image></url>
 </urlset>

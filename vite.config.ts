@@ -37,6 +37,8 @@ export default defineConfig(() => {
           "404": path.resolve(rootDir, "404.html"),
           mandiPrices: path.resolve(rootDir, "mandi-prices.html"),
           about: path.resolve(rootDir, "about.html"),
+          teamDivyansh: path.resolve(rootDir, "team-divyansh.html"),
+          teamAbhayGautam: path.resolve(rootDir, "team-abhay-gautam.html"),
           contact: path.resolve(rootDir, "contact.html"),
           weather: path.resolve(rootDir, "weather.html"),
           terms: path.resolve(rootDir, "terms.html"),

@@ -7,6 +7,8 @@ const pages = [
   ["index.html", "https://rategpt.cv/"],
   ["mandi-prices.html", "https://rategpt.cv/mandi-prices.html"],
   ["about.html", "https://rategpt.cv/about.html"],
+  ["team-divyansh.html", "https://rategpt.cv/team-divyansh.html"],
+  ["team-abhay-gautam.html", "https://rategpt.cv/team-abhay-gautam.html"],
   ["contact.html", "https://rategpt.cv/contact.html"],
   ["weather.html", "https://rategpt.cv/weather.html"],
   ["privacy.html", "https://rategpt.cv/privacy.html"],
