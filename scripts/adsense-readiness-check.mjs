@@ -73,6 +73,17 @@ for (const page of adPages) {
   check(head.split("adsbygoogle.js").length - 1 === 1, page + " loads exactly one AdSense publisher tag");
 }
 
+for (const page of ["index.html", "mandi-prices.html"]) {
+  const html = pageContents.get(page) ?? "";
+  check(
+    html.includes('data-ad-client="ca-pub-8974289498807134"') &&
+      html.includes('data-ad-slot="1404886788"') &&
+      html.includes('data-ad-format="auto"') &&
+      html.includes('data-full-width-responsive="true"'),
+    page + " contains the configured responsive Display ad unit",
+  );
+}
+
 for (const page of ["404.html", "public/offline.html"]) {
   const html = await readFile(page, "utf8");
   check(!html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"), page + " remains outside the AdSense site-connection pages");
