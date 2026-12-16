@@ -12,6 +12,9 @@ const publicPages = [
   "data-sources.html",
   "team-divyansh.html",
   "team-abhay-gautam.html",
+  "contact.html",
+  "privacy.html",
+  "terms.html",
   "guide-reading-mandi-price-reports.html",
   "guide-quintal-kg-tonne-price-conversion.html",
   "guide-why-mandi-prices-differ.html",
@@ -70,9 +73,9 @@ for (const page of adPages) {
   check(head.split("adsbygoogle.js").length - 1 === 1, page + " loads exactly one AdSense publisher tag");
 }
 
-for (const page of ["contact.html", "privacy.html", "terms.html"]) {
-  const html = pageContents.get(page) ?? "";
-  check(!html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"), page + " remains intentionally ad-free");
+for (const page of ["404.html", "public/offline.html"]) {
+  const html = await readFile(page, "utf8");
+  check(!html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"), page + " remains outside the AdSense site-connection pages");
 }
 for (const [page, html] of pageContents) {
   check(!html.includes('data-ad-slot="placeholder-'), page + " has no placeholder ad slot");
@@ -84,7 +87,7 @@ for (const required of [
   "Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits",
   "WeatherAPI.com",
   "Open-Meteo’s geocoding service",
-  "The AdSense publisher tag is included in the head of Rate-GPT content pages where ads may appear",
+  "The AdSense publisher tag is included in the head of public Rate-GPT pages for site ownership and review",
   "Google Ads Settings",
   "www.aboutads.info/choices/",
   "Google-certified CMP",
