@@ -51,10 +51,11 @@ const adsenseScript = "https://pagead2.googlesyndication.com/pagead/js/adsbygoog
 const monetizedContentPages = new Set(["index.html", "mandi-prices.html", "weather.html"]);
 for (const [page, html] of pageContents) {
   const shouldLoadAdsense = monetizedContentPages.has(page);
+  const publisherTagCount = html.split(adsenseScript).length - 1;
   check(
-    shouldLoadAdsense ? html.includes(adsenseScript) : !html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"),
+    shouldLoadAdsense ? publisherTagCount === 1 : publisherTagCount === 0,
     page + (shouldLoadAdsense
-      ? " includes the account-provided AdSense code on a planned content/ad-placement page"
+      ? " includes exactly one account-provided AdSense publisher tag on a planned content/ad-placement page"
       : " does not load the AdSense code on a utility, legal or non-monetized page"),
   );
   check(
