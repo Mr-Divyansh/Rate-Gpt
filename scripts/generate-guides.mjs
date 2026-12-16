@@ -6,8 +6,9 @@
  * Run after editing content/guides.mjs:   node scripts/generate-guides.mjs
  * The output is committed, so the normal `npm run build` does not need this step.
  *
- * Pages use the shared header/footer (script/global-nav.js), AdSense
- * snippet, theme bootstrap and metadata conventions as the other pages. English
+ * Pages use the shared header/footer (script/global-nav.js), theme
+ * bootstrap and metadata conventions as the other public pages. These guide
+ * pages are not part of the initial manual-ad placement set. English
  * text is the default markup (good for crawlers and no-JS readers); the Hindi
  * translation sits in data-hi and is applied by global-nav.js.
  */
