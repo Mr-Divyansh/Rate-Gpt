@@ -68,11 +68,11 @@ async function main(): Promise<void> {
 
   assert(
     page.includes('/style/mandi-mobile.css?v=20261216-mobile-v1') &&
-      /@media \\(max-width: 760px\\)[\\s\\S]*?\\.page-prices \\.mobile-list\\s*\\{[^}]*grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)/s.test(mobileCss) &&
-      /\\.page-prices \\.price-card\\s*\\{[^}]*grid-template-columns:\\s*84px minmax\\(0,\\s*1fr\\)/s.test(mobileCss) &&
-      /\\.page-prices \\.results-head\\s*\\{[^}]*grid-template-columns:\\s*minmax\\(0,\\s*1fr\\) auto/s.test(mobileCss) &&
-      /\\.page-prices \\.history-date-chips\\s*\\{[^}]*grid-template-columns:\\s*repeat\\(5,\\s*minmax\\(0,\\s*1fr\\)\\)/s.test(mobileCss) &&
-      /@media \\(max-width: 360px\\)[\\s\\S]*?\\.page-prices \\.results-actions\\s*\\{[^}]*grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)/s.test(mobileCss) &&
+      /@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mobile-list\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(mobileCss) &&
+      /\.page-prices \.price-card\s*\{[^}]*grid-template-columns:\s*84px minmax\(0,\s*1fr\)/s.test(mobileCss) &&
+      /\.page-prices \.results-head\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto/s.test(mobileCss) &&
+      /\.page-prices \.history-date-chips\s*\{[^}]*grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/s.test(mobileCss) &&
+      /@media \(max-width: 360px\)[\s\S]*?\.page-prices \.results-actions\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(mobileCss) &&
       mobileCss.includes("min-height: 44px") &&
       mobileCss.includes("overflow-wrap: anywhere") &&
       mobileCss.includes("overscroll-behavior-inline: contain"),
