@@ -62,11 +62,7 @@ npm ci
 npm run dev
 ```
 
-<<<<<<< HEAD
-Set `DATA_GOV_API_KEY` in `.env`; do not commit it or put it in browser code. For local history testing, configure `MONGODB_URI` and `MONGODB_DATABASE`; the protected scheduled sync also requires `CRON_SECRET`. Set `VITE_WEB3FORMS_ACCESS_KEY` to enable the public contact form. Web3Forms access keys are public form identifiers intended for browser-side submission; they are not account passwords. The Weather page uses Open-Meteo and requires no API key.
-=======
 Set `DATA_GOV_API_KEY` in `.env`; do not commit it or put it in browser code. The legacy Vercel-origin history routes can use `MONGODB_URI` and `CRON_SECRET`, but those variables are not required for the public Cloudflare D1 history path. Set `VITE_WEB3FORMS_ACCESS_KEY` to enable the public contact form. The Weather page uses Open-Meteo and requires no API key.
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
 
 The local Express API and site are available at `http://localhost:3000`. Use `/api/v1/health` for a basic process check; it does not verify a particular government-data request. The production Worker configuration is in `wrangler.jsonc`.
 
