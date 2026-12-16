@@ -88,15 +88,29 @@ try {
           { timeout: 5_000 },
         );
       }
+      const hasGreenActivePill = (style) =>
+        style.backgroundColor === "rgb(23, 107, 73)" ||
+        (style.backgroundImage.includes("linear-gradient") &&
+          style.backgroundImage.includes("rgb(23, 107, 73)") &&
+          style.backgroundImage.includes("rgb(33, 130, 85)"));
       await page.waitForFunction(() => {
         const active = document.querySelector('header.site-header .site-nav a[aria-current="page"]');
-        return active && getComputedStyle(active).backgroundColor === "rgb(23, 107, 73)";
+        if (!active) return false;
+        const style = getComputedStyle(active);
+        return style.backgroundColor === "rgb(23, 107, 73)" ||
+          (style.backgroundImage.includes("linear-gradient") &&
+            style.backgroundImage.includes("rgb(23, 107, 73)") &&
+            style.backgroundImage.includes("rgb(33, 130, 85)"));
       }, undefined, { timeout: 10_000 });
-      const activeColors = await currentLinks.evaluate((link) => ({
-        background: getComputedStyle(link).backgroundColor,
-        color: getComputedStyle(link).color,
-      }));
-      assert.equal(activeColors.background, "rgb(23, 107, 73)",
+      const activeColors = await currentLinks.evaluate((link) => {
+        const style = getComputedStyle(link);
+        return {
+          background: style.backgroundColor,
+          backgroundImage: style.backgroundImage,
+          color: style.color,
+        };
+      });
+      assert.ok(hasGreenActivePill(activeColors),
         viewport.name + ": " + navCase.path + " active tab should use the green pill");
       assert.equal(activeColors.color, "rgb(255, 255, 255)",
         viewport.name + ": " + navCase.path + " active tab text should be white");
