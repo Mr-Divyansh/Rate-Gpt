@@ -43,6 +43,7 @@ export default defineConfig(() => {
           weather: path.resolve(rootDir, "weather.html"),
           terms: path.resolve(rootDir, "terms.html"),
           privacy: path.resolve(rootDir, "privacy.html"),
+          dataSources: path.resolve(rootDir, "data-sources.html"),
           guides: path.resolve(rootDir, "guides.html"),
           guideReadingMandiPriceReports: path.resolve(rootDir, "guide-reading-mandi-price-reports.html"),
           guideQuintalKgTonnePriceConversion: path.resolve(rootDir, "guide-quintal-kg-tonne-price-conversion.html"),
