@@ -188,9 +188,21 @@ import { fetchFilters } from "./api.js";
       url.searchParams.set("lang",getLocale() === "hi-IN" ? "hi" : "en");
     }
     const response = await fetch(url,{signal,headers:{Accept:"application/json"},cache:endpoint === "search" ? "default" : "no-store"});
-    const data = await response.json().catch(() => null);
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      throw new Error("service-unavailable");
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("service-unavailable");
+    }
     if (endpoint === "search") {
-      if (!response.ok || data?.error) throw new Error("service-unavailable");
+      if (!response.ok || data?.error ||
+          (data.results !== undefined && data.results !== null && !Array.isArray(data.results))) {
+        throw new Error("service-unavailable");
+      }
       const seen = new Set();
       return (Array.isArray(data?.results) ? data.results : []).map((place) => ({
         id: place.id,
@@ -539,7 +551,12 @@ import { fetchFilters } from "./api.js";
         setStatus(found.length ? t("weather.chooseMatch") : t("weather.noPlacesFound"));
         return found;
       } catch (error) {
-        if (searchController !== controller || error.name === "AbortError") return [];
+        if (searchController !== controller) return [];
+        if (error.name === "AbortError") {
+          closeSuggestions();
+          showError(t("weather.timeout"));
+          return [];
+        }
         const admins = administrativeSuggestions(query.trim());
         if (admins.length) {
           renderSuggestions(admins);
