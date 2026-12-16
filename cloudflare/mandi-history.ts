@@ -894,6 +894,7 @@ export async function handleMandiHistoryRequest(
         ...row,
         snapshotDate: row.snapshotDate,
         fetchedAt: row.fetchedAt,
+        sourceUpdatedAt: typeof row.sourceUpdatedAt === "string" ? row.sourceUpdatedAt : null,
         source_unit: typeof row.source_unit === "string" && row.source_unit.trim()
           ? row.source_unit.trim()
           : "Not provided by source",
