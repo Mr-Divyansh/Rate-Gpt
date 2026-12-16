@@ -386,6 +386,15 @@ async function main() {
       permissions: healthResponse.headers.get("permissions-policy") || "",
     };
     assert(securityHeaders.csp.includes("default-src 'self'") && !securityHeaders.csp.includes("'unsafe-eval'"), "API uses a restrictive CSP without unsafe-eval");
+    const cspSources = (directive: string) => securityHeaders.csp.split(";")
+      .map((value) => value.trim().split(/\s+/))
+      .find(([name]) => name === directive)?.slice(1) ?? [];
+    assert(cspSources("script-src").includes("https://*.clarity.ms"), "CSP permits the configured Clarity script");
+    assert(
+      ["https://*.clarity.ms", "https://ep1.adtrafficquality.google", "https://pagead2.googlesyndication.com"]
+        .every((source) => cspSources("connect-src").includes(source)),
+      "CSP permits the observed analytics and AdSense connections",
+    );
     assert(securityHeaders.hsts.includes("max-age="), "API responses enable HSTS");
     assert(securityHeaders.frame === "DENY", "API responses deny framing");
     assert(securityHeaders.noSniff === "nosniff", "API responses set nosniff");

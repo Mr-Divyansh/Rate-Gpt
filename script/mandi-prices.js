@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { t, tCount, onLangChange } from "./i18n.js";
+import { t, tCount, onLangChange } from "./i18n.js?v=team-profiles-20261216";
 import { hydrateIcons, icon } from "./icons.js";
 import {
   fetchFilters, fetchPrices, fetchAggregatedPrices, fetchSyncStatus,

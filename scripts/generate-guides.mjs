@@ -80,7 +80,7 @@ function head({ title, description, canonical, jsonLd }) {
     <link rel="stylesheet" href="/style/theme.css?v=footer-unified-20261129">
   <link rel="stylesheet" href="/style/experience-polish.css?v=20261127">
   <link rel="stylesheet" href="/style/footer-redesign.css?v=footer-unified-20261129">
-    <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261213-2">
+    <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261216-integrated-header-v4">
 </head>
   <body class="page-guides">
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -101,7 +101,7 @@ const foot = `    <footer class="site-footer">
         </nav>
       </noscript>
     </footer>
-    <script type="module" src="/script/global-nav.js"></script>
+    <script type="module" src="/script/global-nav.js?v=20261216-mobile-menu-v3"></script>
   </body>
 </html>
 `;

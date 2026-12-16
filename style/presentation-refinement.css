@@ -276,6 +276,134 @@ html[data-theme="dark"] .page-home .hero-copy h1 { color: #f0f6ef; }
 html[data-theme="dark"] .page-home .hero-copy .lede,
 html[data-theme="dark"] .page-home .hero-copy .fine { color: #e0eae1; }
 
+/* Give the homepage price preview enough room for readable crop and price details. */
+.page-home #rateBoard .board-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "crop price"
+    "range range";
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 0;
+  padding: 11px 12px 10px;
+}
+
+.page-home #rateBoard .board-crop {
+  grid-area: crop;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.page-home #rateBoard .board-crop-art {
+  width: 40px;
+  height: 40px;
+}
+
+.page-home #rateBoard .board-row .crop-name strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: clamp(.92rem, 1.25vw, 1.05rem);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.page-home #rateBoard .board-row .crop-name small {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 4px;
+  color: #52665a !important;
+  font-size: .75rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.page-home #rateBoard .board-row .range {
+  display: grid !important;
+  grid-area: range;
+  width: 100%;
+  min-width: 0;
+  gap: 5px;
+}
+
+.page-home #rateBoard .board-row .range-labels {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #52665a;
+  font-size: .72rem;
+  line-height: 1.25;
+}
+
+.page-home #rateBoard .board-row .range-labels > span {
+  white-space: nowrap;
+}
+
+.page-home #rateBoard .board-row .board-modal {
+  grid-area: price;
+  align-self: center;
+  min-width: 88px;
+}
+
+.page-home #rateBoard .board-modal strong {
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+}
+
+.page-home #rateBoard .board-modal small {
+  font-size: .72rem;
+}
+
+.page-home #rateBoard .board-meta {
+  font-size: .82rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 460px) {
+  .page-home #rateBoard .board-row {
+    gap: 7px 9px;
+    padding: 10px 9px 9px;
+  }
+
+  .page-home #rateBoard .board-crop {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .page-home #rateBoard .board-crop-art {
+    width: 34px;
+    height: 34px;
+  }
+
+  .page-home #rateBoard .board-row .crop-name strong {
+    font-size: .9rem;
+  }
+
+  .page-home #rateBoard .board-row .crop-name small {
+    font-size: .7rem;
+  }
+
+  .page-home #rateBoard .board-row .range-labels {
+    gap: 4px;
+    font-size: .66rem;
+  }
+
+  .page-home #rateBoard .board-row .board-modal {
+    min-width: 78px;
+  }
+
+  .page-home #rateBoard .board-modal strong {
+    font-size: 1.05rem;
+  }
+}
+
 
 /* Competition polish: protect the hero message and make the existing product proof unmistakable. */
 .page-home .hero-farmer {
@@ -423,7 +551,6 @@ html[data-theme="dark"] .page-home .home-editorial .editorial-card p {
 }
 @media (max-width: 420px) {
   .page-home .board-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .page-home .board-row .range { display: none; }
   .page-home .board-row .board-modal { min-width: 72px; }
 }
 

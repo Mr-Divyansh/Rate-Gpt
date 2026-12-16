@@ -1,4 +1,4 @@
-import { getLang, onLangChange } from "./i18n.js";
+import { getLang, onLangChange } from "./i18n.js?v=team-profiles-20261216";
 
 const form = document.querySelector("#contactForm");
 const status = document.querySelector("#formStatus");

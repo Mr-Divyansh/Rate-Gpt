@@ -1,4 +1,4 @@
-import { applyI18n, getLang, setLang, onLangChange, t } from "./i18n.js";
+import { applyI18n, getLang, setLang, onLangChange, t } from "./i18n.js?v=team-profiles-20261216";
 import { hydrateIcons, icon } from "./icons.js";
 import { showFirstVisitWelcome } from "./onboarding.js";
 import { startMandiNavGuide } from "./mandi-nav-guide.js";
@@ -9,12 +9,12 @@ if (asyncFontStylesheet) asyncFontStylesheet.media = "all";
 const LOGO_URL = new URL("../Images/Logo.webp", import.meta.url).href;
 
 const LINKS = [
-  ["nav.home", "index.html"],
-  ["nav.prices", "mandi-prices.html"],
-  ["nav.weather", "weather.html"],
-  ["nav.guides", "guides.html"],
-  ["nav.about", "about.html"],
-  ["nav.contact", "contact.html"],
+  ["nav.home", "index.html", "home"],
+  ["nav.prices", "mandi-prices.html", "chart"],
+  ["nav.weather", "weather.html", "bolt"],
+  ["nav.guides", "guides.html", "book"],
+  ["nav.about", "about.html", "info"],
+  ["nav.contact", "contact.html", "mail"],
 ];
 
 const currentPage = window.location.pathname.split("/").pop()?.toLowerCase() || "index.html";
@@ -148,12 +148,22 @@ try {
 } catch {
   applyTheme("light", false);
 }
-function navLink([key, href]) {
+function navLink([key, href, iconName]) {
   const a = document.createElement("a");
   a.href = href;
-  a.dataset.i18n = key;
+  const mark = document.createElement("span");
+  mark.className = "site-nav-icon";
+  mark.append(icon(iconName, 20));
+  const label = document.createElement("span");
+  label.className = "site-nav-label";
+  label.dataset.i18n = key;
+  a.append(mark, label);
   // Guide articles (guide-*.html) belong to the Guides section.
-  if (href === currentPage || (href === "guides.html" && currentPage.startsWith("guide-"))) a.setAttribute("aria-current", "page");
+  if (href === currentPage ||
+      (href === "guides.html" && currentPage.startsWith("guide-")) ||
+      (href === "about.html" && currentPage.startsWith("team-"))) {
+    a.setAttribute("aria-current", "page");
+  }
   return a;
 }
 function brand(className) {
@@ -200,6 +210,24 @@ function renderHeader(header) {
   toggle.innerHTML = '<span></span><span></span><span></span>';
   const nav = document.createElement("nav"); nav.className = "site-nav"; nav.id = "primaryNavigation";
   nav.dataset.i18nAttr = "aria-label:nav.label"; LINKS.forEach(item => nav.append(navLink(item)));
+  const navFooter = document.createElement("div");
+  navFooter.className = "site-nav-footer";
+  const footerMark = document.createElement("span");
+  footerMark.className = "site-nav-footer-mark";
+  const footerLogo = document.createElement("img");
+  footerLogo.src = LOGO_URL;
+  footerLogo.alt = "Rate-GPT logo";
+  footerLogo.width = 132;
+  footerLogo.height = 42;
+  footerLogo.decoding = "async";
+  footerMark.append(footerLogo);
+  const footerIdentity = document.createElement("span");
+  footerIdentity.className = "site-nav-footer-identity";
+  const footerTagline = document.createElement("small");
+  footerTagline.dataset.i18n = "brand.tag";
+  footerIdentity.append(footerTagline);
+  navFooter.append(footerMark, footerIdentity);
+  nav.append(navFooter);
   const actions = document.createElement("div"); actions.className = "header-actions";
   actions.append(languageToggle(), themeToggle(), toggle);
   inner.append(brand("brand"), nav, actions); header.append(inner);
@@ -288,6 +316,14 @@ function renderFooter(footer) {
   const sourceText = document.createElement("span");
   sourceText.dataset.i18n = "footer.source";
   source.append(sourceText, icon("external", 14));
+  const repository = document.createElement("a");
+  repository.className = "footer-source footer-repository";
+  repository.href = "https://github.com/Mr-Divyansh/Rate-Gpt";
+  repository.target = "_blank";
+  repository.rel = "noopener noreferrer";
+  const repositoryText = document.createElement("span");
+  repositoryText.dataset.i18n = "footer.repository";
+  repository.append(icon("github", 16), repositoryText, icon("external", 14));
   const badgeList = document.createElement("ul");
   badgeList.className = "footer-badges";
   for (const [key, iconName] of [
@@ -302,7 +338,7 @@ function renderFooter(footer) {
     badge.append(label);
     badgeList.append(badge);
   }
-  about.append(brand("brand"), tagline, blurb, source, badgeList);
+  about.append(brand("brand"), tagline, blurb, source, repository, badgeList);
 
   const linksSection = document.createElement("section");
   linksSection.className = "footer-links-section";
