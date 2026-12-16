@@ -189,45 +189,6 @@ try {
       assert.equal(await page.locator(".site-nav").evaluate((element) => getComputedStyle(element).position), "static");
       pass(`${viewport.width}px: desktop navigation remains inline and icon-free`);
     }
-<<<<<<< HEAD
-   }});
-  });
-  const page=await context.newPage();
-  const errors=[],searchQueries=[],weatherQueries=[],forecastDayParams=[];
-  page.on("pageerror",e=>errors.push(e.message));
-  await page.route("https://geocoding-api.open-meteo.com/v1/search**",async route=>{
-   const q=new URL(route.request().url()).searchParams.get("name")||"";
-   searchQueries.push(q);
-   await new Promise(resolve=>setTimeout(resolve,100));
-   const results=q.toLowerCase().includes("no-such")?[]:[
-    {id:1,name:"Mandi",admin1:"Himachal Pradesh",country:"India",latitude:31.708,longitude:76.932},
-    {id:2,name:"Mandi Dabwali",admin1:"Haryana",country:"India",latitude:29.98,longitude:74.7}
-   ];
-   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({results})});
-  });
-  await page.route("https://api.open-meteo.com/v1/forecast**",async route=>{
-   const requestUrl=new URL(route.request().url());
-   const q=`${requestUrl.searchParams.get("latitude")},${requestUrl.searchParams.get("longitude")}`;
-   weatherQueries.push(q);
-   forecastDayParams.push(requestUrl.searchParams.get("forecast_days"));
-   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
-    current:{time:"2026-11-21T17:00",temperature_2m:21,apparent_temperature:22,relative_humidity_2m:45,wind_speed_10m:6,surface_pressure:1012,uv_index:3,weather_code:2},
-    daily:{
-     time:["2026-11-23","2026-11-24","2026-11-25"],
-     temperature_2m_max:[23,22,20],
-     temperature_2m_min:[12,11,10],
-     weather_code:[2,0,61],
-     precipitation_probability_max:[10,0,65]
-    }
-   })});
-  });
-  const response=await page.goto(baseUrl+"/weather.html",{waitUntil:"domcontentloaded"});
-  assert.equal(response?.status(),200,viewport.name+": weather page returns HTTP 200");
-  assert.equal(weatherQueries.length,0,viewport.name+": no automatic weather request");
-  assert.equal(searchQueries.length,0,viewport.name+": no automatic location search");
-  pass(viewport.name+": no silent location request on page load");
-=======
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
 
     await page.locator("#locationInput").fill("Mandi");
     await page.waitForTimeout(280);
@@ -252,7 +213,7 @@ try {
     assert.match(await page.locator("#weatherDetails").innerText(), /Sunset\s+05:22 PM/);
     assert.match(await page.locator("#weatherUpdated").innerText(), /Local time: 2026-12-16 17:30/);
     assert.match(await page.locator("#weatherCity").innerText(), /^Mandi, Himachal Pradesh$/);
-    assert.match(await page.locator(".weather-source").innerText(), /WeatherAPI\.com/);
+    assert.match(await page.locator("#weatherResult .weather-source").innerText(), /WeatherAPI\.com/);
     assert.equal(await page.locator("#weatherIcon").isVisible(), true);
     assert.equal(upstreamForecastRequests, 0, `${viewport.width}px: provider credentials and forecast calls stay server-side`);
     pass(`${viewport.width}px: India search renders current weather, icon, all requested measurements and a three-day forecast`);
@@ -305,14 +266,6 @@ try {
     }
     pass(`${viewport.width}px: no overflow, clipped controls or weather text`);
 
-<<<<<<< HEAD
-  await page.locator("#useApproxLocationBtn").click();
-  await page.waitForFunction(()=>document.querySelector("#weatherSourceLabel")?.textContent==="APPROXIMATE LOCATION");
-  assert.equal(weatherQueries.at(-1),"31.708,76.932");
-  const approximateOptions=await page.evaluate(()=>window.__weatherGeoOptions);
-  assert.deepEqual(approximateOptions,{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
-  pass(viewport.name+": approximate low-accuracy location is opt-in and labelled");
-=======
     if (viewport.width === 390) {
       weatherBehavior = "success";
       weatherBehavior = "rate-limited";
@@ -321,7 +274,6 @@ try {
       await page.locator("#weatherSuggestions [role=option]").first().click();
       await page.waitForFunction(() => document.querySelector("#weatherError")?.textContent?.includes("services are busy"));
       pass("Weather provider rate limit: the page shows an actionable retry message");
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
 
       weatherBehavior = "empty";
       await page.locator("#locationInput").fill("Mandi");
@@ -345,7 +297,7 @@ try {
       await page.locator('[data-lang="hi"]').click();
       await page.waitForFunction(() => document.documentElement.lang === "hi");
       assert.match(await page.locator("#weatherStateSelect").innerText(), /राज्य चुनें/);
-      assert.match(await page.locator(".weather-source").innerText(), /WeatherAPI\.com/);
+      assert.match(await page.locator("#weatherResult .weather-source").innerText(), /WeatherAPI\.com/);
       await page.locator('[data-lang="en"]').click();
       await page.waitForFunction(() => document.documentElement.lang === "en");
       pass("Weather location picker labels and provider attribution switch between English and Hindi");

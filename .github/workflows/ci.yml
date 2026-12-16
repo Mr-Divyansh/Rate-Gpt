@@ -73,11 +73,7 @@ jobs:
 
       - name: Start local app for weather browser checks
         if: github.event_name == 'pull_request' || github.event_name == 'push'
-<<<<<<< HEAD
-        # Weather browser checks use Open-Meteo, which needs no API key.
-=======
         # The browser suite intercepts all weather and geocoding requests locally.
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
         run: |
           PORT=4173 VITE_WEB3FORMS_ACCESS_KEY=ci-public-test-key npm run dev > /tmp/rate-gpt-dev.log 2>&1 &
           for attempt in $(seq 1 30); do
