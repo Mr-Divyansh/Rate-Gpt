@@ -3,6 +3,7 @@
   "name": "rate-gpt",
   "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["fetch_redirect_error"],
   "observability": {
     "enabled": true,
     "logs": {
