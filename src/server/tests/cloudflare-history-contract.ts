@@ -137,6 +137,13 @@ async function main(): Promise<void> {
   assert(writeOptimizationMigration.includes("UPDATE mandi_source_sync_runs") && writeOptimizationMigration.includes("SELECT COUNT(*)") && writeOptimizationMigration.includes("observations.snapshot_date = mandi_source_sync_runs.sync_date"), "migration 0003 corrects previously over-counted legacy source sync totals using unique stored rows");
   assert(history.includes("DELETE FROM mandi_source_observations WHERE expires_at<=? OR snapshot_date<?"), "source-scoped observation retention remains bounded to the rolling 15-day window");
   assert(history.includes("toSourceObservationStatement") && history.includes("mandi_source_sync_runs") && history.includes("storedSourceObservations"), "the Cron collector writes provider-scoped observations and reports provider sync status");
+  assert(
+    history.includes('url.searchParams.get("snapshotDate")') &&
+      history.includes('snapshot_date = ?') &&
+      history.includes("LIMIT ? OFFSET ?") &&
+      history.includes("hasNext: nextOffset < totalRecords"),
+    "the public D1 history route supports an exact saved date and offset-based pagination",
+  );
   assert(history.includes("const SOURCE_HISTORY_SELECT") && history.includes("event_date AS arrival_date") && history.includes("unit AS source_unit"), "source-aware observations map back to the unchanged public history response contract");
   assert(history.includes("FROM mandi_source_observations") && history.includes("WHERE source_id = ? AND price_basis = ?"), "source-aware history routes read only the canonical active price source");
   assert(history.includes("const sourceFilter = sourceAwareStorageAvailable ? \"source_id=? AND price_basis=? AND \" : \"\";"), "coverage metrics scope source-aware rows to the active provider and snapshot");
