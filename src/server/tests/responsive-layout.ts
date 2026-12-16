@@ -683,6 +683,16 @@ async function main() {
     !home.includes("The video walkthrough will be available here soon."),
     "homepage demo dialog avoids presenting a stale upcoming-video message");
 
+  check(prices.includes('id="historyDatePicker"') &&
+    prices.includes('id="historicalViewNote"') &&
+    !prices.includes("historyDateChips") &&
+    !prices.includes("history-explorer") &&
+    !prices.includes("historySearchForm") &&
+    !prices.includes('/script/mandi-history.js') &&
+    mandiScript.includes("const PAGE_SIZE = 10") &&
+    mandiScript.includes("fetchHistoricalPrices(params"),
+    "Mandi history uses one main calendar and renders saved prices through the normal ten-record results flow");
+
   console.log(`
 Responsive layout checks: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;

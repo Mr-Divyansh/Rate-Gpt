@@ -49,7 +49,7 @@ These labels describe the project's stated leadership roles. They do not assert 
 - GET /prices/compare?commodity=Apple&date=2026-11-13
 - GET /commodities/search?q=Potato
 - GET /sync-status
-- GET /prices/trend?days=15&limit=500
+- GET /prices/trend?snapshotDate=YYYY-MM-DD&limit=10&offset=0 (rolling 15-day saved history)
 
 ## Data and interpretation
 - Data source: Government of India OGD / AGMARKNET.

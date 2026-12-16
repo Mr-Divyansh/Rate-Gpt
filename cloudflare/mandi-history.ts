@@ -188,6 +188,7 @@ const SOURCE_HISTORY_SELECT = `
     record_key AS recordKey,
     snapshot_date AS snapshotDate,
     fetched_at AS fetchedAt,
+    source_updated_at AS sourceUpdatedAt,
     state,
     district,
     market,
@@ -805,27 +806,72 @@ export async function handleMandiHistoryRequest(
 
   if (url.pathname === "/api/v1/prices/trend" && request.method === "GET") {
     if (!env.HISTORY_DB) return unavailableHistory("Historical storage is not configured.");
-    const days = Number(url.searchParams.get("days") ?? 15);
-    const limit = Number(url.searchParams.get("limit") ?? 500);
-    if (!Number.isInteger(days) || days < 1 || days > HISTORY_RETENTION_DAYS ||
-        !Number.isInteger(limit) || limit < 1 || limit > 5_000) {
+
+    const today = indiaDateKey();
+    const retentionStart = shiftDateKey(today, -(HISTORY_RETENTION_DAYS - 1));
+    const requestedSnapshotDate = url.searchParams.get("snapshotDate")?.trim() ?? "";
+    const days = Number(url.searchParams.get("days") ?? HISTORY_RETENTION_DAYS);
+    const limit = Number(url.searchParams.get("limit") ?? 10);
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    if (
+      !Number.isInteger(days) || days < 1 || days > HISTORY_RETENTION_DAYS ||
+      !Number.isInteger(limit) || limit < 1 || limit > 5_000 ||
+      !Number.isInteger(offset) || offset < 0 || offset > MAX_SOURCE_OFFSET
+    ) {
       return jsonResponse({
         success: false,
         error: { code: "VALIDATION_ERROR", message: "Invalid historical price query." },
       }, 400);
     }
 
+    if (requestedSnapshotDate) {
+      try {
+        shiftDateKey(requestedSnapshotDate, 0);
+      } catch {
+        return jsonResponse({
+          success: false,
+          error: { code: "VALIDATION_ERROR", message: "Choose a valid snapshot date." },
+        }, 400);
+      }
+      if (requestedSnapshotDate < retentionStart || requestedSnapshotDate > today) {
+        return jsonResponse({
+          success: false,
+          error: {
+            code: "DATE_OUT_OF_RANGE",
+            message: "Saved prices are available only within the rolling 15-day history window.",
+          },
+        }, 400);
+      }
+    }
+
     try {
       const sourceAwareStorageAvailable = await hasSourceAwareStorage(env.HISTORY_DB);
-      const where = ["snapshot_date >= ?"];
-      const filterValues: unknown[] = [shiftDateKey(indiaDateKey(), -(days - 1))];
+      const where = [requestedSnapshotDate ? "snapshot_date = ?" : "snapshot_date >= ?"];
+      const fromDate = requestedSnapshotDate || shiftDateKey(today, -(days - 1));
+      const toDate = requestedSnapshotDate || today;
+      const filterValues: unknown[] = [fromDate];
+
       for (const field of ["state", "district", "market", "commodity"] as const) {
         const value = url.searchParams.get(field)?.trim();
-        if (value) {
+        if (!value) continue;
+        if (field === "commodity") {
+          where.push("commodity LIKE ? COLLATE NOCASE");
+          filterValues.push(`%${value}%`);
+        } else {
           where.push(`${field} = ?`);
           filterValues.push(value);
         }
       }
+
+      const sort = url.searchParams.get("sort") ?? "date_desc";
+      const orderBy = sort === "modal_price_asc"
+        ? "modal_price IS NULL ASC, modal_price ASC, commodity ASC"
+        : sort === "modal_price_desc"
+          ? "modal_price IS NULL ASC, modal_price DESC, commodity ASC"
+          : sort === "commodity_asc"
+            ? "commodity COLLATE NOCASE ASC, arrival_date DESC"
+            : "arrival_date DESC, commodity ASC";
+
       const sourceBindings: unknown[] = sourceAwareStorageAvailable
         ? [SOURCE_ID, SOURCE_PRICE_BASIS]
         : [];
@@ -833,35 +879,54 @@ export async function handleMandiHistoryRequest(
         ? `${SOURCE_HISTORY_SELECT} AND ${where.join(" AND ")}`
         : `${HISTORY_SELECT} WHERE ${where.join(" AND ")}`;
       const countPrefix = sourceAwareStorageAvailable ? "source_id=? AND price_basis=? AND " : "";
-      const countSql = `SELECT COUNT(*) AS total FROM ${sourceAwareStorageAvailable ? "mandi_source_observations" : "mandi_price_history"} WHERE ${countPrefix}${where.join(" AND ")}`;
+      const table = sourceAwareStorageAvailable ? "mandi_source_observations" : "mandi_price_history";
+      const countSql = `SELECT COUNT(*) AS total FROM ${table} WHERE ${countPrefix}${where.join(" AND ")}`;
       const values = [...sourceBindings, ...filterValues];
       const [result, total] = await Promise.all([
         env.HISTORY_DB.prepare(`
           ${query}
-          ORDER BY snapshot_date DESC, arrival_date DESC, state ASC, market ASC
-          LIMIT ?
-        `).bind(...values, limit).all<Record<string, unknown>>(),
+          ORDER BY ${orderBy}, state ASC, market ASC
+          LIMIT ? OFFSET ?
+        `).bind(...values, limit, offset).all<Record<string, unknown>>(),
         env.HISTORY_DB.prepare(countSql).bind(...values).first<{ total: number }>(),
       ]);
       const records = (result.results ?? []).map((row) => ({
         ...row,
         snapshotDate: row.snapshotDate,
         fetchedAt: row.fetchedAt,
+        sourceUpdatedAt: typeof row.sourceUpdatedAt === "string" ? row.sourceUpdatedAt : null,
+        source_unit: typeof row.source_unit === "string" && row.source_unit.trim()
+          ? row.source_unit.trim()
+          : "Not provided by source",
         min_price: row.min_price === null ? null : Number(row.min_price),
         max_price: row.max_price === null ? null : Number(row.max_price),
         modal_price: row.modal_price === null ? null : Number(row.modal_price),
       }));
+      const totalRecords = Number(total?.total ?? 0);
+      const nextOffset = offset + records.length;
       return jsonResponse({
         success: true,
         data: records,
         meta: {
           count: records.length,
-          total: Number(total?.total ?? 0),
-          fromDate: shiftDateKey(indiaDateKey(), -(days - 1)),
-          toDate: indiaDateKey(),
+          limit,
+          offset,
+          nextOffset,
+          total: totalRecords,
+          hasNext: nextOffset < totalRecords,
+          upstreamHasNext: nextOffset < totalRecords,
+          truncated: false,
+          snapshotDate: requestedSnapshotDate || null,
+          fromDate,
+          toDate,
           days,
           retentionDays: HISTORY_RETENTION_DAYS,
+          fetchedAt: typeof records[0]?.fetchedAt === "string" ? records[0].fetchedAt : null,
+          upstreamUpdatedAt: typeof records[0]?.sourceUpdatedAt === "string" ? records[0].sourceUpdatedAt : null,
+          cacheStatus: "stored-history",
+          freshnessStatus: "Saved Cloudflare D1 snapshot; this is historical data, not a live quote.",
           source: "Rate-GPT daily Cloudflare D1 snapshots of Government of India OGD / AGMARKNET observations",
+          sourceId: SOURCE_ID,
         },
         message: "Historical mandi prices retrieved",
       });

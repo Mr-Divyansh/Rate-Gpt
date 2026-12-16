@@ -302,6 +302,7 @@
   }
 
   .page-prices .history-date-inline input {
+    grid-column: 1 / -1;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
