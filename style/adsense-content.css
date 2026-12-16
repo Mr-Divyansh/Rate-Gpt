@@ -11,6 +11,12 @@
   margin-block: clamp(32px, 5vw, 64px);
 }
 
+.ad-unit--display {
+  width: 100%;
+  max-width: min(100%, 970px);
+  margin-inline: auto;
+}
+
 /* Ad container - ensures responsive width and prevents layout shifts */
 .ad-container {
   width: 100%;
