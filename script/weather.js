@@ -10,7 +10,8 @@ import {
 
 (() => {
   // Weather is a standalone page; do not run this module elsewhere.
-  if ((location.pathname.split("/").pop() || "").toLowerCase() !== "weather.html") return;
+  const weatherPath = location.pathname.replace(/\/+$/, "").toLowerCase();
+  if (weatherPath !== "/weather.html" && weatherPath !== "/weather") return;
 
   const form = document.getElementById("weatherSearchForm");
   const input = document.getElementById("locationInput");
