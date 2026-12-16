@@ -172,6 +172,7 @@ try {
     pass(viewport.name + ": layout fits the viewport without horizontal overflow");
 
     assert.deepEqual(pageErrors, [], viewport.name + ": page must not emit uncaught browser JavaScript errors");
+    assert.deepEqual(consoleErrors, [], viewport.name + ": Mandi page must not emit browser console errors");
     pass(viewport.name + ": no uncaught browser JavaScript errors");
 
     await page.close();
@@ -181,7 +182,11 @@ try {
       viewport: { width: viewport.width, height: viewport.height },
     });
     const homePageErrors = [];
+    const homeConsoleErrors = [];
     homePage.on("pageerror", (error) => homePageErrors.push(error.message));
+    homePage.on("console", (message) => {
+      if (message.type() === "error") homeConsoleErrors.push(message.text());
+    });
     await homePage.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 45_000 });
     await homePage.waitForSelector("[data-theme-toggle]", { timeout: 15_000 });
     await homePage.waitForSelector("footer.site-footer", { timeout: 15_000 });
@@ -200,6 +205,9 @@ try {
         boardBorderWidth: parseFloat(getComputedStyle(board).borderTopWidth),
         headingGap: parseFloat(getComputedStyle(heading).columnGap),
         footerBackground: getComputedStyle(footer).backgroundImage,
+        boardBackground: getComputedStyle(board).backgroundImage,
+        boardHeadingColor: getComputedStyle(heading).color,
+        boardMetaColor: getComputedStyle(document.querySelector(".page-home #rateBoard .board-meta")).color,
         visiblePlaceholderAds: placeholderAds.length,
         horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
         theme: document.documentElement.dataset.theme,
@@ -210,6 +218,9 @@ try {
     assert.ok(homeVisuals.headingGap >= 12, viewport.name + ": dashboard icon and title must have breathing room");
     assert.ok(homeVisuals.footerBackground.includes("linear-gradient"), viewport.name + ": footer must use the branded gradient");
     assert.equal(homeVisuals.visiblePlaceholderAds, 0, viewport.name + ": unconfigured ad placeholders must stay hidden");
+    assert.ok(homeVisuals.boardBackground.includes("linear-gradient"), viewport.name + ": latest mandi panel must retain its forest surface");
+    assert.equal(homeVisuals.boardHeadingColor, "rgb(255, 255, 255)", viewport.name + ": latest mandi heading must use pure white");
+    assert.equal(homeVisuals.boardMetaColor, "rgb(255, 255, 255)", viewport.name + ": latest mandi metadata must use pure white");
     assert.equal(homeVisuals.horizontalOverflow, false, viewport.name + ": homepage must fit the viewport");
     pass(viewport.name + ": homepage dashboard, footer and ad-placeholder styles");
 
@@ -227,7 +238,71 @@ try {
     );
     pass(viewport.name + ": animated theme toggle switches the homepage footer theme");
     assert.deepEqual(homePageErrors, [], viewport.name + ": homepage must not emit uncaught browser JavaScript errors");
+    assert.deepEqual(homeConsoleErrors, [], viewport.name + ": homepage must not emit browser console errors");
     await homePage.close();
+
+    // Verify animated entrances on both the guide hub and an individual article.
+    const guideHubPage = await browser.newPage({
+      viewport: { width: viewport.width, height: viewport.height },
+    });
+    const guideHubErrors = [];
+    guideHubPage.on("pageerror", (error) => guideHubErrors.push(error.message));
+    guideHubPage.on("console", (message) => {
+      if (message.type() === "error") guideHubErrors.push(message.text());
+    });
+    const guideHubResponse = await guideHubPage.goto(baseUrl + "/guides.html", {
+      waitUntil: "domcontentloaded",
+      timeout: 45_000,
+    });
+    assert.equal(guideHubResponse?.status(), 200, viewport.name + ": guide hub must return HTTP 200");
+    const hubMotion = await guideHubPage.evaluate(() => ({
+      intro: getComputedStyle(document.querySelector(".guide-hub .page-intro")).animationName,
+      firstCard: getComputedStyle(document.querySelector(".guide-hub .guide-grid > .guide-card")).animationName,
+    }));
+    assert.equal(hubMotion.intro, "rg-guide-enter", viewport.name + ": guide hub intro must animate");
+    assert.equal(hubMotion.firstCard, "rg-guide-enter", viewport.name + ": guide cards must animate");
+    await guideHubPage.close();
+
+    const guideArticlePage = await browser.newPage({
+      viewport: { width: viewport.width, height: viewport.height },
+    });
+    const guideArticleErrors = [];
+    guideArticlePage.on("pageerror", (error) => guideArticleErrors.push(error.message));
+    guideArticlePage.on("console", (message) => {
+      if (message.type() === "error") guideArticleErrors.push(message.text());
+    });
+    const guideArticleResponse = await guideArticlePage.goto(baseUrl + "/guide-reading-mandi-price-reports.html", {
+      waitUntil: "domcontentloaded",
+      timeout: 45_000,
+    });
+    assert.equal(guideArticleResponse?.status(), 200, viewport.name + ": guide article must return HTTP 200");
+    const articleMotion = await guideArticlePage.evaluate(() => ({
+      header: getComputedStyle(document.querySelector(".guide-article .guide-header")).animationName,
+      section: getComputedStyle(document.querySelector(".guide-article .guide-section")).animationName,
+    }));
+    assert.equal(articleMotion.header, "rg-guide-enter", viewport.name + ": guide article header must animate");
+    assert.equal(articleMotion.section, "rg-guide-enter", viewport.name + ": guide article sections must animate");
+    assert.deepEqual(guideHubErrors, [], viewport.name + ": guide hub must not emit browser errors");
+    assert.deepEqual(guideArticleErrors, [], viewport.name + ": guide article must not emit browser errors");
+    await guideArticlePage.close();
+
+    if (viewport.name === "desktop") {
+      const reducedMotionPage = await browser.newPage({
+        viewport: { width: viewport.width, height: viewport.height },
+        reducedMotion: "reduce",
+      });
+      const reducedResponse = await reducedMotionPage.goto(baseUrl + "/guides.html", {
+        waitUntil: "domcontentloaded",
+        timeout: 45_000,
+      });
+      assert.equal(reducedResponse?.status(), 200, "reduced-motion guide hub must return HTTP 200");
+      const reducedAnimations = await reducedMotionPage.evaluate(() => [
+        getComputedStyle(document.querySelector(".guide-hub .page-intro")).animationName,
+        getComputedStyle(document.querySelector(".guide-hub .guide-card")).animationName,
+      ]);
+      assert.deepEqual(reducedAnimations, ["none", "none"], "guide animations must be disabled for reduced-motion users");
+      await reducedMotionPage.close();
+    }
   }
 
   // Verify every locally managed commodity photograph is publicly served by the preview.

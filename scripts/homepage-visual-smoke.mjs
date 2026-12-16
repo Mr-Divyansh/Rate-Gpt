@@ -21,7 +21,11 @@ try {
       viewport: { width: viewport.width, height: viewport.height },
     });
     const pageErrors = [];
+    const consoleErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
 
     const response = await page.goto(baseUrl + "/", {
       waitUntil: "domcontentloaded",
@@ -92,6 +96,7 @@ try {
     );
     pass(viewport.name + ": theme toggle updates the footer surface");
     assert.deepEqual(pageErrors, [], viewport.name + ": homepage must not emit uncaught JavaScript errors");
+    assert.deepEqual(consoleErrors, [], viewport.name + ": homepage must not emit browser console errors");
     await page.close();
   }
 
