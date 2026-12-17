@@ -738,6 +738,15 @@ async function main() {
     uiFieldGuidePage.includes('data-interaction-select="toggle"') &&
     uiFieldGuidePage.includes('data-interaction-select="button"') &&
     uiFieldGuidePage.includes('data-interaction-select="range"') &&
+    uiFieldGuidePage.includes('data-interaction-select="accordion"') &&
+    uiFieldGuidePage.includes('data-interaction-select="tooltip"') &&
+    uiFieldGuidePage.includes('data-interaction-select="validation"') &&
+    uiFieldGuidePage.includes('data-interaction-select="autocomplete"') &&
+    uiFieldGuidePage.includes('data-interaction-select="loading"') &&
+    uiFieldGuidePage.includes('data-interaction-select="toast"') &&
+    uiFieldGuidePage.includes('data-interaction-select="skeleton"') &&
+    uiFieldGuidePage.includes('data-interaction-select="progress"') &&
+    uiFieldGuidePage.includes('<strong>13</strong>') &&
     uiFieldGuidePage.includes('Illustrative checklist — not visitor analytics.') &&
     uiFieldGuideCss.includes('@media (prefers-reduced-motion: no-preference)') &&
     uiFieldGuideCss.includes('@media (prefers-reduced-motion: reduce)') &&
