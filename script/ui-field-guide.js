@@ -341,6 +341,13 @@ if (root) {
         sampleSwitch.getAttribute("aria-checked") === "true" ? "इस डेमो में अलर्ट चालू हैं।" : "इस डेमो में अलर्ट बंद हैं।",
       );
     }
+    if (tooltipCopy && !tooltipCopy.hidden) setTooltipOpen(true);
+    if (tooltipCopy?.hidden && tooltipHint) tooltipHint.textContent = copy("Select the ? to reveal a helpful note.", "जानकारी देखने के लिए ? चुनें।");
+    if (validationMessage) renderValidationMessage();
+    if (cropQuery) cropQuery.placeholder = copy("Try Apple, Wheat or Maize", "Apple, Wheat या Maize लिखें");
+    if (loadingButton) renderLoadingState();
+    if (skeletonButton) renderSkeletonState();
+    renderProgress();
     updateRange();
   });
 }
