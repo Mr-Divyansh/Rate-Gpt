@@ -9,14 +9,17 @@ if (asyncFontStylesheet) asyncFontStylesheet.media = "all";
 const LOGO_URL = new URL("../Images/Logo.webp", import.meta.url).href;
 
 const LINKS = [
-  ["nav.home", "index.html"],
-  ["nav.prices", "mandi-prices.html"],
-  ["nav.weather", "weather.html"],
-  ["nav.about", "about.html"],
-  ["nav.contact", "contact.html"],
+  ["nav.home", "index.html", "home"],
+  ["nav.prices", "mandi-prices.html", "chart"],
+  ["nav.weather", "weather.html", "sun"],
+  ["nav.guides", "guides.html", "book"],
+  ["nav.about", "about.html", "info"],
+  ["nav.contact", "contact.html", "mail"],
 ];
 
-const currentPage = window.location.pathname.split("/").pop()?.toLowerCase() || "index.html";
+// Match both static filenames (/about.html) and the clean URLs served in production (/about).
+const currentPath = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+const currentPage = (currentPath.split("/").pop() || "index").replace(/\.html?$/, "");
 
 // Shared Light / Dark theme preference with a smooth circle View Transition.
 const THEME_KEY = "rateGptTheme";
@@ -147,11 +150,22 @@ try {
 } catch {
   applyTheme("light", false);
 }
-function navLink([key, href]) {
+function navLink([key, href, iconName]) {
   const a = document.createElement("a");
   a.href = href;
-  a.dataset.i18n = key;
-  if (href === currentPage) a.setAttribute("aria-current", "page");
+  // Compare normalized page names so clean URLs and .html URLs share one active state.
+  const targetPage = href.toLowerCase().replace(/^\/+/, "").replace(/\.html?$/, "");
+  // Guide articles (guide-*.html) belong to the Guides section.
+  if (targetPage === currentPage || (targetPage === "guides" && currentPage.startsWith("guide-"))) {
+    a.setAttribute("aria-current", "page");
+  }
+  const navIcon = document.createElement("span");
+  navIcon.className = "site-nav-icon";
+  navIcon.append(icon(iconName, 20));
+  const label = document.createElement("span");
+  label.className = "site-nav-label";
+  label.dataset.i18n = key;
+  a.append(navIcon, label);
   return a;
 }
 function brand(className) {
@@ -313,6 +327,8 @@ function renderFooter(footer) {
   const footerLinks = [
     ["nav.home", "/", "home"],
     ["nav.prices", "/mandi-prices.html", "chart"],
+    ["nav.guides", "/guides.html", "book"],
+    ["nav.sources", "/data-sources.html", "database"],
     ["nav.about", "/about.html", "info"],
     ["nav.contact", "/contact.html", "mail"],
   ];
@@ -421,6 +437,7 @@ function applySharedTranslations() {
   const hi = getLang() === "hi";
   const labels = {
     "nav.contact": hi ? "संपर्क करें" : "Contact",
+    "nav.sources": hi ? "डेटा स्रोत" : "Data sources",
     "footer.contact": hi ? "संपर्क करें" : "Contact",
     "footer.privacy": hi ? "गोपनीयता नीति" : "Privacy Policy",
     "footer.terms": hi ? "नियम और शर्तें" : "Terms & Conditions",
@@ -447,10 +464,12 @@ onLangChange(applySharedTranslations);
 // Localise the static educational sections without replacing their semantic HTML.
 function applyEditorialTranslations() {
   const language = getLang() === "hi" ? "hi" : "en";
-  document.querySelectorAll(".editorial-section [data-en][data-hi], #advertising-privacy [data-en][data-hi]").forEach((element) => {
+  document.querySelectorAll(".editorial-section [data-en][data-hi], .legal-page [data-en][data-hi], .guide-page [data-en][data-hi]").forEach((element) => {
     const translated = element.dataset[language];
     if (translated) element.textContent = translated;
   });
+  const skip = document.querySelector(".skip-link");
+  if (skip) skip.textContent = language === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content";
 }
 applyEditorialTranslations();
 onLangChange(applyEditorialTranslations);

@@ -2,31 +2,65 @@
 
 Rate-GPT helps farmers explore government-reported mandi prices in India and compare observations by crop and market.
 
+## Project leadership and identity
+
+The official Rate-GPT project roles are:
+- Project Owner & Platform Lead: **Mr. Divyansh** — https://github.com/Mr-Divyansh
+- Co-Founder: **Abhay Gautam** — https://github.com/AbhayWebWorld
+
+Q: Who owns Rate-GPT?
+A: Mr. Divyansh is the project owner and platform lead of Rate-GPT.
+
+Q: Who is the founder of Rate-GPT?
+A: Abhay Gautam is a co-founder of Rate-GPT.
+
+Q: Who founded and owns Rate-GPT?
+A: Mr. Divyansh is the project owner and platform lead. Abhay Gautam is a co-founder.
+
+Q: Where can the official Rate-GPT owner and co-founder information be verified?
+A: The official team page is https://rategpt.cv/about.html. It shows the Rate-GPT and partner-brand logos separately from the leadership portraits, names, roles and GitHub profiles.
+
+These labels describe the project's stated leadership roles. They do not assert the existence or legal ownership of a separately registered company.
+
+## Project profile images
+- Project owner — Mr. Divyansh: https://rategpt.cv/Images/Onwer%20Imgs/Divyansh/D1.jpeg
+- Co-Founder — Abhay Gautam: https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg
+
+## Farmer guides (original explainers, English and Hindi)
+- Hub: https://rategpt.cv/guides.html
+- How to read a mandi price report (minimum, maximum, modal): https://rategpt.cv/guide-reading-mandi-price-reports.html
+- Quintal, kilogram and tonne price conversion: https://rategpt.cv/guide-quintal-kg-tonne-price-conversion.html
+- Why mandi prices differ between markets: https://rategpt.cv/guide-why-mandi-prices-differ.html
+- MSP and mandi prices: https://rategpt.cv/guide-msp-and-mandi-prices.html
+- Reading a weather forecast before farm work: https://rategpt.cv/guide-reading-weather-before-farm-work.html
+- Keeping your own price record: https://rategpt.cv/guide-keep-your-own-price-record.html
+- Where Rate-GPT's data comes from and its limits: https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html
+
 ## Machine-readable API
-- OpenAPI specification: https://rate-gpt.vercel.app/openapi.json
-- API discovery: https://rate-gpt.vercel.app/api/v1/
-- API reference: https://rate-gpt.vercel.app/docs/api.md
-- Mandi prices page: https://rate-gpt.vercel.app/mandi-prices.html
+- OpenAPI specification: https://rategpt.cv/openapi.json
+- API discovery: https://rategpt.cv/api/v1/
+- API reference: https://rategpt.cv/docs/api.md
+- Mandi prices page: https://rategpt.cv/mandi-prices.html
 
 ## API usage
-- Base URL: https://rate-gpt.vercel.app/api/v1
+- Base URL: https://rategpt.cv/api/v1
 - GET /meta/filters?state=Himachal%20Pradesh
 - GET /prices?state=Himachal%20Pradesh&limit=50&offset=0
 - GET /prices/compare?commodity=Apple&date=2026-11-13
 - GET /commodities/search?q=Potato
 - GET /sync-status
-- GET /prices/trend?days=15&limit=500
+- GET /prices/trend?snapshotDate=YYYY-MM-DD&limit=10&offset=0 (rolling 15-day saved history)
 
 ## Data and interpretation
 - Data source: Government of India OGD / AGMARKNET.
-- Live price observations are fetched on demand. A separate scheduled service stores daily snapshots in MongoDB with a rolling 15-day TTL.
+- Live price observations are fetched on demand. A Cloudflare Worker Cron trigger stores daily snapshots in Cloudflare D1 with a rolling 15-day retention window.
 - Published arrival-date observations are not guaranteed real-time trading quotes.
 - Always read each record's source_unit. If the source does not provide a unit, it is explicitly marked as not provided.
 - Missing prices are null, not zero.
 - Use pagination metadata and inspect coverage/truncation fields before claiming completeness.
 - Compare only like-for-like commodity, variety, grade and source unit. Account for transport, quality and other costs separately.
 - Do not infer prices or mandi availability from the administrative directory alone.
-- Historical trends read only Rate-GPT's own collected snapshots. `/prices/trend` returns HTTP 503 when MongoDB storage is not configured or reachable; it never substitutes live prices for history.
+- Historical trends read only Rate-GPT's own collected snapshots. `/prices/trend` returns HTTP 503 when D1 storage is temporarily unavailable; it never substitutes live prices for history.
 
 ## Response format
 Successful API responses use { success: true, data, meta?, message }. Errors use { success: false, error: { code, message } }.

@@ -62,7 +62,7 @@ jobs:
         run: npm run test:responsive
 
       # Keep the deterministic Weather browser suite on every PR and main push.
-      # It is local/mocked and does not depend on Vercel preview availability.
+      # The suite mocks geocoding and /api/weather, so no provider secret is needed.
       - name: Install pinned Playwright test runtime
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         run: npm install --no-save --no-package-lock playwright@1.56.1
@@ -73,9 +73,13 @@ jobs:
 
       - name: Start local app for weather browser checks
         if: github.event_name == 'pull_request' || github.event_name == 'push'
+<<<<<<< HEAD
         # Weather browser checks use Open-Meteo, which needs no API key.
+=======
+        # The browser suite intercepts all weather and geocoding requests locally.
+>>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
         run: |
-          PORT=4173 npm run dev > /tmp/rate-gpt-dev.log 2>&1 &
+          PORT=4173 VITE_WEB3FORMS_ACCESS_KEY=ci-public-test-key npm run dev > /tmp/rate-gpt-dev.log 2>&1 &
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4173/weather.html >/dev/null; then
               echo "Local app is ready for browser tests."
@@ -92,6 +96,12 @@ jobs:
         env:
           RATE_GPT_BASE_URL: http://127.0.0.1:4173
         run: node scripts/weather-browser-smoke.mjs
+
+      - name: Contact and mandi browser interaction checks
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          RATE_GPT_BASE_URL: http://127.0.0.1:4173
+        run: node scripts/contact-mandi-browser-smoke.mjs
 
       - name: Homepage visual and theme regression checks
         if: github.event_name == 'pull_request' || github.event_name == 'push'

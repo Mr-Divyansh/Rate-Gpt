@@ -1,0 +1,553 @@
+/*
+ * Farmer guides: original, evergreen explainers shown at /guides.html and
+ * /guide-<slug>.html. Every text is a [English, Hindi] pair.
+ *
+ * To add a guide: append an entry below, then run
+ *   node scripts/generate-guides.mjs
+ * which regenerates the guide pages and the sitemap entries.
+ *
+ * Content rules (keep them when you edit):
+ *  - Evergreen explanations only. No live prices, no invented statistics.
+ *  - Worked examples must be labelled as examples, never as real records.
+ *  - Point to official sources for anything that changes (MSP, warnings, schemes).
+ */
+
+export const UPDATED = "2026-12-13";
+export const UPDATED_LABEL = ["13 December 2026", "13 दिसंबर 2026"];
+
+export const SOURCES = {
+  agmarknet: { label: ["AGMARKNET (Government of India)", "AGMARKNET (भारत सरकार)"], url: "https://agmarknet.gov.in/" },
+  datagov: { label: ["Current Daily Mandi Price Dataset — Open Government Data Platform India", "Current Daily Mandi Price Dataset — Open Government Data Platform India"], url: "https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" },
+  ogdLicense: { label: ["Government Open Data License - India", "Government Open Data License - India"], url: "https://data.gov.in/Godl" },
+  imd: { label: ["India Meteorological Department", "भारत मौसम विज्ञान विभाग (IMD)"], url: "https://mausam.imd.gov.in/" },
+  openmeteo: { label: ["Open-Meteo weather data", "Open-Meteo मौसम डेटा"], url: "https://open-meteo.com/" },
+  osm: { label: ["OpenStreetMap copyright and licence", "OpenStreetMap कॉपीराइट और लाइसेंस"], url: "https://www.openstreetmap.org/copyright" },
+  cacp: { label: ["Commission for Agricultural Costs and Prices (CACP)", "कृषि लागत एवं मूल्य आयोग (CACP)"], url: "https://cacp.dacnet.nic.in/" },
+  agriwelfare: { label: ["Department of Agriculture & Farmers Welfare", "कृषि एवं किसान कल्याण विभाग"], url: "https://agriwelfare.gov.in/" },
+};
+
+export const DISCLAIMER = [
+  "This guide is general information. It is not agricultural, financial or legal advice. Confirm important decisions with your local mandi, agriculture officer or the relevant official source.",
+  "यह गाइड सामान्य जानकारी है। यह कृषि, वित्तीय या कानूनी सलाह नहीं है। कोई भी बड़ा फ़ैसला लेने से पहले अपनी स्थानीय मंडी, कृषि अधिकारी या संबंधित सरकारी स्रोत से पुष्टि करें।",
+];
+
+export const GUIDES = [
+  /* ------------------------------------------------------------------ 1 */
+  {
+    slug: "reading-mandi-price-reports",
+    title: [
+      "How to read a mandi price report: minimum, maximum and modal price",
+      "मंडी भाव रिपोर्ट कैसे पढ़ें: न्यूनतम, अधिकतम और मॉडल भाव",
+    ],
+    description: [
+      "A plain-language guide to every field in a government mandi price record: market, variety, arrival date, unit and the minimum, maximum and modal price, with a worked example.",
+      "सरकारी मंडी भाव रिकॉर्ड के हर कॉलम (मंडी, किस्म, आवक की तारीख, इकाई, न्यूनतम, अधिकतम और मॉडल भाव) की आसान भाषा में जानकारी, उदाहरण सहित।",
+    ],
+    summary: [
+      "What each field in a mandi record means and how to avoid the most common reading mistakes.",
+      "मंडी रिकॉर्ड के हर कॉलम का मतलब और पढ़ने की आम गलतियों से बचने के तरीके।",
+    ],
+    takeaways: [
+      ["Read the price range, the arrival date, the variety and the unit together, never one number alone.",
+       "भाव की सीमा, आवक की तारीख, किस्म और इकाई को साथ में पढ़ें, केवल एक संख्या को नहीं।"],
+      ["The modal price is the price at which most of the reported trades took place, so it is usually the best single reference.",
+       "मॉडल भाव वह भाव है जिस पर ज़्यादातर दर्ज सौदे हुए, इसलिए यह आमतौर पर सबसे उपयोगी एक संख्या होती है।"],
+      ["A reported price describes trades that already happened. It is not an offer from any buyer.",
+       "दर्ज भाव हो चुके सौदों का ब्योरा है। यह किसी खरीदार का प्रस्ताव नहीं है।"],
+    ],
+    sections: [
+      {
+        heading: ["What a mandi price record contains", "मंडी भाव रिकॉर्ड में क्या होता है"],
+        paragraphs: [
+          ["Each record in the government's mandi data describes one commodity in one market on one day. It normally lists the state, district and market, the commodity with its variety and grade, the arrival date, the unit of the price, and three prices: minimum, maximum and modal. Rate-GPT shows these fields as the government source reported them and adds the time it fetched the record, so you can judge how fresh the information is.",
+           "सरकारी मंडी डेटा का हर रिकॉर्ड एक दिन में एक मंडी की एक फसल का ब्योरा देता है। इसमें आमतौर पर राज्य, ज़िला और मंडी, फसल, उसकी किस्म और ग्रेड, आवक की तारीख, भाव की इकाई और तीन भाव (न्यूनतम, अधिकतम और मॉडल) दिए होते हैं। Rate-GPT ये कॉलम वैसे ही दिखाता है जैसे सरकारी स्रोत ने दर्ज किए हैं, और साथ में रिकॉर्ड लेने का समय भी जोड़ता है ताकि आप जानकारी की ताज़गी परख सकें।"],
+        ],
+      },
+      {
+        heading: ["Minimum, maximum and modal price", "न्यूनतम, अधिकतम और मॉडल भाव"],
+        paragraphs: [
+          ["The minimum price is the lowest price reported for that commodity in that market on that day, and the maximum price is the highest. The gap between them shows how much quality, variety and individual bargaining affected the day's trades. The modal price is the price at which most of the reported trades took place. Because it describes the middle of the activity rather than the extremes, it is usually the most useful single number for a quick comparison.",
+           "न्यूनतम भाव उस दिन उस मंडी में उस फसल के लिए दर्ज सबसे कम कीमत है और अधिकतम भाव सबसे अधिक। दोनों के बीच का फ़र्क बताता है कि गुणवत्ता, किस्म और अलग-अलग मोल-भाव का उस दिन के सौदों पर कितना असर पड़ा। मॉडल भाव वह कीमत है जिस पर ज़्यादातर दर्ज सौदे हुए। यह दोनों छोर के बजाय सौदों के बीच की स्थिति दिखाता है, इसलिए त्वरित तुलना के लिए आमतौर पर सबसे उपयोगी संख्या होती है।"],
+          ["A wide gap between the minimum and maximum usually points to mixed quality or very different lots on sale. A narrow gap suggests a more uniform product and steadier trading.",
+           "न्यूनतम और अधिकतम भाव के बीच बड़ा फ़ासला आमतौर पर मिली-जुली गुणवत्ता या बहुत अलग-अलग खेपों की ओर इशारा करता है। कम फ़ासला ज़्यादा एक जैसी उपज और स्थिर कारोबार दिखाता है।"],
+        ],
+      },
+      {
+        heading: ["A worked example", "एक उदाहरण"],
+        paragraphs: [
+          ["Example only, not a real record: wheat with a minimum of Rs 2,300, a maximum of Rs 2,550 and a modal price of Rs 2,425 per quintal on the arrival date. A lot of ordinary quality would most likely have traded close to Rs 2,425 per quintal. A lot with poor quality or high moisture could sell nearer Rs 2,300, while an unusually clean, graded lot could reach the top of the range. None of these figures promises that your own produce will fetch the same price.",
+           "केवल उदाहरण, असली रिकॉर्ड नहीं: आवक की तारीख पर गेहूँ का न्यूनतम भाव ₹2,300, अधिकतम ₹2,550 और मॉडल भाव ₹2,425 प्रति क्विंटल। सामान्य गुणवत्ता की खेप के ₹2,425 प्रति क्विंटल के आसपास बिकने की संभावना सबसे ज़्यादा रही होगी। कमज़ोर गुणवत्ता या ज़्यादा नमी वाली खेप ₹2,300 के क़रीब बिक सकती है, जबकि असाधारण रूप से साफ़ और ग्रेड की गई खेप सीमा के ऊपरी छोर तक पहुँच सकती है। इनमें से कोई भी संख्या यह वादा नहीं करती कि आपकी उपज को यही भाव मिलेगा।"],
+        ],
+      },
+      {
+        heading: ["Four checks before you trust a number", "किसी संख्या पर भरोसा करने से पहले चार जाँच"],
+        list: [
+          ["Arrival date: confirm that the record is recent. A price from several days ago may not describe today's market.",
+           "आवक की तारीख: देखें कि रिकॉर्ड हाल का है। कई दिन पुराना भाव आज की मंडी की स्थिति न दिखाए, यह हो सकता है।"],
+          ["Unit: most prices are per quintal (100 kg), but always read the unit shown with the record.",
+           "इकाई: ज़्यादातर भाव प्रति क्विंटल (100 किलो) होते हैं, लेकिन रिकॉर्ड के साथ दिखाई गई इकाई हमेशा पढ़ें।"],
+          ["Variety and grade: a different variety or grade is a different product and can carry a different price.",
+           "किस्म और ग्रेड: अलग किस्म या ग्रेड अलग उपज है और उसका भाव भी अलग हो सकता है।"],
+          ["Market: compare the same crop in the same market, or in nearby markets, instead of mixing locations.",
+           "मंडी: एक ही फसल की तुलना उसी मंडी में या आसपास की मंडियों में करें, अलग-अलग जगहों को न मिलाएँ।"],
+        ],
+      },
+      {
+        heading: ["What a price record is not", "भाव रिकॉर्ड क्या नहीं है"],
+        paragraphs: [
+          ["A mandi price record reports trades that have already happened. It is not a buyer's offer, a guaranteed price, a forecast, or advice to sell or hold. Transport, loading, commission, weighing and other market charges depend on the market and the arrangement, and they can reduce what finally reaches you.",
+           "मंडी भाव रिकॉर्ड हो चुके सौदों की जानकारी देता है। यह किसी खरीदार का प्रस्ताव, गारंटीशुदा भाव, पूर्वानुमान या बेचने या रोकने की सलाह नहीं है। ढुलाई, लदाई, कमीशन, तौल और बाज़ार के दूसरे खर्च मंडी और व्यवस्था पर निर्भर करते हैं और अंत में आपके हाथ आने वाली रकम को घटा सकते हैं।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet", "datagov", "ogdLicense"],
+    related: ["quintal-kg-tonne-price-conversion", "why-mandi-prices-differ", "how-rate-gpt-gets-its-data"],
+  },
+
+  /* ------------------------------------------------------------------ 2 */
+  {
+    slug: "quintal-kg-tonne-price-conversion",
+    title: [
+      "Quintal, kilogram and tonne: converting mandi prices without mistakes",
+      "क्विंटल, किलो और टन: मंडी भाव को बिना गलती बदलना",
+    ],
+    description: [
+      "How to convert mandi prices between quintal, kilogram and tonne, why wholesale and retail prices cannot be compared directly, and how to estimate what a lot is worth before deductions.",
+      "मंडी भाव को क्विंटल, किलो और टन में कैसे बदलें, थोक और खुदरा भाव की सीधी तुलना क्यों नहीं होती, और कटौती से पहले खेप की कीमत का अंदाज़ा कैसे लगाएँ।",
+    ],
+    summary: [
+      "Simple conversion rules with worked examples, and the mistakes that make prices look better or worse than they are.",
+      "उदाहरणों के साथ आसान रूपांतरण नियम, और वे गलतियाँ जिनसे भाव असली से बेहतर या ख़राब दिखने लगते हैं।",
+    ],
+    takeaways: [
+      ["1 quintal = 100 kg, and 1 tonne = 10 quintal = 1,000 kg.",
+       "1 क्विंटल = 100 किलो, और 1 टन = 10 क्विंटल = 1,000 किलो।"],
+      ["To change a price per quintal into a price per kg, divide by 100.",
+       "प्रति क्विंटल भाव को प्रति किलो भाव में बदलने के लिए 100 से भाग दें।"],
+      ["Never compare a wholesale price per quintal with a retail price per kg without converting it and allowing for costs.",
+       "थोक भाव (प्रति क्विंटल) की तुलना खुदरा भाव (प्रति किलो) से बिना बदले और खर्चों का हिसाब लगाए कभी न करें।"],
+    ],
+    sections: [
+      {
+        heading: ["The three units", "तीन इकाइयाँ"],
+        paragraphs: [
+          ["Mandi prices in India are usually reported per quintal. A quintal is 100 kilograms, and a tonne is 1,000 kilograms, which is 10 quintals. Some commodities, such as certain fruits, flowers or coconuts, may be reported per number, per dozen or in other units, so the unit shown beside a record always decides how it should be read.",
+           "भारत में मंडी भाव आमतौर पर प्रति क्विंटल दर्ज किए जाते हैं। एक क्विंटल 100 किलो का होता है और एक टन 1,000 किलो यानी 10 क्विंटल का। कुछ उपज, जैसे कुछ फल, फूल या नारियल, प्रति नग, प्रति दर्जन या दूसरी इकाइयों में दर्ज हो सकती हैं, इसलिए रिकॉर्ड के साथ दिखाई गई इकाई ही तय करती है कि उसे कैसे पढ़ना है।"],
+        ],
+      },
+      {
+        heading: ["Simple conversion rules", "रूपांतरण के आसान नियम"],
+        list: [
+          ["Price per quintal ÷ 100 = price per kilogram.", "प्रति क्विंटल भाव ÷ 100 = प्रति किलो भाव।"],
+          ["Price per kilogram × 100 = price per quintal.", "प्रति किलो भाव × 100 = प्रति क्विंटल भाव।"],
+          ["Price per quintal × 10 = price per tonne.", "प्रति क्विंटल भाव × 10 = प्रति टन भाव।"],
+          ["Price per tonne ÷ 10 = price per quintal.", "प्रति टन भाव ÷ 10 = प्रति क्विंटल भाव।"],
+        ],
+      },
+      {
+        heading: ["A worked example", "एक उदाहरण"],
+        paragraphs: [
+          ["Example only: a price of Rs 2,425 per quintal equals Rs 24.25 per kg (2,425 ÷ 100) and Rs 24,250 per tonne (2,425 × 10). If you plan to sell 18 quintals at that price, the gross value is 18 × 2,425 = Rs 43,650 before any deductions.",
+           "केवल उदाहरण: ₹2,425 प्रति क्विंटल का भाव ₹24.25 प्रति किलो (2,425 ÷ 100) और ₹24,250 प्रति टन (2,425 × 10) के बराबर है। अगर आप इसी भाव पर 18 क्विंटल बेचने की योजना बना रहे हैं, तो किसी भी कटौती से पहले कुल मूल्य 18 × 2,425 = ₹43,650 होगा।"],
+        ],
+      },
+      {
+        heading: ["Why wholesale and retail prices differ", "थोक और खुदरा भाव में अंतर क्यों होता है"],
+        paragraphs: [
+          ["A mandi price is a wholesale price paid for a lot. The price a household pays in a shop is a retail price that also covers transport, storage, wastage, labour, the retailer's margin and any local fees. A vegetable reported at a low price per kg in the mandi will therefore be sold at a higher price in a neighbourhood shop. That difference is not automatically unfair; it simply has to be understood before you compare the two.",
+           "मंडी भाव एक खेप के लिए चुकाया गया थोक भाव है। घर के लोग दुकान पर जो कीमत देते हैं वह खुदरा भाव है, जिसमें ढुलाई, भंडारण, बर्बादी, मज़दूरी, दुकानदार का मुनाफ़ा और स्थानीय शुल्क भी शामिल होते हैं। इसलिए मंडी में प्रति किलो कम भाव पर दर्ज सब्ज़ी मोहल्ले की दुकान पर ऊँचे भाव पर बिकेगी। यह अंतर अपने-आप अनुचित नहीं है; दोनों की तुलना करने से पहले बस इसे समझ लेना ज़रूरी है।"],
+        ],
+      },
+      {
+        heading: ["Deductions to remember", "कटौतियाँ जो याद रखनी हैं"],
+        paragraphs: [
+          ["What reaches you can differ from the headline figure. Depending on the market and the arrangement, there may be charges for weighing, loading and unloading, commission, packaging and transport. Ask the buyer or commission agent about the deductions in advance and write them down, so that you compare the net amount and not only the quoted rate.",
+           "आपके हाथ में आने वाली रकम बताए गए भाव से अलग हो सकती है। मंडी और व्यवस्था के अनुसार तौल, लदाई-उतराई, कमीशन, पैकिंग और ढुलाई के शुल्क लग सकते हैं। खरीदार या कमीशन एजेंट से कटौतियों के बारे में पहले ही पूछ लें और लिख लें, ताकि आप केवल बताए गए भाव की नहीं, बल्कि शुद्ध रकम की तुलना करें।"],
+        ],
+      },
+      {
+        heading: ["How the unit switch on Rate-GPT works", "Rate-GPT पर इकाई बदलने की सुविधा कैसे काम करती है"],
+        paragraphs: [
+          ["On the Mandi Prices page you can show quintal records in kilograms. This conversion applies only to records reported per quintal. Records in any other unit are shown exactly as the government source reported them, so a price is never converted incorrectly.",
+           "Mandi Prices पेज पर आप क्विंटल वाले रिकॉर्ड किलो में देख सकते हैं। यह रूपांतरण केवल प्रति क्विंटल दर्ज रिकॉर्ड पर लागू होता है। किसी और इकाई वाले रिकॉर्ड वैसे ही दिखाए जाते हैं जैसे सरकारी स्रोत ने दर्ज किए, ताकि कोई भाव गलत तरीके से न बदला जाए।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet"],
+    related: ["reading-mandi-price-reports", "why-mandi-prices-differ", "keep-your-own-price-record"],
+  },
+
+  /* ------------------------------------------------------------------ 3 */
+  {
+    slug: "why-mandi-prices-differ",
+    title: [
+      "Why mandi prices differ from one market to another",
+      "अलग-अलग मंडियों में भाव अलग क्यों होते हैं",
+    ],
+    description: [
+      "The real reasons nearby mandis report different prices for the same crop (quality, arrivals, demand, transport, charges and reporting) and a fair way to compare two markets.",
+      "एक ही फसल के लिए पास की मंडियों में भाव अलग क्यों दर्ज होते हैं (गुणवत्ता, आवक, माँग, ढुलाई, शुल्क और रिपोर्टिंग), और दो मंडियों की निष्पक्ष तुलना का तरीका।",
+    ],
+    summary: [
+      "Why the same crop can sell for different prices a few kilometres apart, and how to compare markets fairly.",
+      "कुछ किलोमीटर के फ़ासले पर एक ही फसल अलग भाव पर क्यों बिकती है, और मंडियों की निष्पक्ष तुलना कैसे करें।",
+    ],
+    takeaways: [
+      ["Quality, variety, daily arrivals and demand move prices, even between nearby mandis.",
+       "गुणवत्ता, किस्म, रोज़ की आवक और माँग भाव को बदलती हैं, पास की मंडियों के बीच भी।"],
+      ["Transport, storage and market charges change what a farmer actually receives.",
+       "ढुलाई, भंडारण और मंडी के शुल्क किसान के हाथ में आने वाली असली रकम को बदल देते हैं।"],
+      ["Compare the same crop, variety, date and unit before drawing a conclusion.",
+       "कोई निष्कर्ष निकालने से पहले एक ही फसल, किस्म, तारीख और इकाई की तुलना करें।"],
+    ],
+    sections: [
+      {
+        heading: ["Quality, variety and grade", "गुणवत्ता, किस्म और ग्रेड"],
+        paragraphs: [
+          ["Two lots of the same crop are rarely identical. Differences in variety, grain size, moisture, cleanliness, colour and freshness change what a buyer is willing to pay. A market that mostly receives a premium variety can report higher prices than a market that mostly receives an ordinary one, even when the two are only a short distance apart.",
+           "एक ही फसल की दो खेपें शायद ही कभी बिल्कुल एक जैसी होती हैं। किस्म, दाने का आकार, नमी, सफ़ाई, रंग और ताज़गी के फ़र्क से खरीदार की देने की इच्छा बदल जाती है। जिस मंडी में ज़्यादातर बेहतर किस्म आती है, वहाँ भाव उस मंडी से ऊँचे दर्ज हो सकते हैं जहाँ साधारण किस्म आती है, भले ही दोनों में थोड़ी ही दूरी हो।"],
+        ],
+      },
+      {
+        heading: ["Supply and demand on the day", "उस दिन की आवक और माँग"],
+        paragraphs: [
+          ["When a large quantity arrives in one market on the same day, prices tend to soften; when arrivals are small, prices tend to firm up. Harvest peaks, festivals, wedding seasons, heavy rain, road closures and strikes can all change arrivals and demand within a few days. This is why a price that was typical last week may not be typical today.",
+           "जब किसी मंडी में एक ही दिन बड़ी मात्रा में उपज आती है, तो भाव नरम पड़ने लगते हैं; आवक कम हो तो भाव मज़बूत होते हैं। कटाई का चरम, त्योहार, शादी का मौसम, भारी बारिश, सड़कों का बंद होना और हड़ताल कुछ ही दिनों में आवक और माँग को बदल सकते हैं। इसीलिए पिछले हफ़्ते का सामान्य भाव आज सामान्य न भी हो।"],
+        ],
+      },
+      {
+        heading: ["Distance, transport and storage", "दूरी, ढुलाई और भंडारण"],
+        paragraphs: [
+          ["Produce has to travel from the farm to the mandi and from the mandi to the consumer. A market far from large consuming centres may pay less because traders must cover a longer journey, while a market close to a city may pay more. Cold storage and warehouse availability also matter, especially for perishable crops that cannot wait for a better price.",
+           "उपज को खेत से मंडी और मंडी से उपभोक्ता तक पहुँचना होता है। बड़े उपभोग केंद्रों से दूर की मंडी में व्यापारी को लंबा सफ़र तय करना पड़ता है, इसलिए वहाँ भाव कम मिल सकता है, जबकि शहर के पास की मंडी में ज़्यादा। कोल्ड स्टोरेज और गोदाम की उपलब्धता भी मायने रखती है, ख़ासकर जल्दी ख़राब होने वाली फसलों के लिए जो बेहतर भाव का इंतज़ार नहीं कर सकतीं।"],
+        ],
+      },
+      {
+        heading: ["Market charges and practices", "मंडी के शुल्क और तौर-तरीके"],
+        paragraphs: [
+          ["Trading methods, commission arrangements, weighing practices and fees differ from state to state and sometimes from market to market. Two mandis can therefore report the same price per quintal and still leave a farmer with different amounts after charges are deducted.",
+           "व्यापार के तरीके, कमीशन की व्यवस्था, तौल की प्रथाएँ और शुल्क राज्य-राज्य में और कभी-कभी मंडी-मंडी में अलग होते हैं। इसलिए दो मंडियाँ प्रति क्विंटल एक ही भाव दर्ज करें, फिर भी शुल्क कटने के बाद किसान के हाथ में अलग-अलग रकम आ सकती है।"],
+        ],
+      },
+      {
+        heading: ["Reporting differences", "रिपोर्टिंग का फ़र्क"],
+        paragraphs: [
+          ["Not every trade is reported, and not every market reports every day. Market holidays, late reports and gaps in the government feed mean that a missing record does not prove that no trading happened. When a market has no record for a day, treat the absence as missing information rather than as a price of zero or as proof of a closed market.",
+           "हर सौदा दर्ज नहीं होता और हर मंडी रोज़ रिपोर्ट नहीं करती। मंडी की छुट्टियाँ, देर से आई रिपोर्टें और सरकारी फ़ीड में खाली जगहों का मतलब है कि रिकॉर्ड न होना इस बात का सबूत नहीं कि कारोबार ही नहीं हुआ। किसी दिन किसी मंडी का रिकॉर्ड न हो, तो उसे शून्य भाव या मंडी बंद होने का सबूत नहीं, बल्कि अनुपलब्ध जानकारी मानें।"],
+        ],
+      },
+      {
+        heading: ["A fair way to compare two mandis", "दो मंडियों की निष्पक्ष तुलना का तरीका"],
+        list: [
+          ["Choose the same crop and the same variety.", "एक ही फसल और एक ही किस्म चुनें।"],
+          ["Use the same date, or the last three to five available days for both markets.", "दोनों मंडियों के लिए एक ही तारीख, या उपलब्ध पिछले तीन से पाँच दिन लें।"],
+          ["Compare modal prices and make sure both are in the same unit.", "मॉडल भाव की तुलना करें और देखें कि दोनों एक ही इकाई में हों।"],
+          ["Subtract the extra transport cost per quintal for the farther market.", "दूर वाली मंडी के लिए प्रति क्विंटल अतिरिक्त ढुलाई का खर्च घटाएँ।"],
+          ["Allow for expected charges and the time lost, then decide.", "अपेक्षित शुल्क और लगने वाले समय का हिसाब लगाएँ, फिर फ़ैसला करें।"],
+        ],
+        paragraphs: [
+          ["Example only: if Mandi A shows Rs 2,400 and Mandi B shows Rs 2,480 per quintal, the Rs 80 difference disappears if reaching Mandi B costs Rs 100 more per quintal in transport.",
+           "केवल उदाहरण: अगर मंडी A में ₹2,400 और मंडी B में ₹2,480 प्रति क्विंटल दिखे, तो ₹80 का फ़र्क ख़त्म हो जाता है अगर मंडी B तक पहुँचने में प्रति क्विंटल ₹100 ज़्यादा ढुलाई लगती है।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet", "datagov"],
+    related: ["reading-mandi-price-reports", "quintal-kg-tonne-price-conversion", "keep-your-own-price-record"],
+  },
+
+  /* ------------------------------------------------------------------ 4 */
+  {
+    slug: "msp-and-mandi-prices",
+    title: [
+      "MSP and mandi prices: what is the difference?",
+      "MSP और मंडी भाव: अंतर क्या है?",
+    ],
+    description: [
+      "What the Minimum Support Price (MSP) is, how it differs from a daily mandi price, why a mandi can trade below or above MSP, and how to use both numbers sensibly.",
+      "न्यूनतम समर्थन मूल्य (MSP) क्या है, यह रोज़ के मंडी भाव से कैसे अलग है, मंडी में भाव MSP से नीचे या ऊपर क्यों हो सकता है, और दोनों संख्याओं का समझदारी से उपयोग कैसे करें।",
+    ],
+    summary: [
+      "A clear comparison of MSP and market prices, and where to check official MSP details.",
+      "MSP और बाज़ार भाव की साफ़ तुलना, और MSP की आधिकारिक जानकारी कहाँ देखें।",
+    ],
+    takeaways: [
+      ["MSP is announced by the Government of India for notified crops; a mandi price is discovered by trading on the day.",
+       "MSP की घोषणा भारत सरकार अधिसूचित फसलों के लिए करती है; मंडी भाव उस दिन के कारोबार से तय होता है।"],
+      ["MSP purchase happens through designated agencies and centres, so it is not automatic in every mandi.",
+       "MSP पर ख़रीद तय एजेंसियों और केंद्रों के ज़रिए होती है, इसलिए यह हर मंडी में अपने-आप नहीं होती।"],
+      ["Always confirm MSP figures and procurement details from official sources.",
+       "MSP के आँकड़ों और ख़रीद की जानकारी की पुष्टि हमेशा आधिकारिक स्रोतों से करें।"],
+    ],
+    sections: [
+      {
+        heading: ["What MSP is", "MSP क्या है"],
+        paragraphs: [
+          ["The Minimum Support Price (MSP) is a price announced by the Government of India for a set of notified crops, based on recommendations from the Commission for Agricultural Costs and Prices (CACP). It is intended as a floor price at which designated government agencies purchase those crops under the procurement arrangements in force.",
+           "न्यूनतम समर्थन मूल्य (MSP) वह कीमत है जिसकी घोषणा भारत सरकार अधिसूचित फसलों के एक समूह के लिए कृषि लागत एवं मूल्य आयोग (CACP) की सिफ़ारिशों के आधार पर करती है। इसका उद्देश्य एक न्यूनतम आधार कीमत देना है जिस पर तय सरकारी एजेंसियाँ लागू ख़रीद व्यवस्था के तहत ये फसलें ख़रीदती हैं।"],
+        ],
+      },
+      {
+        heading: ["What a mandi price is", "मंडी भाव क्या है"],
+        paragraphs: [
+          ["A mandi price is discovered by trading in a particular market on a particular day. It depends on quality, supply, demand and costs, so for a given crop it can be below, close to or above the MSP.",
+           "मंडी भाव किसी एक मंडी में किसी एक दिन के कारोबार से तय होता है। यह गुणवत्ता, आपूर्ति, माँग और लागत पर निर्भर करता है, इसलिए किसी फसल के लिए यह MSP से नीचे, उसके आसपास या ऊपर हो सकता है।"],
+        ],
+      },
+      {
+        heading: ["Why the two are not the same thing", "दोनों एक जैसे क्यों नहीं हैं"],
+        paragraphs: [
+          ["MSP applies to specific crops. Procurement at MSP takes place through designated agencies and centres, usually subject to quality standards, quantity rules and, in many states, advance registration. A farmer who sells in an ordinary mandi sells at the price agreed there. An MSP announcement therefore does not by itself mean that every trade in every mandi will happen at that price.",
+           "MSP कुछ तय फसलों पर लागू होता है। MSP पर ख़रीद तय एजेंसियों और केंद्रों के माध्यम से होती है, जिसमें आमतौर पर गुणवत्ता के मानक, मात्रा के नियम और कई राज्यों में पहले से पंजीकरण की शर्तें होती हैं। जो किसान सामान्य मंडी में बेचता है, उसे वही भाव मिलता है जो वहाँ तय हुआ। इसलिए MSP की घोषणा का अपने-आप यह मतलब नहीं कि हर मंडी में हर सौदा उसी भाव पर होगा।"],
+        ],
+      },
+      {
+        heading: ["Using both numbers together", "दोनों संख्याओं का एक साथ उपयोग"],
+        paragraphs: [
+          ["Check the official MSP notification for your crop and marketing season, then compare it with the modal price on the Mandi Prices page for the same crop and a recent date. Use the same unit; MSP is announced per quintal. If the modal price in your mandi is well below the MSP, ask your local agriculture office or the procurement agency whether procurement is open for that crop and where.",
+           "अपनी फसल और विपणन सीज़न की आधिकारिक MSP अधिसूचना देखें, फिर उसकी तुलना Mandi Prices पेज पर उसी फसल के हाल की तारीख़ के मॉडल भाव से करें। इकाई एक ही रखें; MSP प्रति क्विंटल घोषित होता है। अगर आपकी मंडी का मॉडल भाव MSP से काफ़ी नीचे हो, तो अपने स्थानीय कृषि कार्यालय या ख़रीद एजेंसी से पूछें कि उस फसल की ख़रीद कहाँ और कब चालू है।"],
+        ],
+      },
+      {
+        heading: ["What Rate-GPT does not do", "Rate-GPT क्या नहीं करता"],
+        paragraphs: [
+          ["Rate-GPT does not publish MSP values or procurement schedules, and it cannot tell you whether procurement is open at your centre. Please confirm MSP figures and procurement details from official government sources, or call the Kisan Call Centre on 1800-180-1551.",
+           "Rate-GPT MSP के मान या ख़रीद का कार्यक्रम प्रकाशित नहीं करता और यह नहीं बता सकता कि आपके केंद्र पर ख़रीद चालू है या नहीं। कृपया MSP के आँकड़ों और ख़रीद की जानकारी की पुष्टि आधिकारिक सरकारी स्रोतों से करें, या किसान कॉल सेंटर (1800-180-1551) पर बात करें।"],
+        ],
+      },
+    ],
+    sources: ["cacp", "agriwelfare", "agmarknet"],
+    related: ["reading-mandi-price-reports", "why-mandi-prices-differ", "keep-your-own-price-record"],
+  },
+
+  /* ------------------------------------------------------------------ 5 */
+  {
+    slug: "reading-weather-before-farm-work",
+    title: [
+      "Reading a weather forecast before spraying, irrigating or harvesting",
+      "छिड़काव, सिंचाई या कटाई से पहले मौसम का पूर्वानुमान कैसे पढ़ें",
+    ],
+    description: [
+      "What temperature, humidity, wind, rain chance and UV mean on a forecast, how to match them to farm tasks, and why local conditions in hills and valleys can differ.",
+      "पूर्वानुमान में तापमान, नमी, हवा, बारिश की संभावना और UV का मतलब, उन्हें खेती के कामों से कैसे जोड़ें, और पहाड़ों व घाटियों में स्थानीय हालात अलग क्यों हो सकते हैं।",
+    ],
+    summary: [
+      "How to use a forecast for spraying, irrigation, harvesting and transport, and when to rely on official warnings instead.",
+      "छिड़काव, सिंचाई, कटाई और ढुलाई के लिए पूर्वानुमान का उपयोग कैसे करें, और कब आधिकारिक चेतावनियों पर भरोसा करें।",
+    ],
+    takeaways: [
+      ["A rain chance tells you how likely rain is, not how much will fall.",
+       "बारिश की संभावना बताती है कि बारिश कितनी मुमकिन है, यह नहीं कि कितनी गिरेगी।"],
+      ["Spray in calm, dry periods and follow the product label.",
+       "छिड़काव शांत और सूखे समय में करें और उत्पाद के लेबल के निर्देश मानें।"],
+      ["Official IMD warnings come first for severe weather.",
+       "गंभीर मौसम के लिए IMD की आधिकारिक चेतावनियाँ सबसे पहले मानें।"],
+    ],
+    sections: [
+      {
+        heading: ["The numbers on a forecast", "पूर्वानुमान में दिखने वाली संख्याएँ"],
+        list: [
+          ["Temperature and feels-like temperature: how warm the air is, and how warm it feels once humidity and wind are taken into account.",
+           "तापमान और महसूस होने वाला तापमान: हवा कितनी गर्म है, और नमी व हवा को जोड़कर कितनी गर्म महसूस होती है।"],
+          ["Humidity: the amount of moisture in the air. High humidity helps many crop diseases spread and slows drying.",
+           "नमी: हवा में मौजूद नमी की मात्रा। ज़्यादा नमी कई फसली रोगों के फैलने में मदद करती है और सुखाने की गति घटाती है।"],
+          ["Wind speed: how strongly the air moves. It affects spraying, drying and the risk of lodging in tall crops.",
+           "हवा की रफ़्तार: हवा कितनी तेज़ चल रही है। यह छिड़काव, सुखाने और ऊँची फसलों के गिरने के ख़तरे को प्रभावित करती है।"],
+          ["Rain chance: the likelihood of rain at that place during the forecast period.",
+           "बारिश की संभावना: पूर्वानुमान की अवधि में उस जगह बारिश होने की कितनी संभावना है।"],
+          ["UV index: the strength of sunlight; a high value means workers need cover and water in the field.",
+           "UV इंडेक्स: धूप की तेज़ी; ऊँचा मान होने पर खेत में काम करने वालों को ढकाव और पानी की ज़रूरत होती है।"],
+          ["Pressure: a falling trend can come before unsettled weather, but the number alone is not a forecast.",
+           "दबाव: गिरता रुझान अस्थिर मौसम से पहले आ सकता है, पर अकेली संख्या पूर्वानुमान नहीं होती।"],
+        ],
+      },
+      {
+        heading: ["Rain chance is not rain amount", "बारिश की संभावना बारिश की मात्रा नहीं है"],
+        paragraphs: [
+          ["A rain chance of 60 per cent means rain is fairly likely at the place during the period; it does not say how much will fall or for how long. Two days with the same percentage can bring a light drizzle or a heavy shower, so also read the weather description and the days around it.",
+           "60 प्रतिशत बारिश की संभावना का मतलब है कि उस अवधि में उस जगह बारिश काफ़ी मुमकिन है; यह नहीं बताता कि कितनी और कितनी देर तक गिरेगी। एक ही प्रतिशत वाले दो दिन हल्की फुहार या तेज़ बौछार ला सकते हैं, इसलिए मौसम का विवरण और आसपास के दिन भी देखें।"],
+        ],
+      },
+      {
+        heading: ["Matching the forecast to the task", "पूर्वानुमान को काम से जोड़ना"],
+        list: [
+          ["Spraying: choose a calm, dry period. Strong or gusty wind carries spray away from the crop, and rain soon afterwards can wash it off. Follow the instructions on the product label.",
+           "छिड़काव: शांत और सूखा समय चुनें। तेज़ या झोंकेदार हवा दवा को फसल से दूर उड़ा देती है और जल्द बाद की बारिश उसे धो सकती है। उत्पाद के लेबल के निर्देश मानें।"],
+          ["Irrigation: if useful rain is likely within a day or two, you may be able to delay irrigation and save water. Check soil moisture before deciding.",
+           "सिंचाई: अगर एक-दो दिन में उपयोगी बारिश की संभावना हो, तो सिंचाई टालकर पानी बचाया जा सकता है। फ़ैसले से पहले मिट्टी की नमी जाँचें।"],
+          ["Harvesting, threshing and drying: look for several dry days in a row, and keep covers ready or move produce under shelter if rain is forecast.",
+           "कटाई, मड़ाई और सुखाई: लगातार कई सूखे दिन देखें, और बारिश का अनुमान हो तो तिरपाल तैयार रखें या उपज को आश्रय में ले जाएँ।"],
+          ["Moving fresh produce: heat spoils vegetables and fruit faster, so plan early-morning or evening transport and keep produce shaded and ventilated.",
+           "ताज़ी उपज की ढुलाई: गर्मी सब्ज़ियों और फलों को जल्दी ख़राब करती है, इसलिए सुबह जल्दी या शाम को ढुलाई की योजना बनाएँ और उपज को छाया और हवा में रखें।"],
+        ],
+      },
+      {
+        heading: ["Hills, valleys and local differences", "पहाड़, घाटियाँ और स्थानीय फ़र्क"],
+        paragraphs: [
+          ["A forecast is calculated for a grid on the map, so it describes an area rather than your exact field. In hill and valley regions, conditions can change within a few kilometres: a sunny valley floor can sit under cloud a little higher up. Treat the forecast as guidance and combine it with what you can see of the sky and wind.",
+           "पूर्वानुमान नक्शे के एक ग्रिड के लिए निकाला जाता है, इसलिए यह आपके ठीक खेत के बजाय एक इलाके का हाल बताता है। पहाड़ी और घाटी वाले इलाकों में कुछ ही किलोमीटर में हालात बदल सकते हैं: धूप वाली घाटी का तल थोड़ा ऊपर बादलों के नीचे हो सकता है। पूर्वानुमान को मार्गदर्शन मानें और आसमान व हवा के अपने अवलोकन के साथ जोड़ें।"],
+        ],
+      },
+      {
+        heading: ["Choosing the right place on Rate-GPT", "Rate-GPT पर सही जगह चुनना"],
+        paragraphs: [
+          ["On the Weather page you can search for a village or town, or use your device location. For a device location the page shows how accurate the position is and the name of the place it found. If it says the position is only approximate, search for your village or town by name so that the forecast belongs to the right place.",
+           "Weather पेज पर आप गाँव या शहर खोज सकते हैं या डिवाइस लोकेशन इस्तेमाल कर सकते हैं। डिवाइस लोकेशन के लिए पेज दिखाता है कि लोकेशन कितनी सटीक है और उसे कौन-सी जगह मिली। अगर वह कहे कि लोकेशन सिर्फ़ अनुमानित है, तो अपने गाँव या शहर का नाम खोजें ताकि पूर्वानुमान सही जगह का हो।"],
+        ],
+      },
+      {
+        heading: ["Official warnings come first", "आधिकारिक चेतावनियाँ सबसे पहले"],
+        paragraphs: [
+          ["For heavy rain, storms, heat waves, cold waves or other severe weather, follow the warnings of the India Meteorological Department (IMD) and your district authorities. A general forecast on a website is not a warning service.",
+           "भारी बारिश, आँधी-तूफ़ान, लू, शीत लहर या दूसरे गंभीर मौसम के लिए भारत मौसम विज्ञान विभाग (IMD) और अपने ज़िला प्रशासन की चेतावनियाँ मानें। किसी वेबसाइट का सामान्य पूर्वानुमान चेतावनी सेवा नहीं होता।"],
+        ],
+      },
+    ],
+    sources: ["imd", "openmeteo", "osm"],
+    related: ["how-rate-gpt-gets-its-data", "keep-your-own-price-record", "reading-mandi-price-reports"],
+  },
+
+  /* ------------------------------------------------------------------ 6 */
+  {
+    slug: "keep-your-own-price-record",
+    title: [
+      "Keep your own price record: a simple method for farmers",
+      "अपना भाव रिकॉर्ड रखें: किसानों के लिए आसान तरीका",
+    ],
+    description: [
+      "A simple notebook or phone method to record every sale, compare it with the market record, spot seasonal patterns and negotiate with better evidence.",
+      "हर बिक्री दर्ज करने, उसकी तुलना बाज़ार रिकॉर्ड से करने, मौसमी पैटर्न पहचानने और बेहतर सबूत के साथ मोल-भाव करने का आसान कॉपी या फ़ोन वाला तरीका।",
+    ],
+    summary: [
+      "What to write down after each sale and how to use it to sell with more confidence next season.",
+      "हर बिक्री के बाद क्या लिखें और अगले सीज़न में ज़्यादा भरोसे से बेचने के लिए उसका उपयोग कैसे करें।",
+    ],
+    takeaways: [
+      ["Write down every sale on the day it happens, including deductions.",
+       "हर बिक्री उसी दिन कटौतियों सहित लिख लें।"],
+      ["Compare your price with the market record for the same crop, mandi and day.",
+       "अपने भाव की तुलना उसी फसल, मंडी और दिन के बाज़ार रिकॉर्ड से करें।"],
+      ["Ask for a weighing slip and a written receipt, and keep a photo of both.",
+       "तौल पर्ची और लिखित रसीद माँगें और दोनों की फ़ोटो रखें।"],
+    ],
+    sections: [
+      {
+        heading: ["Why a personal record helps", "अपना रिकॉर्ड क्यों काम आता है"],
+        paragraphs: [
+          ["Memory is unreliable after a busy season. A short written record shows what you really received, which buyers paid on time and how your prices changed across months and years. It also gives you calm, factual answers when you negotiate: you can say what you received for the same crop in the same market last season.",
+           "व्यस्त सीज़न के बाद याददाश्त भरोसेमंद नहीं रहती। छोटा-सा लिखित रिकॉर्ड दिखाता है कि आपको असल में क्या मिला, किस खरीदार ने समय पर भुगतान किया और महीनों व सालों में आपके भाव कैसे बदले। मोल-भाव के समय यह शांत और तथ्यों पर आधारित जवाब भी देता है: आप बता सकते हैं कि पिछले सीज़न में उसी मंडी में उसी फसल का आपको क्या मिला था।"],
+        ],
+      },
+      {
+        heading: ["What to write down", "क्या लिखें"],
+        list: [
+          ["Date and mandi (or buyer's place).", "तारीख और मंडी (या खरीदार की जगह)।"],
+          ["Crop, variety and grade, and the quantity in quintals.", "फसल, किस्म और ग्रेड, और मात्रा क्विंटल में।"],
+          ["The price per quintal that you received.", "आपको मिला प्रति क्विंटल भाव।"],
+          ["Deductions: commission, weighing, loading, packing and transport.", "कटौतियाँ: कमीशन, तौल, लदाई, पैकिंग और ढुलाई।"],
+          ["Buyer or commission agent's name, slip number, and the date and mode of payment.", "खरीदार या कमीशन एजेंट का नाम, पर्ची का नंबर, और भुगतान की तारीख व तरीका।"],
+        ],
+      },
+      {
+        heading: ["Compare your sale with the market record", "अपनी बिक्री की तुलना बाज़ार रिकॉर्ड से करें"],
+        paragraphs: [
+          ["After each sale, look up the same crop, mandi and date on the Mandi Prices page and note the minimum, maximum and modal price next to your own. If your price was far below the modal price, write down why: poor quality, high moisture, a small quantity, or an urgent need for cash. Over a few seasons these notes show which factors cost you the most and what to fix first.",
+           "हर बिक्री के बाद Mandi Prices पेज पर वही फसल, मंडी और तारीख़ देखें और अपने भाव के साथ न्यूनतम, अधिकतम और मॉडल भाव लिख लें। अगर आपका भाव मॉडल भाव से काफ़ी नीचे रहा, तो कारण लिखें: कमज़ोर गुणवत्ता, ज़्यादा नमी, कम मात्रा या नकदी की जल्दी। कुछ सीज़न में ये नोट बताएँगे कि किस वजह से सबसे ज़्यादा नुकसान हुआ और पहले क्या सुधारें।"],
+        ],
+      },
+      {
+        heading: ["Use the pattern to plan", "पैटर्न से योजना बनाएँ"],
+        paragraphs: [
+          ["Prices of many crops are lower during the weeks when most farmers harvest and higher when arrivals thin out. Your own records, together with the 15-day history on Rate-GPT, help you see such patterns. Holding produce for a better price only makes sense if it can be stored safely and if the expected gain is larger than the storage cost, the interest on money you are waiting for and any loss from moisture or pests.",
+           "कई फसलों के भाव कटाई के उन हफ़्तों में नीचे रहते हैं जब ज़्यादातर किसान उपज लाते हैं, और आवक घटने पर ऊपर जाते हैं। आपके अपने रिकॉर्ड और Rate-GPT के 15 दिन के इतिहास से ऐसे पैटर्न दिखने लगते हैं। बेहतर भाव के लिए उपज रोकना तभी समझदारी है जब उसे सुरक्षित रखा जा सके और अपेक्षित फ़ायदा भंडारण के खर्च, इंतज़ार वाली रकम के ब्याज और नमी या कीटों से होने वाले नुकसान से ज़्यादा हो।"],
+        ],
+      },
+      {
+        heading: ["Ask for a proper receipt", "सही रसीद माँगें"],
+        paragraphs: [
+          ["Ask for the weighing slip and a written receipt that shows the quantity, the rate, each deduction and the payment date. Take a clear photo of both with your phone and keep the paper in a safe place. If a dispute arises later, these documents are your evidence.",
+           "तौल पर्ची और ऐसी लिखित रसीद माँगें जिसमें मात्रा, भाव, हर कटौती और भुगतान की तारीख़ दर्ज हो। दोनों की साफ़ फ़ोटो अपने फ़ोन में रखें और काग़ज़ सुरक्षित जगह रखें। आगे कोई विवाद हो तो यही दस्तावेज़ आपके सबूत हैं।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet"],
+    related: ["reading-mandi-price-reports", "quintal-kg-tonne-price-conversion", "why-mandi-prices-differ"],
+  },
+
+  /* ------------------------------------------------------------------ 7 */
+  {
+    slug: "how-rate-gpt-gets-its-data",
+    title: [
+      "Where Rate-GPT's data comes from, and what its limits are",
+      "Rate-GPT का डेटा कहाँ से आता है और उसकी सीमाएँ क्या हैं",
+    ],
+    description: [
+      "How Rate-GPT collects mandi prices, weather and place names, what arrival date and fetch time mean, how missing or old data is handled, and what the service cannot do.",
+      "Rate-GPT मंडी भाव, मौसम और जगह के नाम कैसे लेता है, आवक की तारीख और फ़ेच समय का क्या मतलब है, पुराना या ग़ायब डेटा कैसे संभाला जाता है, और सेवा क्या नहीं कर सकती।",
+    ],
+    summary: [
+      "A transparent explanation of our sources, our checks and our limits.",
+      "हमारे स्रोतों, जाँचों और सीमाओं की पारदर्शी व्याख्या।",
+    ],
+    takeaways: [
+      ["Mandi prices come from the Government of India's open data; Rate-GPT never creates or adjusts a price.",
+       "मंडी भाव भारत सरकार के ओपन डेटा से आते हैं; Rate-GPT कोई भाव न बनाता है, न बदलता है।"],
+      ["The arrival date and the fetch time are different things.",
+       "आवक की तारीख और फ़ेच का समय अलग-अलग बातें हैं।"],
+      ["Rate-GPT is an independent information tool, not a government service or an adviser.",
+       "Rate-GPT एक स्वतंत्र सूचना उपकरण है, सरकारी सेवा या सलाहकार नहीं।"],
+    ],
+    sections: [
+      {
+        heading: ["Mandi prices", "मंडी भाव"],
+        paragraphs: [
+          ["Mandi price records come from the Government of India's Open Government Data platform (data.gov.in) and AGMARKNET, which publish market reports for commodities across India. Rate-GPT requests records when you search, and may refresh them while the page stays open. We show the market, commodity, variety, grade, arrival date, unit and the three prices as the source reported them.",
+           "मंडी भाव के रिकॉर्ड भारत सरकार के ओपन गवर्नमेंट डेटा प्लेटफ़ॉर्म (data.gov.in) और AGMARKNET से आते हैं, जो पूरे भारत की उपज के बाज़ार रिपोर्ट प्रकाशित करते हैं। जब आप खोजते हैं तब Rate-GPT रिकॉर्ड माँगता है और पेज खुला रहने पर उन्हें दोबारा ले सकता है। हम मंडी, फसल, किस्म, ग्रेड, आवक की तारीख, इकाई और तीनों भाव वैसे ही दिखाते हैं जैसे स्रोत ने दर्ज किए।"],
+        ],
+      },
+      {
+        heading: ["Arrival date and fetch time", "आवक की तारीख और फ़ेच का समय"],
+        paragraphs: [
+          ["These are different things. The arrival date is the day the market observation refers to. The fetch time is when Rate-GPT last asked the government source. A recent fetch time does not mean that there is a new market observation; the source decides when its records are published.",
+           "ये दो अलग बातें हैं। आवक की तारीख वह दिन है जिससे बाज़ार का अवलोकन जुड़ा है। फ़ेच का समय वह है जब Rate-GPT ने आख़िरी बार सरकारी स्रोत से पूछा। हाल का फ़ेच समय यह नहीं बताता कि कोई नया बाज़ार अवलोकन आया है; रिकॉर्ड कब प्रकाशित होंगे, यह स्रोत तय करता है।"],
+        ],
+      },
+      {
+        heading: ["Freshness and missing data", "ताज़गी और ग़ायब डेटा"],
+        paragraphs: [
+          ["Every record shows its arrival date, and a status line on the Mandi Prices page shows when the source dataset was last updated, when Rate-GPT last fetched it, and whether the data is from today or older, so an old record is never presented as today's price. If a market has no record for a day, or the government source cannot be reached, Rate-GPT says so instead of showing an estimate. We never create, fill in or adjust prices, and we never show one market's prices under another market's name.",
+           "हर रिकॉर्ड में उसकी आवक की तारीख दिखती है, और Mandi Prices पेज की स्थिति पंक्ति बताती है कि स्रोत डेटासेट आख़िरी बार कब अपडेट हुआ, Rate-GPT ने उसे आख़िरी बार कब लिया और डेटा आज का है या पुराना, ताकि पुराना रिकॉर्ड आज का भाव बनाकर न दिखे। अगर किसी दिन किसी मंडी का रिकॉर्ड न हो या सरकारी स्रोत तक पहुँच न हो, तो Rate-GPT अनुमान दिखाने के बजाय यही बताता है। हम कोई भाव न बनाते हैं, न भरते हैं, न बदलते हैं, और एक मंडी के भाव कभी दूसरी मंडी के नाम से नहीं दिखाते।"],
+        ],
+      },
+      {
+        heading: ["The 15-day history", "15 दिन का इतिहास"],
+        paragraphs: [
+          ["Rate-GPT keeps a short rolling history of the records it has collected so that you can look back over up to 15 days. History builds up day by day; days before collection began cannot be recreated unless the government source provides them.",
+           "Rate-GPT अपने इकट्ठा किए रिकॉर्ड का छोटा चलता-फिरता इतिहास रखता है ताकि आप 15 दिन तक पीछे देख सकें। इतिहास दिन-ब-दिन बनता है; संग्रह शुरू होने से पहले के दिन तब तक दोबारा नहीं बनाए जा सकते जब तक सरकारी स्रोत उन्हें उपलब्ध न कराए।"],
+        ],
+      },
+      {
+        heading: ["Weather and place names", "मौसम और जगह के नाम"],
+        paragraphs: [
+          ["Weather forecasts come from Open-Meteo. Place names for a device location come from OpenStreetMap data (© OpenStreetMap contributors). A device location is used only after you tap a button, and Rate-GPT does not save it.",
+           "मौसम का पूर्वानुमान Open-Meteo से आता है। डिवाइस लोकेशन की जगह के नाम OpenStreetMap डेटा (© OpenStreetMap योगदानकर्ता) से आते हैं। डिवाइस लोकेशन केवल बटन दबाने के बाद इस्तेमाल होती है और Rate-GPT उसे सेव नहीं करता।"],
+        ],
+      },
+      {
+        heading: ["The limits of this service", "इस सेवा की सीमाएँ"],
+        paragraphs: [
+          ["Rate-GPT is an independent information tool. It is not a government website, a mandi authority, a buyer or a seller, and it does not give financial, legal or agricultural advice. Publication delays, corrections and gaps in the source data can affect what you see, so confirm important decisions with your local mandi or the relevant official source.",
+           "Rate-GPT एक स्वतंत्र सूचना उपकरण है। यह सरकारी वेबसाइट, मंडी प्राधिकरण, खरीदार या विक्रेता नहीं है और वित्तीय, कानूनी या कृषि सलाह नहीं देता। प्रकाशन में देरी, सुधार और स्रोत डेटा की खाली जगहें आपको दिखने वाली जानकारी को प्रभावित कर सकती हैं, इसलिए कोई भी बड़ा फ़ैसला अपनी स्थानीय मंडी या संबंधित आधिकारिक स्रोत से पुष्टि करके लें।"],
+        ],
+      },
+      {
+        heading: ["Report a problem", "समस्या बताएँ"],
+        paragraphs: [
+          ["If a record looks wrong or a page is not working, tell us through the Contact page with the market, crop, date and, if possible, a screenshot. We use these reports to find and fix problems within our control. Errors in the original government data have to be corrected by the source itself.",
+           "अगर कोई रिकॉर्ड ग़लत लगे या कोई पेज न चले, तो Contact पेज के ज़रिए मंडी, फसल, तारीख़ और हो सके तो स्क्रीनशॉट के साथ बताएँ। हम इन रिपोर्टों से अपने नियंत्रण वाली समस्याएँ ढूँढकर ठीक करते हैं। मूल सरकारी डेटा की ग़लतियाँ स्रोत को ही सुधारनी होती हैं।"],
+        ],
+      },
+    ],
+    sources: ["datagov", "ogdLicense", "agmarknet", "openmeteo", "osm"],
+    related: ["reading-mandi-price-reports", "reading-weather-before-farm-work", "why-mandi-prices-differ"],
+  },
+];

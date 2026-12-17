@@ -44,12 +44,12 @@ jobs:
       - name: Wait for this release to reach production
         id: release
         env:
-          BASE_URL: https://rate-gpt.vercel.app
+          BASE_URL: https://rategpt.cv
           SOURCE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           for attempt in $(seq 1 18); do
             if curl --fail --silent "$BASE_URL/api/v1/health" >/dev/null \
-              && curl --fail --silent "$BASE_URL/api/v1/" | jq -e --arg sha "$SOURCE_SHA" '.data.priceStorage == "mongodb-15-day-ttl" and .data.commitSha == $sha' >/dev/null \
+              && curl --fail --silent "$BASE_URL/api/v1/" | jq -e --arg sha "$SOURCE_SHA" '.data.priceStorage == "cloudflare-d1-15-day" and .data.commitSha == $sha' >/dev/null \
               && curl --fail --silent "$BASE_URL/openapi.json" | grep -q '"openapi": "3.1.0"' \
               && curl --fail --silent "$BASE_URL/llms.txt" | grep -q 'OpenAPI specification'; then
               echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -69,5 +69,5 @@ jobs:
       - name: Run real-browser production checks at mobile, tablet and desktop viewports
         if: steps.release.outputs.ready == 'true'
         env:
-          RATE_GPT_BASE_URL: https://rate-gpt.vercel.app
+          RATE_GPT_BASE_URL: https://rategpt.cv
         run: node scripts/production-browser-smoke.mjs

@@ -1,5 +1,5 @@
 export const CROP_IMAGE_FALLBACK =
-  "/Images/Vegetables/coming%20soon/coming%20soon%20image.png";
+  "/Images/Vegetables/other/fallback.svg";
 
 export function attachImageFallback(image, onFallbackFailure) {
   image.addEventListener("error", () => {

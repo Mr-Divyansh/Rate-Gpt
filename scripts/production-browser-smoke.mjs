@@ -135,16 +135,23 @@ try {
 
     const pricesResponsePromise = page.waitForResponse((candidate) => {
       const url = new URL(candidate.url());
-      return url.pathname === "/api/v1/prices" && candidate.request().method() === "GET";
+      return (
+        (url.pathname === "/api/v1/prices/aggregate" || url.pathname === "/api/v1/prices") &&
+        candidate.request().method() === "GET"
+      );
     }, { timeout: 45_000 });
 
     await firstMandi.click();
     const pricesResponse = await pricesResponsePromise;
+    const priceEndpoint = new URL(pricesResponse.url()).pathname;
     assert.equal(pricesResponse.status(), 200, viewport.name + ": selecting a mandi must fetch prices successfully");
     const pricesBody = await pricesResponse.json();
     assert.equal(pricesBody.success, true, viewport.name + ": prices API must return the documented success envelope");
     assert.ok(Array.isArray(pricesBody.data), viewport.name + ": prices API must return a records array");
-    pass(viewport.name + ": selecting a mandi fetches live price records");
+    pass(
+      viewport.name + ": selecting a mandi fetches prices through " +
+        (priceEndpoint === "/api/v1/prices/aggregate" ? "source-aware aggregation" : "the legacy fallback"),
+    );
 
     await page.waitForFunction(() => {
       const tableRows = document.querySelector("#priceTableBody")?.children.length ?? 0;

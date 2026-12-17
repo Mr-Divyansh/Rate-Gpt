@@ -54,6 +54,11 @@ async function main() {
   ]);
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
   const contactScript = await readFile("script/contact.js", "utf8");
+  const [weatherWorker, immersiveSiteCss] = await Promise.all([
+    readFile("cloudflare/weather.ts", "utf8"),
+    readFile("style/immersive-site-refresh.css", "utf8"),
+  ]);
+  const wranglerConfig = await readFile("wrangler.jsonc", "utf8");
   const [notFound, notFoundCss] = await Promise.all([
     readFile("404.html", "utf8"),
     readFile("style/not-found.css", "utf8"),
@@ -104,7 +109,8 @@ async function main() {
     homeCss.includes("clip-path: ellipse(150% 180% at 50% -80%)") &&
     homeCss.includes("clip-path: ellipse(150% 140% at 50% -40%)"),
     "homepage background extends below the hero without clipping the farmer");
-  check(home.includes('<header class="site-header"></header>') &&
+  // The header is filled by global-nav.js; an optional <noscript> block is the no-JavaScript navigation fallback.
+  check(/<header class="site-header">\s*(?:<noscript>[\s\S]*?<\/noscript>\s*)?<\/header>/.test(home) &&
     home.includes('/style/shared-navbar.css') &&
     home.includes('/script/global-nav.js') &&
     !/\.page-home\s+\.(?:site-header|header-inner|brand|brand-mark|brand-text|site-nav|header-actions|lang-toggle|menu-toggle)(?:\s|[.:{])/s.test(homeCss),
@@ -185,10 +191,19 @@ async function main() {
     globalNav.includes('applyTheme("light", false);') &&
     !globalNav.includes('followSystemTheme'),
     "all pages initialize the saved theme before paint and default to light mode without following the system theme");
+  check(!privacy.includes("Find mandi near me") && !privacy.includes("मेरे पास की मंडी खोजें"),
+    "privacy copy documents Weather device location only after the Mandi location feature is removed");
   check(contact.includes('name="access_key" value=""') &&
     !contact.includes("%VITE_WEB3FORMS_ACCESS_KEY%") &&
     /<title>Contact Rate-GPT<\/title>/.test(contact),
     "contact form has no unresolved build placeholder and identifies its page in the title");
+  check(!prices.includes('id="locateMandi"') && !prices.includes('id="locateResult"') &&
+    !mandiScript.includes("findMandiNearMe") && !mandiScript.includes("getBestPosition") &&
+    !weatherScript.includes("navigator.geolocation") &&
+    weather.includes('id="weatherStateSelect"') &&
+    weather.includes('id="weatherDistrictSelect"') &&
+    weather.includes('id="weatherMarketSelect"'),
+    "the mandi finder has no device-location control while Weather uses state, district and market selectors");
   check(contact.includes("contact-legal.css?v=contact-support-card-20261129") &&
     /page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:[\s\S]*?"eyebrow copy"[\s\S]*?"title copy"/s.test(contactLegalCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.page-shell:not\(\.legal-page\) \.page-intro\s*\{[^}]*grid-template-areas:\s*"eyebrow"\s*"title"\s*"copy";/s.test(contactLegalCss) &&
@@ -255,7 +270,7 @@ async function main() {
     "Mandi result controls use explicit action labels and the date selector is a named group");
   check(/@media \(max-width: 760px\)[\s\S]*?\.page-prices \.mandi-intro\s*\{[^}]*padding:\s*32px 16px 72px;[\s\S]*?\.page-prices \.mandi-hero-highlights li\s*\{[^}]*font-size:\s*\.72rem;[\s\S]*?\.page-prices \.mandi-intro-visual\s*\{[^}]*height:\s*clamp\(188px, 44vw, 232px\);/s.test(pricesCss),
     "Mandi hero keeps the mobile header compact while enlarging benefit labels and its photo");
-  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v5"') &&
+  check(serviceWorker.includes('const CACHE_NAME = "rate-gpt-shell-v6"') &&
     serviceWorker.includes('const REQUIRED_PRECACHE_URLS = [') &&
     serviceWorker.includes('const OPTIONAL_PRECACHE_URLS = [') &&
     serviceWorker.includes('await cache.addAll(REQUIRED_PRECACHE_URLS)') &&
@@ -272,23 +287,25 @@ async function main() {
     "weather.html: responsive viewport metadata");
   check(/<a class="skip-link" href="#main-content"/.test(weather),
     "weather.html: keyboard skip navigation");
-  check(/id="useMyLocationBtn"/.test(weather) && /id="useApproxLocationBtn"/.test(weather),
-    "weather page exposes separate device and approximate location actions");
+  check(/id="weatherStateSelect"/.test(weather) && /id="weatherDistrictSelect"/.test(weather) &&
+    /id="weatherMarketSelect"/.test(weather) && /id="getSelectedLocationBtn"/.test(weather) &&
+    !/id="useMyLocationBtn"/.test(weather) && !/id="useApproxLocationBtn"/.test(weather),
+    "weather page exposes cascading state, district and local-market selectors instead of slow GPS actions");
   check(/id="weatherStatus" role="status"/.test(weather) && /id="weatherError" role="alert"/.test(weather),
     "weather page announces loading and error states accessibly");
-  check(/@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-location-actions\s*\{[^}]*flex-direction:column/s.test(weatherCss),
-    "weather location actions stack on narrow screens");
+  check(/weather-location-picker/.test(weatherCss) &&
+    /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-location-picker\s*\{[^}]*grid-template-columns:\s*1fr/s.test(weatherCss),
+    "weather location selectors stack with full-width touch targets on narrow screens");
   check(/@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control input\s*\{[^}]*padding:\s*0\s+13px/s.test(weatherCss) &&
     /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-search-control\s*>\s*\.btn\s*\{[^}]*position:\s*static;[^}]*width:\s*100%/s.test(weatherCss),
     "weather search input and action use a single-column mobile layout");
-  check(/locationButton\.addEventListener\("click",\s*useDeviceLocation\)/.test(weatherScript) &&
-    /navigator\.geolocation\.getCurrentPosition\(/.test(weatherScript) &&
-    /enableHighAccuracy\s*:\s*true/.test(weatherScript) &&
-    /timeout\s*:\s*15000/.test(weatherScript) &&
-    /maximumAge\s*:\s*0/.test(weatherScript) &&
-    /fetchWeather\("auto:ip","approximate"\)/.test(weatherScript) &&
-    !/navigator\.geolocation\.watchPosition\(/.test(weatherScript),
-    "one-shot device location prefers fresh high accuracy, a bounded timeout and opt-in approximate lookup");
+  check(/import \{ fetchFilters \} from "\.\/api\.js"/.test(weatherScript) &&
+    /stateSelect\.addEventListener\("change"/.test(weatherScript) &&
+    /districtSelect\.addEventListener\("change"/.test(weatherScript) &&
+    /administrativeSuggestions/.test(weatherScript) &&
+    /findPlaces\(query\.trim\(\), controller\.signal, context\)/.test(weatherScript) &&
+    !/navigator\.geolocation/.test(weatherScript),
+    "weather place search supports typed Indian state suggestions and cascades to directory-backed districts and markets without GPS");
 
   check(onboardingScript.includes("onboarding-continue") &&
     /class="btn btn-primary onboarding-continue" type="button"/.test(onboardingScript) &&
@@ -319,7 +336,7 @@ async function main() {
     onboardingScript.includes("if (shouldStartWebsiteGuide) startMandiNavGuide()") &&
     onboardingScript.includes("shouldStartWebsiteGuide = false") &&
     mandiNavGuideScript.includes("export function startMandiNavGuide()") &&
-    mandiNavGuideScript.includes("Characte_For_RateGPT_Point.png") &&
+    mandiNavGuideScript.includes("Characte_For_RateGPT_Point.webp") &&
     mandiNavGuideScript.includes('pricesLink.classList.add("is-guide-highlighted")') &&
     mandiNavGuideScript.includes('action.href = "mandi-prices.html"') &&
     mandiNavGuideScript.includes("--spot-x") &&
@@ -352,7 +369,7 @@ async function main() {
     finderTourScript.includes('Your mandi prices are here') &&
     finderTourScript.includes('if (step === 4) return results;') &&
     !finderTourScript.includes('if (step === 4) return pricesHeading;') &&
-    finderTourScript.includes('Characte_For_RateGPT_Namaste.png') &&
+    finderTourScript.includes('Characte_For_RateGPT_Namaste.webp') &&
     finderTourScript.includes('Thanks for completing the tour!') &&
     finderTourScript.includes('Need a hand? Your Farmer Assistant is right here.') &&
     finderTourScript.includes('Close tutorial') &&
@@ -509,10 +526,17 @@ async function main() {
     aboutContributionsScript.includes('bar.animate(') &&
     !aboutContributionsScript.includes('bar.style.width'),
     "About contribution dashboard uses compact comparison tiles, mobile stacking and CSP-safe animated bars");
-  check(about.includes('role="img" aria-label="D Web Studio logo"') &&
-    about.includes('Images/AbhayWebDev.jpeg') &&
-    about.includes('loading="lazy" decoding="async"'),
-    "About team branding has a non-broken fallback and defers the below-the-fold teammate image");
+  check(about.includes('src="/Images/Onwer%20Imgs/Divyansh/D1.jpeg"') &&
+    about.includes('alt="Mr. Divyansh, project owner and platform lead of Rate-GPT."') &&
+    about.includes('src="/Images/Onwer%20Imgs/Abhya/A1.jpeg"') &&
+    about.includes('alt="Abhay Gautam, co-founder of Rate-GPT."') &&
+    about.includes('src="/Images/DWebStudioLogo.png"') &&
+    about.includes('src="/Images/AbhayWebDev.jpeg"') &&
+    about.includes('class="leadership-section wrap"') &&
+    about.includes('data-i18n="about.leadership.owner.role">Project Owner &amp; Platform Lead') &&
+    about.includes('data-i18n="about.leadership.cofounder.role">Co-Founder') &&
+    (about.match(/loading="lazy" decoding="async"/g) ?? []).length >= 4,
+    "About page keeps brand logos separate from owner/co-founder portraits with descriptive alt text and deferred loading");
   check(/\.about-visual img\s*\{[^}]*height:\s*auto;[^}]*max-width:\s*100%;/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*760px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss) &&
     /@media\s*\(max-width:\s*480px\)[\s\S]*?\.about-visual img\s*\{[^}]*width:\s*clamp\(/s.test(aboutCss),
@@ -562,7 +586,7 @@ async function main() {
     "desktop price table retains a readable minimum width");
   check(/@media\s*\(max-width:\s*820px\)[\s\S]*?\.table-wrap\s*\{\s*display:\s*none;\s*\}[\s\S]*?\.mobile-list\s*\{\s*display:\s*grid;/s.test(pricesCss),
     "small screens switch from wide table to mobile price cards");
-  check(prices.includes('style/mandi-prices.css?v=mandi-hero-mobile-20261129') &&
+  check(prices.includes('style/mandi-prices.css?v=mandi-mobile-finder-cleanup-20261215') &&
     prices.includes('/style/theme.css?v=footer-unified-20261129') &&
     pricesCss.includes("grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr))") &&
     pricesCss.includes("grid-template-columns: minmax(0, 1fr) auto;") &&
@@ -595,6 +619,16 @@ async function main() {
   check(/setAttribute\("aria-expanded","false"\)/.test(globalNav) &&
     /setAttribute\("aria-controls","primaryNavigation"\)/.test(globalNav),
     "mobile navigation toggle exposes its controlled menu state");
+  check(globalNav.includes('["nav.home", "index.html", "home"]') &&
+    globalNav.includes('navIcon.className = "site-nav-icon"') &&
+    globalNav.includes('label.className = "site-nav-label"') &&
+    immersiveSiteCss.includes("body header.site-header .site-nav-icon { display:none; }") &&
+    /@media \(max-width:900px\)[\s\S]*?body header\.site-header \.site-nav-icon\s*\{\s*display:grid;/s.test(immersiveSiteCss),
+    "navigation includes a Home icon and other mobile-only icons while leaving desktop labels unchanged");
+  check(/@media \(max-width: 900px\)[\s\S]*?body header\.site-header \.theme-toggle,[\s\S]*?min-height: 44px !important;[\s\S]*?\.lang-toggle button\s*\{\s*min-width: 36px;[\s\S]*?min-height: 44px;/s.test(sharedNavbarCss) &&
+    immersiveSiteCss.includes("translate3d(calc(100% + 20px),0,0) scale(.985)") &&
+    immersiveSiteCss.includes("transform:translate3d(0,0,0) scale(1) !important;"),
+    "mobile navigation uses minimum touch targets and a right-to-left drawer transition");
   check(/e\.key === "Escape"[\s\S]*?close\(\{ restoreFocus: true \}\)/.test(globalNav),
     "Escape closes the mobile drawer and restores focus to its trigger");
   check(/backdrop\.addEventListener\("click", \(\) => close\(\{ restoreFocus: true \}\)\)/.test(globalNav),
@@ -608,15 +642,28 @@ async function main() {
     "empty, loading and error table messages span the exact five visible price columns");
 
   check(weather.includes('id="weatherForecast"') &&
-    weatherScript.includes('request("forecast.json"') &&
-    weatherScript.includes('url.searchParams.set("days","3")') &&
-    weatherScript.includes("daily_chance_of_rain"),
-    "weather page requests and renders a source-provided three-day outlook");
+    weatherScript.includes('new URL("/api/weather", location.origin)') &&
+    weatherWorker.includes("WEATHERAPI_KEY") &&
+    weatherWorker.includes("days\", \"3\"") &&
+    weatherWorker.includes("OPEN_METEO_URL") &&
+    weatherWorker.includes('provider: "WeatherAPI.com"') &&
+    weatherWorker.includes('provider: "Open-Meteo"') &&
+    weatherWorker.includes('"Cache-Control": "private, no-store"'),
+    "weather requests use the secure Worker endpoint, WeatherAPI primary, three-day forecast and private fallback response");
+  check(weatherWorker.includes("countryCode = text(place.countryCode, 4).toUpperCase()") &&
+    weatherWorker.includes('if (countryCode !== "IN")') &&
+    weatherWorker.includes("/api/v1/geo/reverse") &&
+    weatherScript.includes('url.searchParams.set("countryCode",countryCode)') &&
+    weatherScript.includes(".filter(isIndia)") &&
+    !weatherScript.includes("navigator.geolocation"),
+    "typed and selected locations stay India-scoped in the browser and are verified before weather by the Worker");
+  check(/"traces"\s*:\s*\{\s*"enabled"\s*:\s*true,\s*"head_sampling_rate"\s*:\s*0\s*\}/.test(wranglerConfig),
+    "Cloudflare traces remain unsampled so provider query credentials cannot enter URL span attributes");
   check(weather.indexOf('class="weather-art"') < weather.indexOf('id="weatherResult"') &&
     weatherScript.includes('result.closest(".weather-art")?.classList.add("has-weather")') &&
     /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\.has-weather\s*\{[^}]*grid-area:\s*result/s.test(weatherCss),
     "weather report overlays its image and remains visible on compact layouts");
-  check(weather.includes('style/weather.css?v=weather-hero-responsive-20261129') &&
+  check(weather.includes('style/weather.css?v=weather-hero-responsive-location-20261213') &&
     /@media\s*\(max-width:\s*940px\)[\s\S]*?\.weather-art\s*\{[^}]*display:\s*flex;[^}]*grid-area:\s*result;[^}]*aspect-ratio:\s*1\.3\s*\/\s*1;/s.test(weatherCss) &&
     /\.weather-intro h1\s*\{[^}]*max-width:\s*13ch;[^}]*font-size:\s*clamp\(2\.85rem,\s*5\.1vw,\s*4\.6rem\);/s.test(weatherCss),
     "weather hero balances its title and keeps its illustration visible on compact screens");
@@ -632,10 +679,13 @@ async function main() {
   check(/<img class="weather-background"/.test(weather) &&
     /\.weather-art\s*>\s*\.weather-background\s*\{/.test(weatherCss) &&
     !/\.weather-art\s+img\s*\{/.test(weatherCss) &&
-    !weather.includes('id="weatherIcon"') &&
-    !weatherScript.includes("weatherIcon") &&
-    !weatherCss.includes("weather-condition-icon"),
-    "weather card excludes the decorative provider icon and keeps background image styles scoped");
+    weather.includes('id="weatherIcon"') &&
+    weatherScript.includes("weatherIcon.src = iconUrl") &&
+    weatherWorker.includes("cdn.weatherapi.com") &&
+    weatherWorker.includes("wind_dir:") &&
+    weatherWorker.includes("sunrise") &&
+    weatherWorker.includes("sunset"),
+    "weather card displays a safely allowlisted provider icon, wind direction, rain chance and sun times");
   check(/\.weather-forecast\s*\{[^}]*grid-template-columns:\s*repeat\(3/s.test(weatherCss) &&
     /@media\s*\(max-width:\s*650px\)[\s\S]*?\.weather-forecast\s*\{\s*grid-template-columns:\s*1fr;/s.test(weatherCss),
     "three-day forecast cards collapse to a single column on mobile");
@@ -652,7 +702,7 @@ async function main() {
     /\.page-home \.home-editorial \.editorial-card p\s*\{[^}]*line-height:\s*1\.68;/s.test(presentationCss),
     "homepage education cards gain a clear visual sequence and readable supporting copy");
   check(/\.page-home \.board-row \.crop-name strong\s*\{[^}]*text-overflow:\s*ellipsis;/s.test(presentationCss) &&
-    /@media \(max-width: 420px\)[\s\S]*?\.page-home \.board-row \.range\s*\{\s*display:\s*none;/s.test(presentationCss),
+    /@media \(max-width: 460px\)[\s\S]*?\.page-home #rateBoard \.board-row \.range-labels\s*\{[^}]*gap:\s*4px;[^}]*font-size:\s*\.66rem;/s.test(presentationCss),
     "homepage live-price rows remain scannable on narrow screens without text collisions");
 
   check(/\.page-home \.board-row\s*\{[^}]*background:\s*#f7fbf7\s*!important;[^}]*color:\s*#173a2b\s*!important;/s.test(presentationCss) &&
@@ -671,6 +721,16 @@ async function main() {
   check(home.includes("open the live mandi price explorer") &&
     !home.includes("The video walkthrough will be available here soon."),
     "homepage demo dialog avoids presenting a stale upcoming-video message");
+
+  check(prices.includes('id="historyDatePicker"') &&
+    prices.includes('id="historicalViewNote"') &&
+    !prices.includes("historyDateChips") &&
+    !prices.includes("history-explorer") &&
+    !prices.includes("historySearchForm") &&
+    !prices.includes('/script/mandi-history.js') &&
+    mandiScript.includes("const PAGE_SIZE = 10") &&
+    mandiScript.includes("fetchHistoricalPrices(params"),
+    "Mandi history uses one main calendar and renders saved prices through the normal ten-record results flow");
 
   console.log(`
 Responsive layout checks: ${passed} passed, ${failed} failed`);

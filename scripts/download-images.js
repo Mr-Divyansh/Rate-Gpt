@@ -428,9 +428,11 @@ async function main() {
   const selectedIds = idsArgument
     ? new Set(idsArgument.slice("--ids=".length).split(",").filter(Boolean))
     : null;
-  const entries = COMMODITY_IMAGE_MAP.filter((entry) => !selectedIds || selectedIds.has(entry.id));
+  const entries = COMMODITY_IMAGE_MAP.filter(
+    (entry) => entry.source === "Wikimedia Commons" && (!selectedIds || selectedIds.has(entry.id)),
+  );
   if (selectedIds && entries.length !== selectedIds.size) {
-    throw new Error("One or more requested commodity IDs do not exist in the image map.");
+    throw new Error("One or more requested commodity IDs are not eligible for a Wikimedia Commons refresh.");
   }
 
   const priorManifest = JSON.parse(await readFile(manifestPaths[0], "utf8"));

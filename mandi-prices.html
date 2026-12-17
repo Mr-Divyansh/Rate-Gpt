@@ -4,13 +4,9 @@
   <meta charset="UTF-8">
   <link rel="icon" type="image/webp" href="/Images/Logo.webp">
   <link rel="apple-touch-icon" href="/Images/Logo.webp">
-  <!-- The finder tour swaps to these characters immediately; warm both assets before the tour starts. -->
-  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Point.png" fetchpriority="high">
-  <link rel="preload" as="image" href="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png" fetchpriority="high">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F7F7F0">
-  <!-- Google AdSense -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134" crossorigin="anonymous"></script>
+  
 <script src="/theme-init.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="description" content="Explore government-reported crop prices at Indian mandis. Filter by state, district and market with Rate-GPT.">
@@ -23,8 +19,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style/base.css">
-  <link rel="stylesheet" href="style/mandi-prices.css?v=mandi-hero-mobile-20261129">
-  <link rel="stylesheet" href="/style/adsense-content.css?v=mandi-editorial-polish-v2-20261128">
+  <link rel="stylesheet" href="style/mandi-prices.css?v=mandi-mobile-finder-cleanup-20261215">
+  <link rel="stylesheet" href="style/mandi-mobile.css?v=20261216-mobile-v1">
+  <link rel="stylesheet" href="/style/adsense-content.css?v=mandi-editorial-polish-v2-20261128-adfix-20261213">
   <link rel="stylesheet" href="/style/mandi-finder-guide.css?v=tour-portal-layering-20261128">
     <link rel="canonical" href="https://rategpt.cv/mandi-prices.html">
     <meta property="og:type" content="website">
@@ -42,10 +39,18 @@
   <link rel="stylesheet" href="/style/experience-polish.css?v=20261127">
   <link rel="stylesheet" href="/style/footer-redesign.css?v=footer-unified-20261129">
     <link rel="stylesheet" href="/style/presentation-refinement.css?v=20261202-scorecard-polish">
+  <link rel="stylesheet" href="/style/immersive-site-refresh.css?v=20261213-2">
+  <script type="module" src="/script/clarity.js"></script>
 </head>
 <body class="page-prices">
   <a class="skip-link" href="#main-content" data-i18n="nav.skip">Skip to main content</a>
-  <header class="site-header"></header>
+  <header class="site-header">
+      <noscript>
+        <nav class="noscript-nav" aria-label="Main navigation">
+          <a href="/">Home</a> · <a href="/mandi-prices.html">Mandi prices</a> · <a href="/weather.html">Weather</a> · <a href="/guides.html">Guides</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a>
+        </nav>
+      </noscript>
+    </header>
 
   <main id="main-content" tabindex="-1">
     <section class="page-head mandi-intro wrap" aria-labelledby="pricesHeroTitle">
@@ -147,7 +152,7 @@
           <h2 id="pricesHeading" data-i18n="results.titleNone">Crop prices</h2>
           <p class="count" id="resultCount" aria-live="polite"></p>
         </div>
-        <div class="field unit-field"><label for="priceUnit" data-i18n="results.unit">Price unit</label><select id="priceUnit" name="priceUnit"><option value="quintal">₹ / Quintal</option><option value="kg">₹ / KG</option></select></div>
+        <div class="field unit-field"><label for="priceUnit" data-i18n="results.unit">Price unit</label><select id="priceUnit" name="priceUnit" disabled><option value="source" data-i18n="results.unitUnavailable">Unit not provided by source</option><option value="quintal">₹ / Quintal</option><option value="kg">₹ / KG</option></select></div>
       </header>
 
       <div class="toolbar">
@@ -176,7 +181,11 @@
         <button class="btn" id="clearFilters" type="button" disabled data-i18n="results.reset">Clear crop filters</button>
       </div>
 
+      <p class="pagination-notice historical-view-note" id="historicalViewNote" role="status" aria-live="polite" hidden></p>
       <p class="sr-only" id="priceMessage" role="status"></p>
+
+      <section class="alternative-mandis" id="alternativeMandis" aria-live="polite" aria-labelledby="alternativeMandisTitle" hidden>
+      </section>
 
       <div class="table-wrap">
         <table class="price-table">
@@ -209,41 +218,11 @@
       <div class="error" id="priceError" role="alert" hidden></div>
       <p class="next-sync" id="nextSyncAt"></p>
 
-      <section class="history-explorer" aria-labelledby="historyTitle">
-        <div class="history-explorer-head"><div>
-          <p class="history-eyebrow" data-i18n="history.eyebrow">15-day price history</p>
-          <h2 id="historyTitle" data-i18n="history.title">Explore recent mandi records</h2>
-          <p class="history-description" data-i18n="history.description">Rate-GPT retains up to 15 days of collected price snapshots. History builds as daily collection runs; records from before collection began cannot be recreated unless the government source provides them.</p>
-        </div></div>
-        <div class="history-date-panel">
-          <div class="history-date-panel-head"><span data-i18n="history.chooseDay">Choose a day</span><span class="history-retention-pill" data-i18n="history.retention">Last 15 days</span></div>
-          <div class="history-date-chips" id="historyDateChips" role="group" aria-label="Choose one of the last 15 days"></div>
-        </div>
-        <form id="historySearchForm" class="history-filters">
-          <div class="field"><label for="historyState" data-i18n="field.state">State</label><input id="historyState" name="state" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.statePlaceholder" placeholder="e.g. Himachal Pradesh"></div>
-          <div class="field"><label for="historyDistrict" data-i18n="field.district">District</label><input id="historyDistrict" name="district" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.districtPlaceholder" placeholder="e.g. Kangra"></div>
-          <div class="field"><label for="historyMarket" data-i18n="history.market">Mandi</label><input id="historyMarket" name="market" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.marketPlaceholder" placeholder="e.g. Palampur"></div>
-          <div class="field"><label for="historyCommodity" data-i18n="history.crop">Crop</label><input id="historyCommodity" name="commodity" maxlength="100" autocomplete="off" data-i18n-attr="placeholder:history.cropPlaceholder" placeholder="e.g. Apple"></div>
-          <button class="btn btn-primary" type="submit" data-i18n="history.search">Search 15-day history</button>
-        </form>
-        <p class="history-status" id="historyStatus" role="status" aria-live="polite" data-i18n="history.prompt">Choose filters and search to view stored historical records.</p>
-        <div class="history-table-wrap" id="historyTableWrap" hidden>
-          <table class="history-table"><caption class="sr-only" data-i18n="history.caption">Historical mandi price records retained for up to 15 days</caption>
-            <thead><tr><th scope="col" data-i18n="history.captured">Snapshot date</th><th scope="col" data-i18n="col.arrival">Arrival date</th><th scope="col" data-i18n="col.crop">Crop</th><th scope="col" data-i18n="history.market">Mandi</th><th scope="col" data-i18n="field.district">District</th><th scope="col" data-i18n="field.state">State</th><th scope="col" data-i18n="col.range">Min – Max</th><th scope="col" data-i18n="col.modal">Modal price</th><th scope="col" data-i18n="history.unit">Unit</th></tr></thead>
-            <tbody id="historyTableBody"></tbody>
-          </table>
-        </div>
-      </section>
     </section>
 
 
     <!-- AdSense: reserved space between price results and editorial guide -->
-    <div class="ad-unit ad-unit--large">
-      <span class="ad-label" data-i18n="ads.advertisement">Advertisement</span>
-      <div class="ad-container">
-        <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8974289498807134" data-ad-slot="placeholder-mandi-1" data-ad-format="auto" data-full-width-responsive="true"></ins>
-      </div>
-    </div>
+    
 
     <section class="editorial-section mandi-editorial wrap" aria-labelledby="mandiGuideTitle">
       <div class="editorial-heading">
@@ -263,17 +242,23 @@
       <div class="editorial-note">
         <h3 data-en="Source, timing and limitations" data-hi="स्रोत, समय और सीमाएँ">Source, timing and limitations</h3>
         <p data-en="Rate-GPT retrieves government-reported mandi observations through the Government of India's Open Government Data platform and related AGMARKNET records. The source controls publication schedules, corrections and completeness. A fetch timestamp indicates when Rate-GPT requested data; it is not the date the market transaction occurred. Always use the arrival/record date shown with each result and confirm important decisions with the mandi or relevant official source." data-hi="Rate-GPT भारत सरकार के Open Government Data प्लेटफ़ॉर्म और संबंधित AGMARKNET रिकॉर्ड के माध्यम से सरकारी मंडी जानकारी प्राप्त करता है। प्रकाशन का समय, सुधार और रिकॉर्ड की पूर्णता स्रोत के नियंत्रण में हैं। Fetch का समय बताता है कि Rate-GPT ने डेटा कब माँगा; यह बाजार में लेन-देन की तारीख नहीं है। हर परिणाम के साथ दिखाई गई आवक/रिकॉर्ड तारीख देखें और महत्वपूर्ण निर्णय मंडी या संबंधित आधिकारिक स्रोत से पुष्टि करके लें।">Rate-GPT retrieves government-reported mandi observations through the Government of India's Open Government Data platform and related AGMARKNET records. The source controls publication schedules, corrections and completeness. A fetch timestamp indicates when Rate-GPT requested data; it is not the date the market transaction occurred. Always use the arrival/record date shown with each result and confirm important decisions with the mandi or relevant official source.</p>
-        <p><a href="https://data.gov.in/" target="_blank" rel="noopener noreferrer">Government Open Data platform ↗</a> · <a href="https://agmarknet.gov.in/" target="_blank" rel="noopener noreferrer">AGMARKNET ↗</a></p>
+        <p><a href="/data-sources.html">Data sources and full attribution ↗</a> · <a href="https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" target="_blank" rel="noopener noreferrer">Government mandi-price dataset ↗</a> · <a href="https://data.gov.in/Godl" target="_blank" rel="noopener noreferrer">Government Open Data License - India ↗</a></p>
+        <p><a class="editorial-link" href="guide-reading-mandi-price-reports.html" data-en="Guide: how to read a mandi price report →" data-hi="गाइड: मंडी भाव रिपोर्ट कैसे पढ़ें →">Guide: how to read a mandi price report →</a> · <a class="editorial-link" href="guide-how-rate-gpt-gets-its-data.html" data-en="Guide: where our data comes from →" data-hi="गाइड: हमारा डेटा कहाँ से आता है →">Guide: where our data comes from →</a></p>
       </div>
       <p class="editorial-source" data-en="Important: Rate-GPT is an independent information tool and is not an official government website, mandi authority, buyer or seller. Market observations are informational and are not financial, legal or agricultural advice." data-hi="महत्वपूर्ण: Rate-GPT एक स्वतंत्र सूचना टूल है; यह सरकारी वेबसाइट, मंडी प्राधिकरण, खरीदार या विक्रेता नहीं है। बाजार रिकॉर्ड केवल जानकारी के लिए हैं, वित्तीय, कानूनी या कृषि सलाह नहीं।">Important: Rate-GPT is an independent information tool and is not an official government website, mandi authority, buyer or seller. Market observations are informational and are not financial, legal or agricultural advice.</p>
     </section>
   </main>
 
-  <footer class="site-footer"></footer>
+  <footer class="site-footer">
+      <noscript>
+        <nav class="noscript-nav" aria-label="Footer">
+          <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a> · <a href="/contact.html">Contact</a>
+        </nav>
+      </noscript>
+    </footer>
 
   <script type="module" src="/script/global-nav.js"></script>
   <script type="module" src="/script/mandi-prices.js"></script>
-  <script type="module" src="/script/mandi-history.js"></script>
   <script type="module" src="/script/mandi-finder-guide.js"></script>
 </body>
 </html>

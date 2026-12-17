@@ -1,4 +1,4 @@
-const BASE_URL = (process.env.RATE_GPT_BASE_URL || "https://rate-gpt.vercel.app").replace(/\/+$/, "");
+const BASE_URL = (process.env.RATE_GPT_BASE_URL || "https://rategpt.cv").replace(/\/+$/, "");
 const TIMEOUT_MS = 15_000;
 const expectedCommitSha = process.env.RATE_GPT_EXPECTED_COMMIT_SHA;
 let passed = 0;
@@ -53,10 +53,10 @@ async function main(): Promise<void> {
   check(
     discovery.response.status === 200 &&
       discovery.body?.success === true &&
-      discovery.body?.data?.openapi === "https://rate-gpt.vercel.app/openapi.json" &&
-      discovery.body?.data?.priceStorage === "mongodb-15-day-ttl" &&
+      discovery.body?.data?.openapi === "https://rategpt.cv/openapi.json" &&
+      discovery.body?.data?.priceStorage === "cloudflare-d1-15-day" &&
       discovery.body?.data?.priceDataMode === "live-plus-daily-snapshots" &&
-      (!expectedCommitSha || discovery.body?.data?.commitSha === expectedCommitSha),
+      (!expectedCommitSha || (discovery.body?.data?.commitSha === expectedCommitSha && discovery.body?.data?.workerCommitSha === expectedCommitSha)),
     "AI-readable API discovery endpoint advertises the configured 15-day snapshot architecture and expected deployed commit",
   );
 
@@ -85,16 +85,16 @@ async function main(): Promise<void> {
   const sync = await json("/api/v1/sync-status");
   check(sync.response.status === 200 && sync.body?.success === true, "history storage status endpoint is available");
   check(
-    sync.body?.data?.priceStorage === "mongodb-15-day-ttl" &&
+    sync.body?.data?.priceStorage === "cloudflare-d1-15-day" &&
       sync.body?.data?.storageConfigured === true &&
       typeof sync.body?.data?.storageAvailable === "boolean" &&
       typeof sync.body?.data?.schedulerEnabled === "boolean",
     "production reports configured history storage and explicit availability/scheduler state",
   );
   if (sync.body?.data?.storageAvailable === false) {
-    warn("MongoDB history storage is configured but unreachable; 15-day history remains unavailable until Atlas networking is fixed.");
+    warn("Cloudflare D1 history storage is configured but unreachable; 15-day history is temporarily unavailable.");
   } else if (sync.body?.data?.storageAvailable === true && Number(sync.body?.data?.storedRecords ?? 0) === 0) {
-    warn("MongoDB is reachable, but no daily snapshot records have been collected yet.");
+    warn("Cloudflare D1 is reachable, but no daily snapshot records have been collected yet.");
   }
 
   const trend = await json("/api/v1/prices/trend?days=15&limit=1");
@@ -105,6 +105,12 @@ async function main(): Promise<void> {
   } else {
     check(false, "15-day history endpoint returns records or the documented temporary-unavailable response");
   }
+
+  check(
+    sync.body?.data?.storageAvailable === true &&
+      sync.body?.data?.schedulerEnabled === true,
+    "Cloudflare D1 history storage and scheduled sync are reachable",
+  );
 
   const filters = await json("/api/v1/meta/filters");
   check(filters.response.status === 200 && filters.body?.success === true, "government location catalogue endpoint is available");
@@ -259,8 +265,8 @@ async function main(): Promise<void> {
   check(
     imageManifest.response.status === 200 &&
       imageManifest.body?.imageBase === "/Images" &&
-      imageEntries.length === 147,
-    "production publishes the manifest for all 147 local commodity photographs",
+      imageEntries.length === 148,
+    "production publishes the manifest for all 148 local commodity photographs",
   );
 
   const imageFailures: string[] = [];
@@ -288,8 +294,8 @@ async function main(): Promise<void> {
     imageFailures.push(...results.filter((result): result is string => Boolean(result)));
   }
   check(
-    imageEntries.length === 147 && imageFailures.length === 0,
-    "all 147 production commodity photo URLs return successful image responses" +
+    imageEntries.length === 148 && imageFailures.length === 0,
+    "all 148 production commodity photo URLs return successful image responses" +
       (imageFailures.length ? ": " + imageFailures.join(", ") : ""),
   );
 

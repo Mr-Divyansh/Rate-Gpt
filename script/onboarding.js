@@ -33,7 +33,7 @@ export function showFirstVisitWelcome({ openImmediately = false } = {}) {
       dialog.innerHTML = `
         <div class="onboarding-card onboarding-card--thanks onboarding-card--benefits">
           <div class="onboarding-art-wrap">
-            <img class="onboarding-art" src="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Thinking.png" alt="${hi ? "सोचता हुआ किसान" : "Farmer thinking about crop prices"}" width="320" height="320" loading="eager" fetchpriority="high" decoding="async">
+            <img class="onboarding-art" src="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Thinking.webp" alt="${hi ? "सोचता हुआ किसान" : "Farmer thinking about crop prices"}" width="320" height="320" loading="eager" fetchpriority="high" decoding="async">
           </div>
           <div class="onboarding-copy">
             <div class="onboarding-progress" role="group" aria-label="${hi ? "परिचय की प्रगति" : "Introduction progress"}">
@@ -78,7 +78,7 @@ export function showFirstVisitWelcome({ openImmediately = false } = {}) {
       dialog.innerHTML = `
         <div class="onboarding-card onboarding-card--solution">
           <div class="onboarding-art-wrap">
-            <img class="onboarding-art" src="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Tell.png" alt="${hi ? "मंडी भाव के बारे में बताते हुए किसान" : "Farmer explaining how to explore mandi prices"}" width="320" height="320" fetchpriority="high" decoding="async">
+            <img class="onboarding-art" src="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Tell.webp" alt="${hi ? "मंडी भाव के बारे में बताते हुए किसान" : "Farmer explaining how to explore mandi prices"}" width="320" height="320" fetchpriority="high" decoding="async">
           </div>
           <div class="onboarding-copy">
             <div class="onboarding-progress" role="group" aria-label="${hi ? "परिचय की प्रगति" : "Introduction progress"}">
@@ -123,7 +123,7 @@ export function showFirstVisitWelcome({ openImmediately = false } = {}) {
     dialog.innerHTML = `
       <div class="onboarding-card">
         <div class="onboarding-art-wrap">
-          <img class="onboarding-art" src="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.png" alt="" width="320" height="320" loading="eager" fetchpriority="high" decoding="async">
+          <img class="onboarding-art" src="/Images/Characte_For_RateGPT/Characte_For_RateGPT_Namaste.webp" alt="" width="320" height="320" loading="eager" fetchpriority="high" decoding="async">
         </div>
         <div class="onboarding-copy">
           <p class="onboarding-eyebrow">${hi ? "RATE-GPT में आपका स्वागत है" : "WELCOME TO RATE-GPT"}</p>

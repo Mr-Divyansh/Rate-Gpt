@@ -716,16 +716,28 @@ html[data-theme="dark"] .weather-editorial .editorial-note a:hover {
   background: #294333;
 }
 
-/* Do not render ad placeholders as empty ad cards. Keep the visible ad label
-   only when a real AdSense slot ID has been configured. */
+/* Placeholders (data-ad-slot="placeholder-...") are never requested and never shown:
+   no empty "Advertisement" boxes appear before AdSense is approved. To go live, set the real
+   slot ID, remove the `hidden` attribute from the wrapper, and delete the placeholder. */
+.ad-unit[hidden] {
+  display: none !important;
+}
 .ad-unit:has(.adsbygoogle[data-ad-slot^="placeholder-"]),
 .ad-unit:has(.adsbygoogle:not([data-ad-slot])),
 .ad-unit:has(.adsbygoogle[data-ad-slot=""]) {
   display: none !important;
 }
 
-
-/* Hide reserved ad slots until AdSense confirms that an ad actually filled them. */
-.ad-unit:has(.adsbygoogle:not([data-ad-status="filled"])) {
+/* A real unit must stay measurable while Google decides whether to fill it (AdSense reads the
+   container width; display:none would make it request a 0px slot and never fill). So until an
+   ad has filled it we only hide the label and drop the spacing, then collapse it completely if
+   Google reports that nothing filled it. */
+.ad-unit:not(:has(.adsbygoogle[data-ad-status="filled"])) {
+  margin-block: 0;
+}
+.ad-unit:not(:has(.adsbygoogle[data-ad-status="filled"])) .ad-label {
+  display: none;
+}
+.ad-unit:has(.adsbygoogle[data-ad-status="unfilled"]) {
   display: none;
 }
