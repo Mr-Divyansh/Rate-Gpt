@@ -22,6 +22,7 @@
   <url><loc>https://rategpt.cv/weather.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://rategpt.cv/privacy.html</loc><lastmod>2026-12-13</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
   <url><loc>https://rategpt.cv/terms.html</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://rategpt.cv/ui-field-guide.html</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <!-- guides:start -->
   <url><loc>https://rategpt.cv/guides.html</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://rategpt.cv/guide-reading-mandi-price-reports.html</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
