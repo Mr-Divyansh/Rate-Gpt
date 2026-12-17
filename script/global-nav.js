@@ -156,7 +156,7 @@ function navLink([key, href, iconName]) {
   // Compare normalized page names so clean URLs and .html URLs share one active state.
   const targetPage = href.toLowerCase().replace(/^\/+/, "").replace(/\.html?$/, "");
   // Guide articles (guide-*.html) belong to the Guides section.
-  if (targetPage === currentPage || (targetPage === "guides" && currentPage.startsWith("guide-"))) {
+  if (targetPage === currentPage || (targetPage === "guides" && (currentPage.startsWith("guide-") || currentPage === "ui-field-guide"))) {
     a.setAttribute("aria-current", "page");
   }
   const navIcon = document.createElement("span");
@@ -464,7 +464,7 @@ onLangChange(applySharedTranslations);
 // Localise the static educational sections without replacing their semantic HTML.
 function applyEditorialTranslations() {
   const language = getLang() === "hi" ? "hi" : "en";
-  document.querySelectorAll(".editorial-section [data-en][data-hi], .legal-page [data-en][data-hi], .guide-page [data-en][data-hi]").forEach((element) => {
+  document.querySelectorAll(".editorial-section [data-en][data-hi], .legal-page [data-en][data-hi], .guide-page [data-en][data-hi], .ui-lab [data-en][data-hi]").forEach((element) => {
     const translated = element.dataset[language];
     if (translated) element.textContent = translated;
   });
