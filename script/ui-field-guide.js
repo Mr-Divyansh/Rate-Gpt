@@ -148,9 +148,15 @@ if (root) {
       : copy("Select the ? to reveal a helpful note.", "जानकारी देखने के लिए ? चुनें।");
     if (restoreFocus) tooltipTrigger.focus();
   }
-  tooltipTrigger?.addEventListener("focus", () => setTooltipOpen(true));
+  let tooltipPointerActivation = false;
+  tooltipTrigger?.addEventListener("pointerdown", () => { tooltipPointerActivation = true; });
+  tooltipTrigger?.addEventListener("focus", () => { if (!tooltipPointerActivation) setTooltipOpen(true); });
   tooltipTrigger?.addEventListener("blur", () => setTooltipOpen(false));
-  tooltipTrigger?.addEventListener("click", () => setTooltipOpen(tooltipTrigger.getAttribute("aria-expanded") !== "true"));
+  tooltipTrigger?.addEventListener("click", () => {
+    const shouldOpen = tooltipPointerActivation ? tooltipTrigger.getAttribute("aria-expanded") !== "true" : true;
+    tooltipPointerActivation = false;
+    setTooltipOpen(shouldOpen);
+  });
   document.addEventListener("click", (event) => {
     if (tooltipCopy && !tooltipCopy.hidden && !tooltipCopy.contains(event.target) && !tooltipTrigger?.contains(event.target)) setTooltipOpen(false);
   });
