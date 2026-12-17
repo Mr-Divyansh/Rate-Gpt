@@ -125,6 +125,109 @@ if (root) {
   range?.addEventListener("change", updateRange);
   updateRange();
 
+
+  // Accordion disclosure.
+  const accordionTrigger = root.querySelector(".ui-accordion-trigger");
+  const accordionPanel = root.querySelector("#ui-accordion-panel");
+  accordionTrigger?.addEventListener("click", () => {
+    const expanded = accordionTrigger.getAttribute("aria-expanded") !== "true";
+    accordionTrigger.setAttribute("aria-expanded", String(expanded));
+    accordionPanel.hidden = !expanded;
+  });
+
+  // Tooltip disclosure, including Escape and outside-click dismissal.
+  const tooltipTrigger = root.querySelector(".ui-tooltip-trigger");
+  const tooltipCopy = root.querySelector("#ui-tooltip-copy");
+  const tooltipHint = root.querySelector(".ui-tooltip-hint");
+  function setTooltipOpen(open, restoreFocus = false) {
+    if (!tooltipTrigger || !tooltipCopy) return;
+    tooltipCopy.hidden = !open;
+    tooltipTrigger.setAttribute("aria-expanded", String(open));
+    tooltipHint.textContent = open
+      ? copy("Helpful note is open. Select ? again or press Escape to close.", "मदद वाला नोट खुला है। बंद करने के लिए ? फिर चुनें या Escape दबाएँ।")
+      : copy("Select the ? to reveal a helpful note.", "जानकारी देखने के लिए ? चुनें।");
+    if (restoreFocus) tooltipTrigger.focus();
+  }
+  tooltipTrigger?.addEventListener("click", () => setTooltipOpen(tooltipTrigger.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("click", (event) => {
+    if (tooltipCopy && !tooltipCopy.hidden && !tooltipCopy.contains(event.target) && !tooltipTrigger?.contains(event.target)) setTooltipOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && tooltipCopy && !tooltipCopy.hidden) setTooltipOpen(false, true);
+  });
+
+  // Inline validation preserves the entered value and explains the correction.
+  const marketInput = root.querySelector("#ui-market-name");
+  const validateMarket = root.querySelector("#ui-validate-market");
+  const validationMessage = root.querySelector("#ui-validation-message");
+  let validationState = "idle";
+  function renderValidationMessage() {
+    if (!marketInput || !validationMessage) return;
+    validationMessage.classList.toggle("is-error", validationState === "invalid");
+    validationMessage.classList.toggle("is-success", validationState === "valid");
+    if (validationState === "invalid") {
+      validationMessage.textContent = copy("Enter at least 3 characters so the market can be identified.", "मंडी की पहचान के लिए कम से कम 3 अक्षर लिखें।");
+      marketInput.setAttribute("aria-invalid", "true");
+    } else if (validationState === "valid") {
+      validationMessage.textContent = copy("Looks good — the sample market name is ready.", "ठीक है — उदाहरण मंडी का नाम तैयार है।");
+      marketInput.setAttribute("aria-invalid", "false");
+    } else {
+      validationMessage.textContent = copy("Enter a market name to try validation.", "वैलिडेशन आज़माने के लिए मंडी का नाम लिखें।");
+      marketInput.setAttribute("aria-invalid", "false");
+    }
+  }
+  validateMarket?.addEventListener("click", () => {
+    validationState = marketInput.value.trim().length >= 3 ? "valid" : "invalid";
+    renderValidationMessage();
+  });
+  marketInput?.addEventListener("input", () => {
+    validationState = "idle";
+    renderValidationMessage();
+  });
+
+  // Fixed local suggestion list: no external request or tracking.
+  const cropQuery = root.querySelector("#ui-crop-query");
+  const cropList = root.querySelector("#ui-crop-suggestions");
+  const cropFeedback = root.querySelector("#ui-crop-feedback");
+  const cropOptions = [...(cropList?.querySelectorAll("[data-crop]") || [])];
+  function closeCropSuggestions() {
+    if (!cropList || !cropQuery) return;
+    cropList.hidden = true;
+    cropQuery.setAttribute("aria-expanded", "false");
+  }
+  cropQuery?.addEventListener("input", () => {
+    const query = cropQuery.value.trim().toLowerCase();
+    const matches = cropOptions.filter((option) => {
+      const match = !query || option.dataset.crop.toLowerCase().includes(query);
+      option.hidden = !match;
+      return match;
+    });
+    cropList.hidden = !query || matches.length === 0;
+    cropQuery.setAttribute("aria-expanded", String(!cropList.hidden));
+    cropFeedback.textContent = !query
+      ? copy("Type a crop name to see suggestions.", "सुझाव देखने के लिए फसल का नाम लिखें।")
+      : matches.length
+        ? copy(matches.length + " matching suggestion(s).", matches.length + " मिलते-जुलते सुझाव।")
+        : copy("No matching crops in this small demo list.", "इस छोटे डेमो में कोई फसल मेल नहीं खाती।");
+  });
+  cropOptions.forEach((option) => {
+    option.addEventListener("click", () => {
+      cropQuery.value = option.dataset.crop;
+      closeCropSuggestions();
+      cropFeedback.textContent = copy(option.dataset.crop + " selected — demo only.", option.dataset.crop + " चुनी — सिर्फ़ डेमो।");
+    });
+  });
+  cropQuery?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeCropSuggestions();
+    if (event.key === "ArrowDown" && cropList && !cropList.hidden) {
+      event.preventDefault();
+      cropOptions.find((option) => !option.hidden)?.focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (cropList && !cropList.hidden && !cropList.contains(event.target) && !cropQuery?.contains(event.target)) closeCropSuggestions();
+  });
+
   // Keep dynamic demo messages in the selected site language.
   onLangChange(() => {
     if (menuTrigger && menuTrigger.getAttribute("aria-expanded") !== "true") setMenuOpen(false);
