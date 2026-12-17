@@ -14,7 +14,17 @@ export function indiaDateKey(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-export function shiftIndiaDateKey(dateKey, days) {
+export function localDateKey(date = new Date()) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    throw new TypeError("A valid date is required.");
+  }
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function shiftDateKey(dateKey, days) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !Number.isInteger(days)) {
     throw new TypeError("A YYYY-MM-DD date and an integer day offset are required.");
   }
@@ -37,13 +47,20 @@ export function dateFromIsoDateKey(dateKey) {
   return date;
 }
 
-export function indiaDateWindow(days = 15, now = new Date()) {
+function dateWindow(days, today) {
   if (!Number.isInteger(days) || days < 1 || days > 366) {
     throw new RangeError("The date window must contain between 1 and 366 days.");
   }
-  const today = indiaDateKey(now);
   return Array.from({ length: days }, (_, daysAgo) => ({
-    key: shiftIndiaDateKey(today, -daysAgo),
+    key: shiftDateKey(today, -daysAgo),
     daysAgo,
   }));
+}
+
+export function indiaDateWindow(days = 15, now = new Date()) {
+  return dateWindow(days, indiaDateKey(now));
+}
+
+export function localDateWindow(days = 15, now = new Date()) {
+  return dateWindow(days, localDateKey(now));
 }

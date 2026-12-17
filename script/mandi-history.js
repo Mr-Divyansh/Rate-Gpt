@@ -1,4 +1,4 @@
-import { dateFromIsoDateKey, indiaDateWindow } from "./india-date.js";
+import { dateFromIsoDateKey, localDateWindow } from "./india-date.js";
 import { displayUnitForSource } from "./price-units.js";
 
 const form = document.getElementById("historySearchForm");
@@ -40,7 +40,7 @@ const dateLabel = (key) => new Intl.DateTimeFormat(
   lang() === "hi" ? "hi-IN" : "en-IN",
   { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
 ).format(dateFromIsoDateKey(key));
-const dates = indiaDateWindow(15).map(({ key, daysAgo }) => ({
+const dates = localDateWindow(15).map(({ key, daysAgo }) => ({
   key,
   date: dateFromIsoDateKey(key),
   daysAgo,

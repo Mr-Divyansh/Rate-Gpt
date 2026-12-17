@@ -53,11 +53,11 @@ async function main(): Promise<void> {
     "the home preview never hides a missing source unit",
   );
   assert(
-    historyScript.includes("indiaDateWindow(15)") &&
+    historyScript.includes("localDateWindow(15)") &&
       historyScript.includes('timeZone: "UTC"') &&
       historyScript.includes("requestController?.abort()") &&
       !historyScript.includes("requestInFlight"),
-    "history uses the India date window and prevents stale requests overwriting newer selections",
+    "history defaults to the browser's current date and prevents stale requests overwriting newer selections",
   );
   assert(
     historyScript.includes("No saved price records match this selection and date.") &&

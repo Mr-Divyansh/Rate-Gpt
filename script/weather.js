@@ -155,9 +155,20 @@ import { getLocale, onLangChange, t } from "./i18n.js";
       url.searchParams.set("wind_speed_unit","kmh");
     }
     const response = await fetch(url,{signal,headers:{Accept:"application/json"}});
-    const data = await response.json().catch(() => null);
-    if (!response.ok || data?.error) throw new Error("service-unavailable");
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      throw new Error("service-unavailable");
+    }
+    if (!response.ok || !data || typeof data !== "object" || Array.isArray(data) || data.error) {
+      throw new Error("service-unavailable");
+    }
     if (endpoint === "search") {
+      if (data?.results !== undefined && data.results !== null && !Array.isArray(data.results)) {
+        throw new Error("service-unavailable");
+      }
       return (Array.isArray(data?.results) ? data.results : []).map((place) => ({
         ...place,
         lat: place.latitude,
@@ -327,9 +338,10 @@ import { getLocale, onLangChange, t } from "./i18n.js";
         setStatus(found.length ? t("weather.chooseMatch") : t("weather.noPlacesFound"));
         return found;
       } catch (error) {
-        if (searchController !== controller || error.name === "AbortError") return [];
+        if (searchController !== controller) return [];
         closeSuggestions();
-        showError(error.message === "service-unavailable" ? t("weather.serviceUnavailable") : t("weather.searchFailed"));
+        if (error.name === "AbortError") showError(t("weather.timeout"));
+        else showError(error.message === "service-unavailable" ? t("weather.serviceUnavailable") : t("weather.searchFailed"));
         return [];
       } finally {
         clearTimeout(timeout);

@@ -12,6 +12,13 @@ try{
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height}});
   await context.addInitScript(()=>{
    window.__weatherGeoOptions = null;
+   window.__forceWeatherTimeout = false;
+   const nativeSetTimeout = window.setTimeout.bind(window);
+   window.setTimeout = (callback,delay,...args) => nativeSetTimeout(
+    callback,
+    window.__forceWeatherTimeout && delay===12000 ? 5 : delay,
+    ...args
+   );
    Object.defineProperty(navigator,"geolocation",{configurable:true,value:{
     getCurrentPosition(success,error,options){
      window.__weatherGeoOptions = options;
@@ -20,13 +27,29 @@ try{
    }});
   });
   const page=await context.newPage();
-  const errors=[],searchQueries=[],weatherQueries=[],forecastDayParams=[];
+  const errors=[],consoleErrors=[],searchQueries=[],weatherQueries=[],forecastDayParams=[];
   page.on("pageerror",e=>errors.push(e.message));
+  page.on("console",message=>{
+   const source=message.location().url;
+   if(message.type()==="error"&&source&&new URL(source).origin===new URL(baseUrl).origin){
+    consoleErrors.push(message.text());
+   }
+  });
   await page.route("https://geocoding-api.open-meteo.com/v1/search**",async route=>{
    const q=new URL(route.request().url()).searchParams.get("name")||"";
    searchQueries.push(q);
-   await new Promise(resolve=>setTimeout(resolve,100));
-   const results=q.toLowerCase().includes("no-such")?[]:[
+   await new Promise(resolve=>setTimeout(resolve,/api-error|bad-json/i.test(q)?500:100));
+   if(q.toLowerCase().includes("api-error")){
+    await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"unavailable"})});
+    return;
+   }
+   if(q.toLowerCase().includes("bad-json")){
+    await route.fulfill({status:200,contentType:"application/json",body:"not-json"});
+    return;
+   }
+   const results=q.toLowerCase().includes("no-such")?[]:q.toLowerCase().includes("forecast-error")?[
+    {id:3,name:"Forecast Error",admin1:"Test Region",country:"India",latitude:0,longitude:0}
+   ]:[
     {id:1,name:"Mandi",admin1:"Himachal Pradesh",country:"India",latitude:31.708,longitude:76.932},
     {id:2,name:"Mandi Dabwali",admin1:"Haryana",country:"India",latitude:29.98,longitude:74.7}
    ];
@@ -37,6 +60,10 @@ try{
    const q=`${requestUrl.searchParams.get("latitude")},${requestUrl.searchParams.get("longitude")}`;
    weatherQueries.push(q);
    forecastDayParams.push(requestUrl.searchParams.get("forecast_days"));
+   if(q==="0,0"){
+    await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"unavailable"})});
+    return;
+   }
    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
     current:{time:"2026-11-21T17:00",temperature_2m:21,apparent_temperature:22,relative_humidity_2m:45,wind_speed_10m:6,surface_pressure:1012,uv_index:3,weather_code:2},
     daily:{
@@ -50,6 +77,13 @@ try{
   });
   const response=await page.goto(baseUrl+"/weather.html",{waitUntil:"domcontentloaded"});
   assert.equal(response?.status(),200,viewport.name+": weather page returns HTTP 200");
+  assert.equal(await page.locator(".weather-search-card select").count(),0,
+    viewport.name+": location search has no secondary region selectors");
+  assert.doesNotMatch(await page.locator(".weather-search-card").innerText(),
+    /Choose by Region|\bState\b|\bDistrict\b|\bMandi\b|Local Market|This Area/,
+    viewport.name+": redundant region-selection section is absent");
+  assert.equal(await page.locator("#weatherSearchForm").isVisible(),true,
+    viewport.name+": main location search remains visible");
   assert.equal(weatherQueries.length,0,viewport.name+": no automatic weather request");
   assert.equal(searchQueries.length,0,viewport.name+": no automatic location search");
   pass(viewport.name+": no silent location request on page load");
@@ -74,6 +108,33 @@ try{
   await page.locator("#locationInput").fill("no-such-place");
   await page.waitForFunction(()=>document.querySelector("#weatherStatus")?.textContent?.includes("No matching places"));
   pass(viewport.name+": unmatched search shows clear feedback");
+
+  await page.locator("#locationInput").fill("api-error");
+  await page.getByRole("button",{name:"Search weather"}).click();
+  await page.waitForFunction(()=>document.querySelector("#weatherStatus")?.textContent?.includes("Searching matching places"));
+  await page.waitForFunction(()=>document.querySelector("#weatherError")?.hidden===false);
+  assert.match(await page.locator("#weatherError").innerText(),/Weather service is temporarily unavailable/);
+  await page.locator("#locationInput").fill("bad-json");
+  await page.getByRole("button",{name:"Search weather"}).click();
+  await page.waitForFunction(()=>document.querySelector("#weatherStatus")?.textContent?.includes("Searching matching places"));
+  await page.waitForFunction(()=>document.querySelector("#weatherError")?.hidden===false);
+  assert.match(await page.locator("#weatherError").innerText(),/Weather service is temporarily unavailable/);
+  pass(viewport.name+": geocoding API and malformed responses show explicit errors");
+
+  await page.evaluate(()=>{window.__forceWeatherTimeout=true;});
+  await page.locator("#locationInput").fill("timeout-place");
+  await page.waitForFunction(()=>document.querySelector("#weatherError")?.textContent?.includes("timed out"));
+  assert.equal(await page.locator("#weatherStatus").isHidden(),true);
+  await page.evaluate(()=>{window.__forceWeatherTimeout=false;});
+  pass(viewport.name+": geocoding timeout clears loading state and reports an error");
+
+  await page.locator("#locationInput").fill("forecast-error");
+  await page.waitForFunction(()=>document.querySelectorAll("#weatherSuggestions [role=option]").length===1);
+  await page.locator("#weatherSuggestions [role=option]").first().click();
+  await page.waitForFunction(()=>document.querySelector("#weatherError")?.textContent?.includes("Weather service is temporarily unavailable"));
+  assert.match(await page.locator("#weatherError").innerText(),/Weather service is temporarily unavailable/);
+  assert.equal(await page.locator("#weatherResult").isHidden(),true);
+  pass(viewport.name+": forecast API errors do not render stale weather results");
 
   await page.locator("#useMyLocationBtn").click();
   await page.waitForFunction(()=>document.querySelector("#weatherSourceLabel")?.textContent==="DEVICE LOCATION");
@@ -106,6 +167,7 @@ try{
   }));
   assert.ok(size.document<=size.viewport+2,viewport.name+": no horizontal overflow; offenders: "+JSON.stringify(size.offenders));
   assert.deepEqual(errors,[],viewport.name+": no uncaught browser errors");
+  assert.deepEqual(consoleErrors,[],viewport.name+": no first-party browser console errors");
   pass(viewport.name+": responsive layout and browser runtime are clean");
   await context.close();
  }
