@@ -178,3 +178,26 @@
   }
 }
 
+
+/* Interactive UI Field Guide feature card on the Guides hub. */
+.guide-feature-callout {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:16px;
+  margin:0 0 22px; padding:18px 20px; border:1px solid color-mix(in srgb,var(--green) 35%,var(--line));
+  border-radius:18px; background:linear-gradient(110deg,var(--soft),var(--surface)); color:var(--ink);
+  text-decoration:none; box-shadow:var(--shadow-soft); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.guide-feature-callout:hover,.guide-feature-callout:focus-visible { transform:translateY(-2px); border-color:var(--green); box-shadow:var(--shadow-card); }
+.guide-feature-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:13px; background:var(--green); color:#fff; font-size:1.3rem; }
+.guide-feature-copy { display:grid; gap:4px; }
+.guide-feature-kicker { color:var(--green); font-size:.65rem; font-weight:800; letter-spacing:.12em; }
+.guide-feature-copy strong { color:var(--forest); font-size:1.12rem; }
+.guide-feature-copy>span:last-child { color:var(--muted); font-size:.88rem; line-height:1.5; }
+.guide-feature-action { color:var(--green); font-size:.84rem; font-weight:800; white-space:nowrap; }
+@media(max-width:600px) {
+  .guide-feature-callout { grid-template-columns:auto minmax(0,1fr); gap:12px; padding:15px; }
+  .guide-feature-action { grid-column:2; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .guide-feature-callout { transition:none; }
+  .guide-feature-callout:hover,.guide-feature-callout:focus-visible { transform:none; }
+}
