@@ -140,6 +140,7 @@
   .page-ui-field-guide .ui-pattern-card:nth-child(3) { animation-delay:.12s; }
   .page-ui-field-guide .ui-pattern-card:nth-child(4) { animation-delay:.18s; }
   .page-ui-field-guide .ui-pattern-card:nth-child(5) { animation-delay:.24s; }
+  .page-ui-field-guide .ui-pattern-card:nth-child(n+6) { animation-delay:.3s; }
   .page-ui-field-guide .ui-lab-checklist { animation:ui-panel-in .6s .2s both; }
 }
 @media (max-width:800px) {
