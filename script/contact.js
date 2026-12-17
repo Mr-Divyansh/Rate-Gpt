@@ -6,6 +6,7 @@ const submit = document.querySelector("#contactSubmit");
 const email = document.querySelector("#contactEmail");
 const phone = document.querySelector("#contactPhone");
 const contactMethodError = document.querySelector("#contactMethodError");
+const consent = document.querySelector("#contactConsent");
 const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim() ?? "";
 
 function contactMethodMessage() {
@@ -80,7 +81,7 @@ if (form) {
     }
 
     if (!form.reportValidity()) return;
-    if (!consent.checked) return;
+    if (!consent?.checked) return;
 
     if (!WEB3FORMS_ACCESS_KEY) {
       status.textContent = lang === "hi"

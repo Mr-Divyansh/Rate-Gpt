@@ -10,6 +10,8 @@ const publicPages = [
   "terms.html",
   "guides.html",
   "data-sources.html",
+  "team-divyansh.html",
+  "team-abhay-gautam.html",
   "guide-reading-mandi-price-reports.html",
   "guide-quintal-kg-tonne-price-conversion.html",
   "guide-why-mandi-prices-differ.html",
@@ -47,7 +49,12 @@ const adPages = [
   "mandi-prices.html",
   "weather.html",
   "about.html",
+  "contact.html",
+  "privacy.html",
+  "terms.html",
   "data-sources.html",
+  "team-divyansh.html",
+  "team-abhay-gautam.html",
   "guides.html",
   "guide-reading-mandi-price-reports.html",
   "guide-quintal-kg-tonne-price-conversion.html",
@@ -62,13 +69,13 @@ for (const page of adPages) {
   const html = pageContents.get(page) ?? "";
   const headEnd = html.toLowerCase().indexOf("</head>");
   const head = headEnd >= 0 ? html.slice(0, headEnd) : "";
-  check(head.includes(publisherTag), page + " includes the AdSense publisher tag inside its head");
+  check(head.includes("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8974289498807134") && head.includes('crossorigin="anonymous"'), page + " includes the AdSense publisher tag inside its head");
   check(head.split("adsbygoogle.js").length - 1 === 1, page + " loads exactly one AdSense publisher tag");
 }
 
-for (const page of ["contact.html", "privacy.html", "terms.html"]) {
-  const html = pageContents.get(page) ?? "";
-  check(!html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"), page + " remains intentionally ad-free");
+for (const page of ["404.html", "public/offline.html"]) {
+  const html = await readFile(page, "utf8");
+  check(!html.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"), page + " remains outside the AdSense site-connection pages");
 }
 for (const [page, html] of pageContents) {
   check(!html.includes('data-ad-slot="placeholder-'), page + " has no placeholder ad slot");
@@ -80,7 +87,7 @@ for (const required of [
   "Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits",
   "WeatherAPI.com",
   "Open-Meteo’s geocoding service",
-  "The AdSense publisher tag is included in the head of Rate-GPT content pages where ads may appear",
+  "The AdSense publisher tag is included in the head of public Rate-GPT pages for site ownership and review",
   "Google Ads Settings",
   "www.aboutads.info/choices/",
   "Google-certified CMP",

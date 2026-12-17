@@ -10,6 +10,8 @@ coverage/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 
 # Local backups and editor swaps
 *.bak

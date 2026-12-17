@@ -4,17 +4,15 @@
 
 The public website is served by Cloudflare Workers. The Worker serves the Vite build from `dist/`, applies shared security headers, handles the public D1 history routes, and proxies ordinary API requests to the existing Vercel Express API.
 
-<<<<<<< HEAD
-Before deploying, configure `DATA_GOV_API_KEY` server-side for the intended Vercel environment and `VITE_WEB3FORMS_ACCESS_KEY` for the public contact form. The Weather page uses Open-Meteo's public geocoding and forecast APIs and needs no API key.
-=======
 Vercel remains the server-side origin for live OGD prices and AGMARKNET 2.0 directory requests. The public price page at `https://rategpt.cv` is therefore a Cloudflare-fronted site, not a Vercel-hosted static site.
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
 
 See [Cloudflare deployment](cloudflare-deployment.md) for the Worker build, D1 binding, migrations and Cron configuration.
 
 ## Required production configuration
 
 Configure `DATA_GOV_API_KEY` server-side in the Vercel environment used by the Express API. Do not expose it through a `VITE_` variable, browser code, Cloudflare public vars or GitHub Actions.
+
+Configure `WEATHERAPI_KEY` as a Cloudflare Worker Secret for the production Worker (`npx wrangler secret put WEATHERAPI_KEY`). For local Wrangler development, put the key in an untracked `.dev.vars` file at the project root. Never put the key in `wrangler.jsonc`, a `VITE_` variable, frontend JavaScript, or a committed file. WeatherAPI.com is primary; Open-Meteo is used for Indian place search and as the forecast fallback.
 
 Configure `VITE_WEB3FORMS_ACCESS_KEY` in Workers Builds for the public contact form. It is a public form identifier, not a private server credential. The optional server-side `WEB3FORMS_ACCESS_KEY` proxy requires a Web3Forms Pro plan and server-IP safelisting; the public contact page does not use that proxy.
 

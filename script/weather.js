@@ -32,10 +32,6 @@ import { fetchFilters } from "./api.js";
   if (![form,input,searchButton,stateSelect,districtSelect,marketSelect,selectedLocationButton,suggestions,result,errorBox,status,city,temperature,condition,weatherIcon,feelsLike,details,forecast,updated,sourceLabel,locationNote,sourceAttribution].every(Boolean)) return;
 
   const GEOCODING_API = "https://geocoding-api.open-meteo.com/v1/search";
-<<<<<<< HEAD
-  const FORECAST_API = "https://api.open-meteo.com/v1/forecast";
-=======
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
   let searchController = null;
   let searchRequest = null;
   let weatherController = null;
@@ -65,9 +61,6 @@ import { fetchFilters } from "./api.js";
     form.setAttribute("aria-busy", String(busy));
     searchButton.textContent = busy ? t("weather.loading") : t("weather.fetch");
   };
-<<<<<<< HEAD
-  const label = (place) => [place.name,place.region,place.country].filter(Boolean).join(", ") || t("weather.unknownPlace");
-=======
   const isIndia = (place) => String(place?.country_code || "").toUpperCase() === "IN";
   // "Baijnath, Kangra, Himachal Pradesh": district and state tell same-named places apart.
   const placeParts = (place) => {
@@ -91,7 +84,6 @@ import { fetchFilters } from "./api.js";
     return left === right || (left.length > 3 && right.length > 3 && (left.includes(right) || right.includes(left)));
   };
   const currentPlaceContext = () => ({ state: stateSelect.value, district: districtSelect.value });
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
   const conditionText = (code) => {
     const conditions = {
       0: ["Clear sky", "साफ़ आसमान"],
@@ -178,26 +170,6 @@ import { fetchFilters } from "./api.js";
     });
   }
 
-<<<<<<< HEAD
-  async function request(endpoint, query, signal) {
-    const url = new URL(endpoint === "search" ? GEOCODING_API : FORECAST_API);
-    if (endpoint === "search") {
-      url.searchParams.set("name",query);
-      url.searchParams.set("count","7");
-      url.searchParams.set("language",getLocale() === "hi-IN" ? "hi" : "en");
-      url.searchParams.set("format","json");
-    } else {
-      const [latitude,longitude] = query.split(",").map(Number);
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("request-failed");
-      url.searchParams.set("latitude",String(latitude));
-      url.searchParams.set("longitude",String(longitude));
-      url.searchParams.set("current","temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,surface_pressure,uv_index");
-      url.searchParams.set("daily","weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
-      url.searchParams.set("forecast_days","3");
-      url.searchParams.set("timezone","auto");
-      url.searchParams.set("temperature_unit","celsius");
-      url.searchParams.set("wind_speed_unit","kmh");
-=======
   async function request(endpoint, query, signal, { countryCode = "" } = {}) {
     const url = endpoint === "search"
       ? new URL(GEOCODING_API)
@@ -214,54 +186,23 @@ import { fetchFilters } from "./api.js";
       url.searchParams.set("lat",String(latitude));
       url.searchParams.set("lon",String(longitude));
       url.searchParams.set("lang",getLocale() === "hi-IN" ? "hi" : "en");
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
     }
     const response = await fetch(url,{signal,headers:{Accept:"application/json"},cache:endpoint === "search" ? "default" : "no-store"});
-    const data = await response.json().catch(() => null);
-<<<<<<< HEAD
-    if (!response.ok || data?.error) throw new Error("service-unavailable");
-    if (endpoint === "search") {
-      return (Array.isArray(data?.results) ? data.results : []).map((place) => ({
-        ...place,
-        lat: place.latitude,
-        lon: place.longitude,
-        region: place.admin1 || place.admin2 || "",
-      })).filter((place) => Number.isFinite(place.lat) && Number.isFinite(place.lon));
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      throw new Error("service-unavailable");
     }
-    if (!data?.current || !data?.daily || !Number.isFinite(data.current.temperature_2m)) {
-      throw new Error("request-failed");
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("service-unavailable");
     }
-    return {
-      location: {
-        name: data.location?.name || "",
-        region: data.location?.region || "",
-        country: data.location?.country || "",
-        localtime: String(data.current.time || "").replace("T"," "),
-      },
-      current: {
-        temp_c: data.current.temperature_2m,
-        feelslike_c: data.current.apparent_temperature,
-        humidity: data.current.relative_humidity_2m,
-        wind_kph: data.current.wind_speed_10m,
-        pressure_mb: data.current.surface_pressure,
-        uv: data.current.uv_index,
-        condition: { text: conditionText(data.current.weather_code) },
-      },
-      forecast: {
-        forecastday: (data.daily.time || []).map((date,index) => ({
-          date,
-          day: {
-            maxtemp_c: data.daily.temperature_2m_max?.[index],
-            mintemp_c: data.daily.temperature_2m_min?.[index],
-            daily_chance_of_rain: data.daily.precipitation_probability_max?.[index],
-            condition: { text: conditionText(data.daily.weather_code?.[index]) },
-          },
-        })),
-      },
-    };
-=======
     if (endpoint === "search") {
-      if (!response.ok || data?.error) throw new Error("service-unavailable");
+      if (!response.ok || data?.error ||
+          (data.results !== undefined && data.results !== null && !Array.isArray(data.results))) {
+        throw new Error("service-unavailable");
+      }
       const seen = new Set();
       return (Array.isArray(data?.results) ? data.results : []).map((place) => ({
         id: place.id,
@@ -449,7 +390,6 @@ import { fetchFilters } from "./api.js";
       return;
     }
     await selectPlace(place);
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
   }
 
   function detail(labelText,value) {
@@ -465,19 +405,6 @@ import { fetchFilters } from "./api.js";
     return card;
   }
 
-<<<<<<< HEAD
-  function renderWeather(data,source,accuracy,place = null) {
-    lastWeather = { data, source, accuracy, place };
-    const displayPlace = {
-      name: place?.name || (source === "device" ? t("weather.deviceLocation")
-        : source === "approximate" ? t("weather.approximateLabel") : t("weather.unknownPlace")),
-      region: place?.region || "",
-      country: place?.country || "",
-      localtime: data.location.localtime,
-    };
-    const current = data.current;
-    city.textContent = label(displayPlace);
-=======
   function renderPlaceHeader() {
     if (!lastWeather) return;
     const { place } = lastWeather;
@@ -492,7 +419,6 @@ import { fetchFilters } from "./api.js";
     const displayPlace = { localtime: data.location.localtime };
     const current = data.current;
     renderPlaceHeader();
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
     temperature.textContent = `${current.temp_c}°C`;
     condition.textContent = current.condition?.text || conditionText(current.condition?.code);
     feelsLike.textContent = `${t("weather.feelsLike")}: ${current.feelslike_c}°C`;
@@ -521,10 +447,7 @@ import { fetchFilters } from "./api.js";
       detail(t("weather.sunrise"),today?.sunrise || "—"),
       detail(t("weather.sunset"),today?.sunset || "—")
     );
-<<<<<<< HEAD
-=======
     sourceAttribution.textContent = t("weather.source",{ provider: data.provider || "Weather provider" });
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
     updated.textContent = displayPlace.localtime ? `${t("weather.localTime")}: ${displayPlace.localtime}` : "";
     forecast.replaceChildren();
     const forecastDays = data.forecast?.forecastday;
@@ -558,11 +481,7 @@ import { fetchFilters } from "./api.js";
     setStatus("");
   }
 
-<<<<<<< HEAD
-  async function fetchWeather(query,source,accuracy = null,place = null) {
-=======
   async function fetchWeather(query,source,accuracy = null,place = null,fix = null) {
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
     const currentSequence = ++sequence;
     weatherController?.abort();
     const controller = new AbortController();
@@ -579,21 +498,14 @@ import { fetchFilters } from "./api.js";
       const data = await request("forecast",query,controller.signal);
       if (currentSequence !== sequence) return false;
       if (!data?.location || !data?.current) throw new Error("request-failed");
-<<<<<<< HEAD
-      renderWeather(data,source,accuracy,place);
-=======
       renderWeather(data,source,accuracy,place,fix,fix ? (place ? "found" : "unavailable") : "");
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
       return true;
     } catch (error) {
       if (currentSequence !== sequence) return false;
       if (error.name === "AbortError") showError(t("weather.timeout"));
-<<<<<<< HEAD
-=======
       else if (error.message === "outside-india") showError(t("weather.indiaOnly"));
       else if (error.message === "location-verification") showError(t("weather.locationVerification"));
       else if (error.message === "rate-limited") showError(t("weather.rateLimited"));
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
       else if (error.message === "place-not-found") showError(t("weather.placeNotFound"));
       else if (error.message === "service-unavailable") showError(t("weather.serviceUnavailable"));
       else showError(t("weather.fetchFailed"));
@@ -610,13 +522,9 @@ import { fetchFilters } from "./api.js";
   async function searchPlaces(query) {
     const normalizedQuery = query.trim().replace(/\s+/g," ").toLocaleLowerCase();
     if (normalizedQuery.length < 2) { closeSuggestions(); return []; }
-<<<<<<< HEAD
-    if (cachedSearch?.query === normalizedQuery && Date.now() - cachedSearch.time < 30000) {
-=======
     const context = currentPlaceContext();
     const cacheKey = `${normalizedQuery}|${context.state}|${context.district}`;
     if (cachedSearch?.query === cacheKey && Date.now() - cachedSearch.time < 30000) {
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
       renderSuggestions(cachedSearch.places);
       setStatus(cachedSearch.places.length ? t("weather.chooseMatch") : t("weather.noPlacesFound"));
       return cachedSearch.places;
@@ -631,14 +539,10 @@ import { fetchFilters } from "./api.js";
     errorBox.hidden = true;
     const promise = (async () => {
       try {
-<<<<<<< HEAD
-        const places = await request("search",query.trim(),controller.signal);
-=======
         const [places, admins] = await Promise.all([
           findPlaces(query.trim(), controller.signal, context),
           Promise.resolve(administrativeSuggestions(query.trim())),
         ]);
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
         if (searchController !== controller) return [];
         const found = [...admins, ...(Array.isArray(places) ? places : [])]
           .filter((place) => place.kind !== "place" || (Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon))));
@@ -647,7 +551,12 @@ import { fetchFilters } from "./api.js";
         setStatus(found.length ? t("weather.chooseMatch") : t("weather.noPlacesFound"));
         return found;
       } catch (error) {
-        if (searchController !== controller || error.name === "AbortError") return [];
+        if (searchController !== controller) return [];
+        if (error.name === "AbortError") {
+          closeSuggestions();
+          showError(t("weather.timeout"));
+          return [];
+        }
         const admins = administrativeSuggestions(query.trim());
         if (admins.length) {
           renderSuggestions(admins);
@@ -677,25 +586,10 @@ import { fetchFilters } from "./api.js";
       return;
     }
     input.value = label(place);
-<<<<<<< HEAD
-    await fetchWeather(`${place.lat},${place.lon}`,"search",null,place);
-  }
-
-  function getPosition(options) {
-    return new Promise((resolve,reject) => navigator.geolocation.getCurrentPosition(resolve,reject,options));
-  }
-
-  async function useDeviceLocation(options = {
-    enableHighAccuracy: true,
-    timeout: 15000,
-    maximumAge: 0,
-  }, source = "device") {
-=======
     await fetchWeather(`${place.lat},${place.lon}`, "search", null, place);
   }
 
   async function fetchSelectedMarketWeather() {
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
     clearMessages();
     const stateName = stateSelect.value;
     const districtName = districtSelect.value;
@@ -705,22 +599,6 @@ import { fetchFilters } from "./api.js";
       return;
     }
 
-<<<<<<< HEAD
-    setBusy(true);
-    setStatus(t("weather.locatingWeather"));
-    try {
-      // Prefer device-grade coordinates and never reuse a stale cached position.
-      // If a precise fix is unavailable, the user can search for a place manually.
-      const position = await getPosition(options);
-      const {latitude,longitude,accuracy} = position.coords;
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("invalid-position");
-      await fetchWeather(`${latitude},${longitude}`,source,accuracy);
-    } catch (error) {
-      if (error.code === 1) showError(t("weather.locationDenied"));
-      else if (error.code === 3) showError(t("weather.locationTimeout"));
-      else showError(t("weather.locationUnavailable"));
-    } finally { setBusy(false); }
-=======
     const query = simplifyQuery(marketName);
     input.value = query;
     const places = await searchPlaces(query);
@@ -733,7 +611,6 @@ import { fetchFilters } from "./api.js";
     } else {
       showError(t("weather.marketPlaceNotFound"));
     }
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
   }
 
   form.addEventListener("submit",async event => {
@@ -784,16 +661,6 @@ import { fetchFilters } from "./api.js";
     if (!event.target.closest(".weather-search-control")) closeSuggestions();
   });
   onLangChange(() => {
-<<<<<<< HEAD
-    if (lastWeather) renderWeather(lastWeather.data,lastWeather.source,lastWeather.accuracy,lastWeather.place);
-  });
-  locationButton.addEventListener("click",useDeviceLocation);
-  approximateButton.addEventListener("click",() => useDeviceLocation({
-    enableHighAccuracy: false,
-    timeout: 15000,
-    maximumAge: 600000,
-  },"approximate"));
-=======
     if (lastWeather) renderWeather(lastWeather.data,lastWeather.source,lastWeather.accuracy,lastWeather.place,lastWeather.fix,lastWeather.placeState);
     const selectedState = stateSelect.value;
     const selectedDistrict = districtSelect.value;
@@ -807,7 +674,6 @@ import { fetchFilters } from "./api.js";
     updatePickerControls();
   });
   loadStates();
->>>>>>> c2def3aa3eb7c0602f46aab58a7f0e5544091681
   window.addEventListener("pagehide",() => {
     searchController?.abort();
     weatherController?.abort();
