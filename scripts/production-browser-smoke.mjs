@@ -375,6 +375,16 @@ try {
     assert.equal(await uiFieldGuidePage.locator("#ui-crop-suggestions").isVisible(), true, viewport.name + ": autocomplete must reveal matching options");
     await uiFieldGuidePage.locator('#ui-crop-suggestions [data-crop="Apple"]').click();
     assert.equal(await uiFieldGuidePage.locator("#ui-crop-query").inputValue(), "Apple", viewport.name + ": autocomplete selection must populate the field");
+    await uiFieldGuidePage.locator("#ui-loading-button").click();
+    await uiFieldGuidePage.waitForFunction(() => document.querySelector("#ui-loading-button")?.disabled === false && document.querySelector("#ui-loading-feedback")?.dataset.done === "true", null, { timeout: 5_000 });
+    await uiFieldGuidePage.locator("#ui-toast-button").click();
+    assert.equal(await uiFieldGuidePage.locator("#ui-toast-message").isVisible(), true, viewport.name + ": toast must appear after the action");
+    await uiFieldGuidePage.locator("#ui-toast-close").click();
+    assert.equal(await uiFieldGuidePage.locator("#ui-toast-message").isVisible(), false, viewport.name + ": toast must support manual dismissal");
+    await uiFieldGuidePage.locator("#ui-skeleton-button").click();
+    await uiFieldGuidePage.waitForFunction(() => document.querySelector("#ui-skeleton-demo")?.getAttribute("aria-busy") === "false" && document.querySelector("#ui-skeleton-result")?.hidden === false, null, { timeout: 5_000 });
+    await uiFieldGuidePage.locator("#ui-progress-next").click();
+    assert.equal(await uiFieldGuidePage.locator("#ui-progress-track").getAttribute("aria-valuenow"), "2", viewport.name + ": progress text and semantic value must advance together");
     await uiFieldGuidePage.locator('[data-lang="hi"]').click();
     assert.equal(await uiFieldGuidePage.locator(".ui-lab-intro h1").textContent(), "छोटे इंटरैक्शन, अब साफ़ दिखाई देंगे।", viewport.name + ": UI field guide must translate to Hindi");
     await uiFieldGuidePage.locator('[data-lang="en"]').click();
