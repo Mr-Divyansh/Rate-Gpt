@@ -148,6 +148,8 @@ if (root) {
       : copy("Select the ? to reveal a helpful note.", "जानकारी देखने के लिए ? चुनें।");
     if (restoreFocus) tooltipTrigger.focus();
   }
+  tooltipTrigger?.addEventListener("focus", () => setTooltipOpen(true));
+  tooltipTrigger?.addEventListener("blur", () => setTooltipOpen(false));
   tooltipTrigger?.addEventListener("click", () => setTooltipOpen(tooltipTrigger.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("click", (event) => {
     if (tooltipCopy && !tooltipCopy.hidden && !tooltipCopy.contains(event.target) && !tooltipTrigger?.contains(event.target)) setTooltipOpen(false);
@@ -215,7 +217,14 @@ if (root) {
       cropQuery.value = option.dataset.crop;
       closeCropSuggestions();
       cropFeedback.textContent = copy(option.dataset.crop + " selected — demo only.", option.dataset.crop + " चुनी — सिर्फ़ डेमो।");
+      cropQuery.focus();
     });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && cropList && !cropList.hidden) {
+      closeCropSuggestions();
+      cropQuery?.focus();
+    }
   });
   cropQuery?.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeCropSuggestions();
