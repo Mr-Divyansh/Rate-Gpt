@@ -58,8 +58,8 @@
         <h2 id="ui-overview-title" data-en="Good interfaces respond with purpose." data-hi="अच्छा इंटरफ़ेस हर एक्शन का सही जवाब देता है।">Good interfaces respond with purpose.</h2>
         <p data-en="Every example below has a live setting to try, a simple interaction diagram and a quick test you can run on your own website." data-hi="नीचे हर उदाहरण में आज़माने के लिए लाइव सेटिंग, एक आसान इंटरैक्शन डायग्राम और अपनी वेबसाइट पर करने के लिए छोटा टेस्ट है।">Every example below has a live setting to try, a simple interaction diagram and a quick test you can run on your own website.</p>
         <div class="ui-lab-counts" aria-label="Guide contents">
-          <div><strong>05</strong><span data-en="Live patterns" data-hi="लाइव पैटर्न">Live patterns</span></div>
-          <div><strong>05</strong><span data-en="Try-it demos" data-hi="इंटरैक्टिव डेमो">Try-it demos</span></div>
+          <div><strong>13</strong><span data-en="Illustrated patterns" data-hi="चित्र सहित पैटर्न">Illustrated patterns</span></div>
+          <div><strong>13</strong><span data-en="Try-it demos" data-hi="इंटरैक्टिव डेमो">Try-it demos</span></div>
           <div><strong>01</strong><span data-en="Usability checklist" data-hi="यूज़ेबिलिटी चेकलिस्ट">Usability checklist</span></div>
         </div>
       </div>
@@ -100,6 +100,14 @@
         <button type="button" data-interaction-select="toggle" aria-pressed="false"><span>03</span><span data-en="Toggle" data-hi="टॉगल">Toggle</span></button>
         <button type="button" data-interaction-select="button" aria-pressed="false"><span>04</span><span data-en="Button" data-hi="बटन">Button</span></button>
         <button type="button" data-interaction-select="range" aria-pressed="false"><span>05</span><span data-en="Slider" data-hi="स्लाइडर">Slider</span></button>
+        <button type="button" data-interaction-select="accordion" aria-pressed="false"><span>06</span><span data-en="Accordion" data-hi="अकॉर्डियन">Accordion</span></button>
+        <button type="button" data-interaction-select="tooltip" aria-pressed="false"><span>07</span><span data-en="Tooltip" data-hi="टूलटिप">Tooltip</span></button>
+        <button type="button" data-interaction-select="validation" aria-pressed="false"><span>08</span><span data-en="Validation" data-hi="वैलिडेशन">Validation</span></button>
+        <button type="button" data-interaction-select="autocomplete" aria-pressed="false"><span>09</span><span data-en="Autocomplete" data-hi="ऑटोकम्प्लीट">Autocomplete</span></button>
+        <button type="button" data-interaction-select="loading" aria-pressed="false"><span>10</span><span data-en="Loading" data-hi="लोडिंग">Loading</span></button>
+        <button type="button" data-interaction-select="toast" aria-pressed="false"><span>11</span><span data-en="Toast" data-hi="टोस्ट">Toast</span></button>
+        <button type="button" data-interaction-select="skeleton" aria-pressed="false"><span>12</span><span data-en="Skeleton" data-hi="स्केलेटन">Skeleton</span></button>
+        <button type="button" data-interaction-select="progress" aria-pressed="false"><span>13</span><span data-en="Progress" data-hi="प्रोग्रेस">Progress</span></button>
       </div>
     </section>
 
@@ -194,6 +202,143 @@
           <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Update the number while dragging, add clear end labels and make the thumb easy to target." data-hi="ड्रैग करते समय नंबर अपडेट करें, दोनों सिरों पर लेबल दें और thumb को आसानी से पकड़ने लायक रखें।">Update the number while dragging, add clear end labels and make the thumb easy to target.</p></div>
           <div class="ui-diagram"><span data-en="Move slider" data-hi="स्लाइडर चलाएँ">Move slider</span><b>→</b><span data-en="Update value" data-hi="वैल्यू बदलें">Update value</span><b>→</b><span data-en="Show result" data-hi="नतीजा दिखाएँ">Show result</span></div>
           <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Drag, tap the track and use arrow keys. Confirm the displayed value matches the actual control value." data-hi="ड्रैग करें, track पर टैप करें और arrow keys चलाएँ। दिखाई गई वैल्यू को कंट्रोल की असली वैल्यू से मिलाएँ।">Drag, tap the track and use arrow keys. Confirm the displayed value matches the actual control value.</p></div>
+        </div>
+      </article>
+      <article class="ui-pattern-card" id="pattern-accordion" data-pattern-card="accordion">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">06 / DETAILS</span><span class="ui-pattern-tag" data-en="PROGRESSIVE DISCLOSURE" data-hi="ज़रूरत पर जानकारी">PROGRESSIVE DISCLOSURE</span></div>
+        <h3 data-en="Accordions that reveal just enough." data-hi="ऐसे अकॉर्डियन जो ज़रूरत की जानकारी दिखाएँ।">Accordions that reveal just enough.</h3>
+        <p class="ui-pattern-description" data-en="Keep long pages scannable while letting people open the detail they need." data-hi="लंबे पेज को आसान रखें और ज़रूरत पड़ने पर विस्तार खोलने दें।">Keep long pages scannable while letting people open the detail they need.</p>
+        <div class="ui-demo-surface">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="HELP CENTRE" data-hi="हेल्प सेंटर">HELP CENTRE</span></div>
+          <button class="ui-accordion-trigger" type="button" aria-expanded="false" aria-controls="ui-accordion-panel"><span data-en="How are modal prices calculated?" data-hi="मॉडल भाव कैसे तय होता है?">How are modal prices calculated?</span><b aria-hidden="true">+</b></button>
+          <div class="ui-accordion-panel" id="ui-accordion-panel" hidden><p data-en="The modal price is the rate at which the largest quantity of a commodity was traded in the reported market session." data-hi="मॉडल भाव वह दर है जिस पर रिपोर्ट किए गए मंडी सत्र में किसी फसल की सबसे अधिक मात्रा का व्यापार हुआ।">The modal price is the rate at which the largest quantity of a commodity was traded in the reported market session.</p></div>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Animate the content height gently, keep the plus/minus state visible and avoid hiding essential instructions." data-hi="कंटेंट की ऊँचाई हल्के से animate करें, plus/minus स्टेट दिखाएँ और ज़रूरी निर्देश न छिपाएँ।">Animate the content height gently, keep the plus/minus state visible and avoid hiding essential instructions.</p></div>
+          <div class="ui-diagram"><span data-en="Question" data-hi="सवाल">Question</span><b>→</b><span data-en="Expand" data-hi="खोलें">Expand</span><b>→</b><span data-en="Read answer" data-hi="जवाब पढ़ें">Read answer</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Check Enter, Space and screen-reader state. Opening one item should not unexpectedly close another unless that is clearly communicated." data-hi="Enter, Space और screen-reader state जाँचें। एक आइटम खोलने पर दूसरा अपने-आप बंद न हो, जब तक यह साफ़ न बताया गया हो।">Check Enter, Space and screen-reader state. Opening one item should not unexpectedly close another unless that is clearly communicated.</p></div>
+        </div>
+      </article>
+
+      <article class="ui-pattern-card" id="pattern-tooltip" data-pattern-card="tooltip">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">07 / CLARITY</span><span class="ui-pattern-tag" data-en="CONTEXTUAL HELP" data-hi="संदर्भ मदद">CONTEXTUAL HELP</span></div>
+        <h3 data-en="Tooltips that add context." data-hi="ऐसे टूलटिप जो अतिरिक्त जानकारी दें।">Tooltips that add context.</h3>
+        <p class="ui-pattern-description" data-en="Offer a short explanation close to the control, without interrupting the task." data-hi="काम रोके बिना कंट्रोल के पास छोटी-सी जानकारी दें।">Offer a short explanation close to the control, without interrupting the task.</p>
+        <div class="ui-demo-surface ui-tooltip-demo">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="PRICE DETAILS" data-hi="भाव विवरण">PRICE DETAILS</span></div>
+          <div class="ui-tooltip-anchor"><span data-en="Modal price" data-hi="मॉडल भाव">Modal price</span><button type="button" class="ui-tooltip-trigger" aria-expanded="false" aria-describedby="ui-tooltip-copy">?</button><div class="ui-tooltip-copy" id="ui-tooltip-copy" hidden data-en="The most frequently traded price in the reported session." data-hi="रिपोर्ट किए गए सत्र में सबसे अधिक बार दर्ज किया गया भाव।">The most frequently traded price in the reported session.</div></div>
+          <p class="ui-tooltip-hint" aria-live="polite" data-en="Select the ? to reveal a helpful note." data-hi="जानकारी देखने के लिए ? चुनें।">Select the ? to reveal a helpful note.</p>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Keep help concise, anchor it to the right control and make it available on focus as well as pointer interaction." data-hi="जानकारी छोटी रखें, सही कंट्रोल से जोड़ें और pointer के साथ focus पर भी उपलब्ध रखें।">Keep help concise, anchor it to the right control and make it available on focus as well as pointer interaction.</p></div>
+          <div class="ui-diagram"><span data-en="Focus help" data-hi="मदद पर जाएँ">Focus help</span><b>→</b><span data-en="Show note" data-hi="नोट दिखाएँ">Show note</span><b>→</b><span data-en="Return to task" data-hi="काम जारी रखें">Return to task</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Tab to the help icon, read the explanation and dismiss it without losing your place." data-hi="Tab से help icon तक जाएँ, जानकारी पढ़ें और अपनी जगह खोए बिना इसे बंद करें।">Tab to the help icon, read the explanation and dismiss it without losing your place.</p></div>
+        </div>
+      </article>
+
+      <article class="ui-pattern-card" id="pattern-validation" data-pattern-card="validation">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">08 / FORMS</span><span class="ui-pattern-tag" data-en="INLINE FEEDBACK" data-hi="तुरंत फीडबैक">INLINE FEEDBACK</span></div>
+        <h3 data-en="Validation that helps people recover." data-hi="ऐसा वैलिडेशन जो गलती सुधारने में मदद करे।">Validation that helps people recover.</h3>
+        <p class="ui-pattern-description" data-en="Explain what needs fixing beside the field, before the user gets stuck." data-hi="यूज़र के अटकने से पहले फील्ड के पास बताएँ कि क्या ठीक करना है।">Explain what needs fixing beside the field, before the user gets stuck.</p>
+        <div class="ui-demo-surface ui-validation-demo">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="MARKET SEARCH" data-hi="मार्केट खोज">MARKET SEARCH</span></div>
+          <label for="ui-market-name" data-en="Market name" data-hi="मंडी का नाम">Market name</label>
+          <div class="ui-validation-controls"><input id="ui-market-name" type="text" placeholder="e.g. Baijnath" autocomplete="off"><button type="button" id="ui-validate-market" data-en="Check" data-hi="जाँचें">Check</button></div>
+          <p id="ui-validation-message" aria-live="polite" data-en="Enter a market name to try validation." data-hi="वैलिडेशन आज़माने के लिए मंडी का नाम लिखें।">Enter a market name to try validation.</p>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Validate close to the field, preserve the entered value and say how to fix the issue." data-hi="फील्ड के पास वैलिडेशन दिखाएँ, लिखी वैल्यू बनाए रखें और सुधार का तरीका बताएँ।">Validate close to the field, preserve the entered value and say how to fix the issue.</p></div>
+          <div class="ui-diagram"><span data-en="Enter value" data-hi="वैल्यू लिखें">Enter value</span><b>→</b><span data-en="Check field" data-hi="फील्ड जाँचें">Check field</span><b>→</b><span data-en="Explain result" data-hi="नतीजा समझाएँ">Explain result</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Try empty, invalid and valid values. Confirm aria-invalid and the message update together." data-hi="खाली, गलत और सही वैल्यू आज़माएँ। aria-invalid और संदेश साथ अपडेट होने चाहिए।">Try empty, invalid and valid values. Confirm aria-invalid and the message update together.</p></div>
+        </div>
+      </article>
+
+      <article class="ui-pattern-card" id="pattern-autocomplete" data-pattern-card="autocomplete">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">09 / SEARCH</span><span class="ui-pattern-tag" data-en="SUGGESTIONS" data-hi="सुझाव">SUGGESTIONS</span></div>
+        <h3 data-en="Suggestions that speed up search." data-hi="ऐसे सुझाव जो खोज तेज़ करें।">Suggestions that speed up search.</h3>
+        <p class="ui-pattern-description" data-en="Offer relevant choices while keeping the typed query under the user's control." data-hi="लिखे जा रहे शब्दों के हिसाब से विकल्प दें, लेकिन खोज का नियंत्रण यूज़र के पास रहे।">Offer relevant choices while keeping the typed query under the user's control.</p>
+        <div class="ui-demo-surface ui-autocomplete-demo">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="CROP FINDER" data-hi="फसल खोज">CROP FINDER</span></div>
+          <label for="ui-crop-query" data-en="Search a crop" data-hi="फसल खोजें">Search a crop</label>
+          <input id="ui-crop-query" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ui-crop-suggestions" placeholder="Try Apple, Wheat or Maize" autocomplete="off">
+          <div id="ui-crop-suggestions" class="ui-autocomplete-list" role="listbox" hidden>
+            <button type="button" role="option" data-crop="Apple">Apple</button>
+            <button type="button" role="option" data-crop="Wheat">Wheat</button>
+            <button type="button" role="option" data-crop="Maize">Maize</button>
+          </div>
+          <p id="ui-crop-feedback" aria-live="polite" data-en="Type a crop name to see suggestions." data-hi="सुझाव देखने के लिए फसल का नाम लिखें।">Type a crop name to see suggestions.</p>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Show suggestions quickly, highlight the matching text and allow Escape to dismiss the list." data-hi="सुझाव जल्दी दिखाएँ, मेल खाने वाले शब्द को highlight करें और Escape से सूची बंद करें।">Show suggestions quickly, highlight the matching text and allow Escape to dismiss the list.</p></div>
+          <div class="ui-diagram"><span data-en="Type query" data-hi="खोज लिखें">Type query</span><b>→</b><span data-en="Show matches" data-hi="मेल दिखाएँ">Show matches</span><b>→</b><span data-en="Choose result" data-hi="नतीजा चुनें">Choose result</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Check arrow-key navigation, Enter to select, Escape to dismiss and a useful no-results message." data-hi="Arrow keys से नेविगेशन, Enter से चयन, Escape से बंद करना और no-results संदेश जाँचें।">Check arrow-key navigation, Enter to select, Escape to dismiss and a useful no-results message.</p></div>
+        </div>
+      </article>
+
+      <article class="ui-pattern-card" id="pattern-loading" data-pattern-card="loading">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">10 / WAIT STATES</span><span class="ui-pattern-tag" data-en="LOADING FEEDBACK" data-hi="लोडिंग फीडबैक">LOADING FEEDBACK</span></div>
+        <h3 data-en="Loading states that reassure." data-hi="ऐसे लोडिंग स्टेट जो भरोसा दें।">Loading states that reassure.</h3>
+        <p class="ui-pattern-description" data-en="Tell people that work is happening and prevent accidental repeat actions." data-hi="बताएँ कि काम चल रहा है और बार-बार क्लिक होने से बचाएँ।">Tell people that work is happening and prevent accidental repeat actions.</p>
+        <div class="ui-demo-surface ui-loading-demo">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="DATA REQUEST" data-hi="डेटा रिक्वेस्ट">DATA REQUEST</span></div>
+          <button type="button" id="ui-loading-button" data-en="Load sample data" data-hi="उदाहरण डेटा लोड करें">Load sample data</button>
+          <p id="ui-loading-feedback" aria-live="polite" data-en="Ready when you are." data-hi="आपके क्लिक का इंतज़ार है।">Ready when you are.</p>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Change the button label, disable repeat clicks and keep the loading state visible until the task finishes." data-hi="बटन का लेबल बदलें, दोबारा क्लिक रोकें और काम पूरा होने तक लोडिंग स्टेट दिखाएँ।">Change the button label, disable repeat clicks and keep the loading state visible until the task finishes.</p></div>
+          <div class="ui-diagram"><span data-en="Start request" data-hi="रिक्वेस्ट शुरू">Start request</span><b>→</b><span data-en="Show progress" data-hi="प्रोग्रेस दिखाएँ">Show progress</span><b>→</b><span data-en="Confirm result" data-hi="नतीजा बताएँ">Confirm result</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Use a slow network simulation. Check that users know what is happening and cannot submit twice." data-hi="धीमे नेटवर्क पर टेस्ट करें। यूज़र को पता रहे कि क्या हो रहा है और दो बार submit न हो।">Use a slow network simulation. Check that users know what is happening and cannot submit twice.</p></div>
+        </div>
+      </article>
+
+      <article class="ui-pattern-card" id="pattern-toast" data-pattern-card="toast">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">11 / CONFIRMATION</span><span class="ui-pattern-tag" data-en="TOAST MESSAGE" data-hi="टोस्ट संदेश">TOAST MESSAGE</span></div>
+        <h3 data-en="Toasts that confirm and get out of the way." data-hi="ऐसे टोस्ट जो जानकारी देकर रास्ता छोड़ दें।">Toasts that confirm and get out of the way.</h3>
+        <p class="ui-pattern-description" data-en="Use brief, non-blocking feedback for actions that do not need a full dialog." data-hi="उन एक्शन्स के लिए छोटा फीडबैक दें जिन्हें पूरे डायलॉग की ज़रूरत नहीं।">Use brief, non-blocking feedback for actions that do not need a full dialog.</p>
+        <div class="ui-demo-surface ui-toast-demo">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="SAVED ITEMS" data-hi="सेव आइटम">SAVED ITEMS</span></div>
+          <button type="button" id="ui-toast-button" data-en="Save this view" data-hi="यह व्यू सेव करें">Save this view</button>
+          <div class="ui-toast-message" id="ui-toast-message" role="status" hidden><span aria-hidden="true">✓</span><span data-en="View saved in this demo." data-hi="इस डेमो में व्यू सेव हो गया।">View saved in this demo.</span><button type="button" id="ui-toast-close" aria-label="Dismiss message">×</button></div>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Keep the message short, place it away from primary controls and provide a manual dismiss action." data-hi="संदेश छोटा रखें, मुख्य कंट्रोल से दूर रखें और बंद करने का विकल्प दें।">Keep the message short, place it away from primary controls and provide a manual dismiss action.</p></div>
+          <div class="ui-diagram"><span data-en="Complete action" data-hi="एक्शन पूरा">Complete action</span><b>→</b><span data-en="Show toast" data-hi="टोस्ट दिखाएँ">Show toast</span><b>→</b><span data-en="Dismiss" data-hi="बंद करें">Dismiss</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Confirm the message is announced, does not cover important controls and can be dismissed manually." data-hi="संदेश screen reader तक पहुँचे, ज़रूरी कंट्रोल न ढके और मैन्युअली बंद हो सके।">Confirm the message is announced, does not cover important controls and can be dismissed manually.</p></div>
+        </div>
+      </article>
+
+      <article class="ui-pattern-card" id="pattern-skeleton" data-pattern-card="skeleton">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">12 / PERCEIVED SPEED</span><span class="ui-pattern-tag" data-en="SKELETON LOADING" data-hi="स्केलेटन लोडिंग">SKELETON LOADING</span></div>
+        <h3 data-en="Skeletons that preview the layout." data-hi="ऐसे स्केलेटन जो लेआउट पहले दिखाएँ।">Skeletons that preview the layout.</h3>
+        <p class="ui-pattern-description" data-en="Show the shape of incoming content instead of a blank block." data-hi="खाली स्क्रीन की जगह आने वाले कंटेंट का आकार दिखाएँ।">Show the shape of incoming content instead of a blank block.</p>
+        <div class="ui-demo-surface ui-skeleton-demo" id="ui-skeleton-demo" aria-busy="false">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="PRICE CARD" data-hi="भाव कार्ड">PRICE CARD</span></div>
+          <div class="ui-skeleton-state" id="ui-skeleton-loading" hidden><i></i><i></i><i></i></div>
+          <div class="ui-skeleton-result" id="ui-skeleton-result"><strong>₹2,450</strong><span data-en="Sample modal price" data-hi="उदाहरण मॉडल भाव">Sample modal price</span></div>
+          <button type="button" id="ui-skeleton-button" data-en="Preview loading state" data-hi="लोडिंग स्टेट देखें">Preview loading state</button>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Match skeleton shapes to the final content and remove them as soon as real content is ready." data-hi="स्केलेटन का आकार असली कंटेंट जैसा रखें और कंटेंट आते ही हटा दें।">Match skeleton shapes to the final content and remove them as soon as real content is ready.</p></div>
+          <div class="ui-diagram"><span data-en="Request starts" data-hi="रिक्वेस्ट शुरू">Request starts</span><b>→</b><span data-en="Show skeleton" data-hi="स्केलेटन दिखाएँ">Show skeleton</span><b>→</b><span data-en="Reveal content" data-hi="कंटेंट दिखाएँ">Reveal content</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Check slow connections and confirm the skeleton does not look like real data or flicker unnecessarily." data-hi="धीमे कनेक्शन पर जाँचें कि स्केलेटन असली डेटा जैसा न लगे और बिना वजह blink न करे।">Check slow connections and confirm the skeleton does not look like real data or flicker unnecessarily.</p></div>
+        </div>
+      </article>
+
+      <article class="ui-pattern-card" id="pattern-progress" data-pattern-card="progress">
+        <div class="ui-pattern-card-head"><span class="ui-pattern-number">13 / WAYFINDING</span><span class="ui-pattern-tag" data-en="PROGRESS INDICATOR" data-hi="प्रोग्रेस इंडिकेटर">PROGRESS INDICATOR</span></div>
+        <h3 data-en="Progress that shows what remains." data-hi="ऐसी प्रोग्रेस जो बाकी काम बताए।">Progress that shows what remains.</h3>
+        <p class="ui-pattern-description" data-en="For multi-step tasks, show the current step and what is still ahead." data-hi="कई चरणों वाले काम में मौजूदा चरण और आगे का काम दिखाएँ।">For multi-step tasks, show the current step and what is still ahead.</p>
+        <div class="ui-demo-surface ui-progress-demo">
+          <div class="ui-demo-window-bar"><i></i><i></i><i></i><span data-en="SETUP WIZARD" data-hi="सेटअप विज़ार्ड">SETUP WIZARD</span></div>
+          <div class="ui-progress-label"><strong id="ui-progress-step">Step 1 of 3</strong><span id="ui-progress-percent">33%</span></div>
+          <div class="ui-progress-track" id="ui-progress-track" data-step="1" role="progressbar" aria-label="Setup progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span></span></div>
+          <p id="ui-progress-copy" data-en="Choose your location." data-hi="अपनी जगह चुनें।">Choose your location.</p>
+          <button type="button" id="ui-progress-next" data-en="Next step" data-hi="अगला चरण">Next step</button>
+        </div>
+        <div class="ui-pattern-notes">
+          <div><span class="ui-note-label" data-en="SETTING TO TRY" data-hi="आज़माने की सेटिंग">SETTING TO TRY</span><p data-en="Use clear step names, show the current position and keep the indicator consistent across screens." data-hi="चरणों के साफ़ नाम रखें, मौजूदा स्थिति दिखाएँ और हर स्क्रीन पर indicator एक जैसा रखें।">Use clear step names, show the current position and keep the indicator consistent across screens.</p></div>
+          <div class="ui-diagram"><span data-en="Start" data-hi="शुरू">Start</span><b>→</b><span data-en="Track steps" data-hi="चरण देखें">Track steps</span><b>→</b><span data-en="Finish" data-hi="पूरा करें">Finish</span></div>
+          <div><span class="ui-note-label" data-en="TEST YOUR SITE" data-hi="अपनी साइट पर टेस्ट करें">TEST YOUR SITE</span><p data-en="Check the progress text, percentage and aria-valuenow. They must always describe the same step." data-hi="प्रोग्रेस टेक्स्ट, प्रतिशत और aria-valuenow जाँचें। तीनों में एक ही चरण दिखना चाहिए।">Check the progress text, percentage and aria-valuenow. They must always describe the same step.</p></div>
         </div>
       </article>
     </section>
