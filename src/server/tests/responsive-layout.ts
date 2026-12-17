@@ -55,6 +55,7 @@ async function main() {
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
   const guidesCss = await readFile("style/guides.css", "utf8");
   const guidesHub = await readFile("guides.html", "utf8");
+  const viteConfig = await readFile("vite.config.ts", "utf8");
   const [uiFieldGuidePage, uiFieldGuideCss, uiFieldGuideScript] = await Promise.all([
     readFile("ui-field-guide.html", "utf8"),
     readFile("style/ui-field-guide.css", "utf8"),
@@ -728,6 +729,10 @@ async function main() {
     uiFieldGuidePage.includes('href="/style/ui-field-guide.css') &&
     uiFieldGuidePage.includes('src="/script/ui-field-guide.js') &&
     uiFieldGuidePage.includes('href="/guides.html"') &&
+    uiFieldGuidePage.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js") &&
+    viteConfig.includes('uiFieldGuide: path.resolve(rootDir, "ui-field-guide.html")') &&
+    globalNav.includes('.ui-lab [data-en][data-hi]') &&
+    globalNav.includes('currentPage === "ui-field-guide"') &&
     uiFieldGuidePage.includes('data-interaction-select="tabs"') &&
     uiFieldGuidePage.includes('data-interaction-select="menu"') &&
     uiFieldGuidePage.includes('data-interaction-select="toggle"') &&
