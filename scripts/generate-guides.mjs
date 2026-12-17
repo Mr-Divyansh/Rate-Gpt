@@ -254,6 +254,15 @@ function hubPage() {
         ${bi("h1", ["Farmer guides", "किसान गाइड"])}
         ${bi("p", ["Short, practical explanations that help you read mandi prices correctly, compare markets fairly and use the weather forecast sensibly. Each guide is written in plain language in English and Hindi, and points to official sources for anything that changes over time.", "मंडी भाव सही पढ़ने, मंडियों की निष्पक्ष तुलना करने और मौसम के पूर्वानुमान का समझदारी से उपयोग करने में मदद करने वाली छोटी, व्यावहारिक व्याख्याएँ। हर गाइड अंग्रेज़ी और हिंदी में आसान भाषा में लिखी है और समय के साथ बदलने वाली बातों के लिए आधिकारिक स्रोतों की ओर इशारा करती है।"])}
       </header>
+      <a class="guide-feature-callout" href="/ui-field-guide.html">
+        <span class="guide-feature-mark" aria-hidden="true">↗</span>
+        <span class="guide-feature-copy">
+          <span class="guide-feature-kicker" data-en="INTERACTIVE UI FIELD GUIDE" data-hi="इंटरैक्टिव UI फील्ड गाइड">INTERACTIVE UI FIELD GUIDE</span>
+          <strong data-en="Explore micro-interactions" data-hi="माइक्रो-इंटरैक्शन देखें">Explore micro-interactions</strong>
+          <span data-en="Try tabs, menus, toggles, buttons and sliders with live examples and practical checks." data-hi="टैब, मेनू, टॉगल, बटन और स्लाइडर को लाइव उदाहरणों और आसान टेस्ट के साथ आज़माएँ।">Try tabs, menus, toggles, buttons and sliders with live examples and practical checks.</span>
+        </span>
+        <span class="guide-feature-action" data-en="Open the lab" data-hi="लैब खोलें">Open the lab</span>
+      </a>
       <section class="guide-grid" aria-label="All guides">
 ${cards}
       </section>
