@@ -55,6 +55,11 @@ async function main() {
   const contactLegalCss = await readFile("style/contact-legal.css", "utf8");
   const guidesCss = await readFile("style/guides.css", "utf8");
   const guidesHub = await readFile("guides.html", "utf8");
+  const [uiFieldGuidePage, uiFieldGuideCss, uiFieldGuideScript] = await Promise.all([
+    readFile("ui-field-guide.html", "utf8"),
+    readFile("style/ui-field-guide.css", "utf8"),
+    readFile("script/ui-field-guide.js", "utf8"),
+  ]);
   const contactScript = await readFile("script/contact.js", "utf8");
   const [weatherWorker, immersiveSiteCss] = await Promise.all([
     readFile("cloudflare/weather.ts", "utf8"),
@@ -718,6 +723,30 @@ async function main() {
     /\.page-guides \.guide-article \.guide-section,[\s\S]*?animation: rg-guide-enter/s.test(guidesCss) &&
     /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.page-guides[\s\S]*?animation: none !important;/s.test(guidesCss),
     "farmer guide hub and article sections animate while respecting reduced-motion preferences");
+
+  check(uiFieldGuidePage.includes('<body class="page-ui-field-guide">') &&
+    uiFieldGuidePage.includes('href="/style/ui-field-guide.css') &&
+    uiFieldGuidePage.includes('src="/script/ui-field-guide.js') &&
+    uiFieldGuidePage.includes('href="/guides.html"') &&
+    uiFieldGuidePage.includes('data-interaction-select="tabs"') &&
+    uiFieldGuidePage.includes('data-interaction-select="menu"') &&
+    uiFieldGuidePage.includes('data-interaction-select="toggle"') &&
+    uiFieldGuidePage.includes('data-interaction-select="button"') &&
+    uiFieldGuidePage.includes('data-interaction-select="range"') &&
+    uiFieldGuidePage.includes('Illustrative checklist — not visitor analytics.') &&
+    uiFieldGuideCss.includes('@media (prefers-reduced-motion: no-preference)') &&
+    uiFieldGuideCss.includes('@media (prefers-reduced-motion: reduce)') &&
+    uiFieldGuideCss.includes('.ui-pattern-card') &&
+    uiFieldGuideScript.includes('aria-checked') &&
+    uiFieldGuideScript.includes('event.key === "Escape"') &&
+    uiFieldGuideScript.includes('ArrowLeft') &&
+    uiFieldGuideScript.includes('onLangChange'),
+    "interactive UI field guide includes bilingual live demos, keyboard support and reduced-motion styling");
+  check(guidesHub.includes('href="/ui-field-guide.html"') &&
+    /href="\/ui-field-guide\.html"/.test((await readFile("scripts/generate-guides.mjs", "utf8"))) &&
+    (await readFile("sitemap.xml", "utf8")).includes("https://rategpt.cv/ui-field-guide.html") &&
+    (await readFile("public/sitemap.xml", "utf8")).includes("https://rategpt.cv/ui-field-guide.html"),
+    "UI field guide is discoverable from the Guides hub, survives guide regeneration and is listed in both sitemaps");
 
   check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
     !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),
