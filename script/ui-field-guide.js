@@ -275,6 +275,35 @@ if (root) {
   });
   toastClose?.addEventListener("click", hideToast);
 
+
+  // Skeleton preview swaps to illustrative content when ready.
+  const skeletonDemo = root.querySelector("#ui-skeleton-demo");
+  const skeletonLoading = root.querySelector("#ui-skeleton-loading");
+  const skeletonResult = root.querySelector("#ui-skeleton-result");
+  const skeletonButton = root.querySelector("#ui-skeleton-button");
+  let skeletonActive = false;
+  function renderSkeletonState() {
+    if (!skeletonButton) return;
+    skeletonButton.textContent = skeletonActive ? copy("Loading preview…", "प्रीव्यू लोड हो रहा है…") : copy("Preview loading state", "लोडिंग स्टेट देखें");
+  }
+  skeletonButton?.addEventListener("click", () => {
+    if (skeletonActive) return;
+    skeletonActive = true;
+    skeletonDemo.setAttribute("aria-busy", "true");
+    skeletonLoading.hidden = false;
+    skeletonResult.hidden = true;
+    skeletonButton.disabled = true;
+    renderSkeletonState();
+    window.setTimeout(() => {
+      skeletonActive = false;
+      skeletonDemo.setAttribute("aria-busy", "false");
+      skeletonLoading.hidden = true;
+      skeletonResult.hidden = false;
+      skeletonButton.disabled = false;
+      renderSkeletonState();
+    }, 800);
+  });
+
   // Keep dynamic demo messages in the selected site language.
   onLangChange(() => {
     if (menuTrigger && menuTrigger.getAttribute("aria-expanded") !== "true") setMenuOpen(false);
