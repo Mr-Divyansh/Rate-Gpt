@@ -228,6 +228,53 @@ if (root) {
     if (cropList && !cropList.hidden && !cropList.contains(event.target) && !cropQuery?.contains(event.target)) closeCropSuggestions();
   });
 
+
+  // Loading state prevents repeated submission and confirms completion.
+  const loadingButton = root.querySelector("#ui-loading-button");
+  const loadingFeedback = root.querySelector("#ui-loading-feedback");
+  let loadingActive = false;
+  function renderLoadingState() {
+    if (!loadingButton || !loadingFeedback) return;
+    loadingButton.textContent = loadingActive ? copy("Loading…", "लोड हो रहा है…") : copy("Load sample data", "उदाहरण डेटा लोड करें");
+    if (!loadingActive && loadingFeedback.dataset.done === "true") {
+      loadingFeedback.textContent = copy("Sample data loaded. You can try again.", "उदाहरण डेटा लोड हो गया। आप फिर से आज़मा सकते हैं।");
+    } else if (!loadingActive) {
+      loadingFeedback.textContent = copy("Ready when you are.", "आपके क्लिक का इंतज़ार है।");
+    } else {
+      loadingFeedback.textContent = copy("Please wait — the demo is loading.", "रुकें — डेमो लोड हो रहा है।");
+    }
+  }
+  loadingButton?.addEventListener("click", () => {
+    if (loadingActive) return;
+    loadingActive = true;
+    loadingFeedback.dataset.done = "false";
+    loadingButton.disabled = true;
+    renderLoadingState();
+    window.setTimeout(() => {
+      loadingActive = false;
+      loadingButton.disabled = false;
+      loadingFeedback.dataset.done = "true";
+      renderLoadingState();
+    }, 700);
+  });
+
+  // Toast message has timed and manual dismissal.
+  const toastButton = root.querySelector("#ui-toast-button");
+  const toastMessage = root.querySelector("#ui-toast-message");
+  const toastClose = root.querySelector("#ui-toast-close");
+  let toastTimer = 0;
+  function hideToast() {
+    if (toastMessage) toastMessage.hidden = true;
+    window.clearTimeout(toastTimer);
+  }
+  toastButton?.addEventListener("click", () => {
+    if (!toastMessage) return;
+    toastMessage.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(hideToast, 4000);
+  });
+  toastClose?.addEventListener("click", hideToast);
+
   // Keep dynamic demo messages in the selected site language.
   onLangChange(() => {
     if (menuTrigger && menuTrigger.getAttribute("aria-expanded") !== "true") setMenuOpen(false);
