@@ -304,6 +304,34 @@ if (root) {
     }, 800);
   });
 
+
+  // Progress text, percent and ARIA value always describe the same step.
+  const progressTrack = root.querySelector("#ui-progress-track");
+  const progressStep = root.querySelector("#ui-progress-step");
+  const progressPercent = root.querySelector("#ui-progress-percent");
+  const progressCopy = root.querySelector("#ui-progress-copy");
+  const progressNext = root.querySelector("#ui-progress-next");
+  let currentProgressStep = 1;
+  function renderProgress() {
+    if (!progressTrack || !progressStep || !progressPercent || !progressCopy || !progressNext) return;
+    const messages = [
+      ["Choose your location.", "अपनी जगह चुनें।"],
+      ["Choose a market.", "मंडी चुनें।"],
+      ["Review your selection.", "अपना चयन जाँचें।"],
+    ];
+    progressTrack.dataset.step = String(currentProgressStep);
+    progressTrack.setAttribute("aria-valuenow", String(currentProgressStep));
+    progressStep.textContent = copy("Step " + currentProgressStep + " of 3", "चरण " + currentProgressStep + " / 3");
+    progressPercent.textContent = Math.round((currentProgressStep / 3) * 100) + "%";
+    progressCopy.textContent = getLang() === "hi" ? messages[currentProgressStep - 1][1] : messages[currentProgressStep - 1][0];
+    progressNext.textContent = currentProgressStep === 3 ? copy("Start again", "फिर शुरू करें") : copy("Next step", "अगला चरण");
+  }
+  progressNext?.addEventListener("click", () => {
+    currentProgressStep = currentProgressStep === 3 ? 1 : currentProgressStep + 1;
+    renderProgress();
+  });
+  renderProgress();
+
   // Keep dynamic demo messages in the selected site language.
   onLangChange(() => {
     if (menuTrigger && menuTrigger.getAttribute("aria-expanded") !== "true") setMenuOpen(false);
