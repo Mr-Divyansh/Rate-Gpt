@@ -323,6 +323,50 @@ try {
     assert.deepEqual(ignoreRecordedAdSenseProviderErrors(guideArticleErrors, guideArticleAdSenseProviderFailures), [], viewport.name + ": guide article must not emit app or CSP console errors");
     await guideArticlePage.close();
 
+    // Verify the interactive UI field guide is shipped, animated and keyboard-operable.
+    const uiFieldGuidePage = await browser.newPage({
+      viewport: { width: viewport.width, height: viewport.height },
+    });
+    const uiFieldGuideErrors = [];
+    let uiFieldGuideAdSenseFailures = 0;
+    uiFieldGuidePage.on("pageerror", (error) => uiFieldGuideErrors.push(error.message));
+    uiFieldGuidePage.on("console", (message) => {
+      if (message.type() === "error") uiFieldGuideErrors.push(message.text());
+    });
+    uiFieldGuidePage.on("response", (response) => {
+      const url = new URL(response.url());
+      if (url.hostname === "pagead2.googlesyndication.com" && response.status() >= 500) {
+        uiFieldGuideAdSenseFailures += 1;
+      }
+    });
+    const uiFieldGuideResponse = await uiFieldGuidePage.goto(baseUrl + "/ui-field-guide.html", {
+      waitUntil: "domcontentloaded",
+      timeout: 45_000,
+    });
+    assert.equal(uiFieldGuideResponse?.status(), 200, viewport.name + ": UI field guide must return HTTP 200");
+    const fieldGuideMotion = await uiFieldGuidePage.locator(".ui-lab-intro").evaluate((element) => getComputedStyle(element).animationName);
+    assert.equal(fieldGuideMotion, "ui-panel-in", viewport.name + ": UI field guide intro must animate");
+    await uiFieldGuidePage.locator('[data-snapshot-tab="analytics"]').click();
+    assert.equal(await uiFieldGuidePage.locator('[data-snapshot-panel="analytics"]').isVisible(), true, viewport.name + ": analytics snapshot tab must reveal its panel");
+    await uiFieldGuidePage.locator('[data-snapshot-tab="overview"]').click();
+    await uiFieldGuidePage.locator(".ui-menu-trigger").click();
+    assert.equal(await uiFieldGuidePage.locator(".ui-menu-trigger").getAttribute("aria-expanded"), "true", viewport.name + ": menu demo must open");
+    await uiFieldGuidePage.keyboard.press("Escape");
+    assert.equal(await uiFieldGuidePage.locator(".ui-menu-trigger").getAttribute("aria-expanded"), "false", viewport.name + ": Escape must close menu demo");
+    assert.equal(await uiFieldGuidePage.evaluate(() => document.activeElement?.classList.contains("ui-menu-trigger")), true, viewport.name + ": Escape must restore menu trigger focus");
+    await uiFieldGuidePage.locator(".ui-switch").click();
+    assert.equal(await uiFieldGuidePage.locator(".ui-switch").getAttribute("aria-checked"), "true", viewport.name + ": switch demo must update semantic state");
+    await uiFieldGuidePage.locator(".ui-tap-button").click();
+    assert.equal(await uiFieldGuidePage.locator(".ui-tap-count strong").textContent(), "1", viewport.name + ": button demo must count an activation");
+    await uiFieldGuidePage.locator("#ui-arrival-range").press("ArrowRight");
+    assert.notEqual(await uiFieldGuidePage.locator("#ui-arrival-output").textContent(), "50%", viewport.name + ": range demo must update its displayed value");
+    await uiFieldGuidePage.locator('[data-lang="hi"]').click();
+    assert.equal(await uiFieldGuidePage.locator(".ui-lab-intro h1").textContent(), "छोटे इंटरैक्शन, अब साफ़ दिखाई देंगे।", viewport.name + ": UI field guide must translate to Hindi");
+    await uiFieldGuidePage.locator('[data-lang="en"]').click();
+    assert.deepEqual(ignoreRecordedAdSenseProviderErrors(uiFieldGuideErrors, uiFieldGuideAdSenseFailures), [], viewport.name + ": UI field guide must not emit app or CSP console errors");
+    pass(viewport.name + ": UI field guide tabs, menu, switch, button, slider and bilingual UI work");
+    await uiFieldGuidePage.close();
+
     if (viewport.name === "desktop") {
       const reducedMotionPage = await browser.newPage({
         viewport: { width: viewport.width, height: viewport.height },
