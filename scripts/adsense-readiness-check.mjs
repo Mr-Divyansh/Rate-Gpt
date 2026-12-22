@@ -168,9 +168,6 @@ const publicSitemap = await readFile("public/sitemap.xml", "utf8");
 check(sitemap.includes("<loc>https://rategpt.cv/data-sources.html</loc>"), "Sitemap includes the Data Sources page");
 check(publicSitemap === sitemap, "Public sitemap matches the root sitemap");
 
-console.log("\nAdSense readiness checks: " + passed + " passed, " + failed + " failed");
-if (failed > 0) process.exitCode = 1;
-
 const adUnitsScript = await readFile("script/adsense-units.js", "utf8");
 check(
   adUnitsScript.includes('document.querySelectorAll("ins.adsbygoogle")') &&
@@ -187,3 +184,14 @@ for (const page of ["index.html", "mandi-prices.html"]) {
     page + " uses the CSP-compatible AdSense module without inline bootstrap JavaScript",
   );
 }
+
+for (const page of ["index.html", "mandi-prices.html"]) {
+  const html = pageContents.get(page) ?? "";
+  check(
+    (html.match(/<ins\\s+class="adsbygoogle"/g) ?? []).length === 1,
+    page + " contains exactly one configured manual AdSense display slot",
+  );
+}
+
+console.log("\\nAdSense readiness checks: " + passed + " passed, " + failed + " failed");
+if (failed > 0) process.exitCode = 1;
