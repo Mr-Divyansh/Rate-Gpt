@@ -68,7 +68,7 @@
 .alternative-market > p { margin: 0; color: var(--muted); font-size: .88rem; }
 .alternative-market .btn { justify-self: start; min-height: 38px; }
 .results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 24px; }
-.results-head h2 { overflow-wrap: anywhere; }
+.results-head h2 { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .count { margin-top: 6px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .unit-note { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9375rem; }
 
@@ -2834,6 +2834,12 @@ html[data-theme="dark"] .page-prices .results-head .unit-field label {
 @media (max-width: 560px) {
   .page-prices .mobile-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .page-prices .results {
+    gap: 12px;
+  }
+  .page-prices .mobile-list {
+    gap: 8px;
   }
 }
 

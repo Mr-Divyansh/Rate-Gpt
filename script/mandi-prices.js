@@ -16,7 +16,10 @@ import {
   createCsvFilename, fetchAllMatchingRecords, recordsToCsv,
 } from "./csv-export.js";
 import { commodityImageUrl, resolveId } from "../scripts/commodity-image-map.js";
-import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";
+import {
+  convertPriceForUnit,
+  displayUnitForSource,
+} from "./price-units.js";
 
 const PAGE_SIZE = 10;
 const PRICE_HISTORY_DATES = indiaDateWindow(15);
@@ -755,10 +758,9 @@ function renderResults() {
 
   const busy = state.loading && state.records.length === 0;
   const unitControl = $("priceUnit");
-  const hasConvertibleRows = state.records.some((record) => isQuintalSourceUnit(record.source_unit));
   if (unitControl) {
-    unitControl.disabled = !hasConvertibleRows || busy;
-    unitControl.value = hasConvertibleRows ? state.priceUnit : "source";
+    unitControl.disabled = busy || state.records.length === 0;
+    unitControl.value = state.priceUnit;
   }
   let announcement = "";
 
@@ -797,7 +799,6 @@ function renderResults() {
     announcement = message;
   } else {
     const displayRecords = state.records.map((record) => {
-      const divisor = priceUnitDivisor(record.source_unit, state.priceUnit);
       return {
         ...record,
         display_unit: displayUnitForSource(
@@ -805,9 +806,9 @@ function renderResults() {
           state.priceUnit,
           t("results.unitUnavailable"),
         ),
-        min_price: record.min_price === null ? null : record.min_price / divisor,
-        max_price: record.max_price === null ? null : record.max_price / divisor,
-        modal_price: record.modal_price === null ? null : record.modal_price / divisor,
+        min_price: convertPriceForUnit(record.min_price, record.source_unit, state.priceUnit),
+        max_price: convertPriceForUnit(record.max_price, record.source_unit, state.priceUnit),
+        modal_price: convertPriceForUnit(record.modal_price, record.source_unit, state.priceUnit),
       };
     });
     const ctx = buildContext(displayRecords);

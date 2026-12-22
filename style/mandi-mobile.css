@@ -233,7 +233,9 @@
     max-width: none;
     font-size: clamp(1.2rem, 5.4vw, 1.55rem);
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
   }
 
   .page-prices .results-head .unit-field {
@@ -640,12 +642,14 @@
 
   .page-prices .results-head h2 {
     font-size: 1.15rem;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 
   .page-prices .results-head #priceUnit {
-    width: 116px;
+    width: 148px;
     padding-inline: 8px 30px;
-    font-size: .7rem;
+    font-size: .68rem;
   }
 
   .page-prices .price-card {

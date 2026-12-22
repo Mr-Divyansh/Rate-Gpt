@@ -20,7 +20,8 @@ async function main(): Promise<void> {
     "the mandi page loads source-aware daily aggregates and visibly reports single-source, fallback and conflict states",
   );
   assert(
-    priceScript.includes('import { displayUnitForSource, isQuintalSourceUnit, priceUnitDivisor } from "./price-units.js";'),
+    priceScript.includes('convertPriceForUnit') &&
+      priceScript.includes('displayUnitForSource'),
     "the mandi results page uses the tested source-unit helpers",
   );
   assert(
@@ -29,13 +30,16 @@ async function main(): Promise<void> {
   );
   assert(
     /displayUnitForSource\(\r?\n\s+record\.source_unit,/.test(priceScript) &&
-      priceScript.includes("priceUnitDivisor(record.source_unit, state.priceUnit)"),
+      priceScript.includes("convertPriceForUnit(record.min_price, record.source_unit, state.priceUnit)") &&
+      priceScript.includes("convertPriceForUnit(record.modal_price, record.source_unit, state.priceUnit)"),
     "price labels and kilogram conversions both use each record's reported source unit",
   );
   assert(
-    page.includes('<option value="source" data-i18n="results.unitUnavailable">') &&
+    page.includes('<option value="quintal">₹ / Quintal (क्विंटल)</option>') &&
+      page.includes('<option value="kg">₹ / Kg (किलो)</option>') &&
+      !page.includes('<option value="source"') &&
       page.includes('id="alternativeMandis"'),
-    "the page starts with an honest unknown-unit label and a dedicated alternate-market region",
+    "the page offers quintal and kilogram units and a dedicated alternate-market region",
   );
   assert(
     priceScript.includes('record.market === selectedMarket') &&

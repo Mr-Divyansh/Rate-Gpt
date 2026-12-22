@@ -5,6 +5,13 @@ export function isQuintalSourceUnit(unit) {
     /(?:rs\.?|₹)\s*\/\s*(?:per\s*)?quintal/i.test(normalized);
 }
 
+export function isKgSourceUnit(unit) {
+  if (typeof unit !== "string" || !unit.trim()) return false;
+  const normalized = unit.trim();
+  return /^(?:kg|kilogram|kilograms)$/i.test(normalized) ||
+    /(?:rs\.?|₹)\s*\/\s*(?:per\s*)?(?:kg|kilogram|kilograms)/i.test(normalized);
+}
+
 export function hasReportedSourceUnit(unit) {
   return typeof unit === "string" &&
     unit.trim().length > 0 &&
@@ -12,12 +19,25 @@ export function hasReportedSourceUnit(unit) {
 }
 
 export function displayUnitForSource(unit, preferredUnit = "quintal", unknownLabel = "Unit not provided by source") {
-  if (isQuintalSourceUnit(unit)) {
-    return preferredUnit === "kg" ? "₹ / kg" : "₹ / Quintal";
+  if (isQuintalSourceUnit(unit) || isKgSourceUnit(unit)) {
+    return preferredUnit === "kg" ? "₹ / Kg (किलो)" : "₹ / Quintal (क्विंटल)";
   }
   return hasReportedSourceUnit(unit) ? unit.trim() : unknownLabel;
 }
 
 export function priceUnitDivisor(unit, preferredUnit = "quintal") {
-  return isQuintalSourceUnit(unit) && preferredUnit === "kg" ? 100 : 1;
+  if (isQuintalSourceUnit(unit)) return preferredUnit === "kg" ? 100 : 1;
+  if (isKgSourceUnit(unit)) return 1;
+  return 1;
+}
+
+export function convertPriceForUnit(price, sourceUnit, preferredUnit = "quintal") {
+  if (price === null || price === undefined) return null;
+  if (isQuintalSourceUnit(sourceUnit)) {
+    return preferredUnit === "kg" ? price / 100 : price;
+  }
+  if (isKgSourceUnit(sourceUnit)) {
+    return preferredUnit === "quintal" ? price * 100 : price;
+  }
+  return price;
 }
