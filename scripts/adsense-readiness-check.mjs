@@ -188,10 +188,10 @@ for (const page of ["index.html", "mandi-prices.html"]) {
 for (const page of ["index.html", "mandi-prices.html"]) {
   const html = pageContents.get(page) ?? "";
   check(
-    (html.match(/<ins\\s+class="adsbygoogle"/g) ?? []).length === 1,
+    (html.match(/<ins\s+class="adsbygoogle"/g) ?? []).length === 1,
     page + " contains exactly one configured manual AdSense display slot",
   );
 }
 
-console.log("\\nAdSense readiness checks: " + passed + " passed, " + failed + " failed");
+console.log("\nAdSense readiness checks: " + passed + " passed, " + failed + " failed");
 if (failed > 0) process.exitCode = 1;
