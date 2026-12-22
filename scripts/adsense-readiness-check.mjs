@@ -138,6 +138,8 @@ check(
   "Privacy Policy's visible fallback date matches its English and Hindi date attributes",
 );
 
+check(privacy.split("A responsive manual Display ad unit is placed on the homepage and Mandi Prices page.").length - 1 === 2 && !privacy.includes("No manually configured display ad-slot IDs are present"), "Privacy Policy English language attribute and fallback both accurately describe the configured homepage and Mandi Prices display ad unit");
+
 const terms = pageContents.get("terms.html") ?? "";
 check(
   terms.includes("resource ID 9ef84268-d588-465a-a308-a864a43d0070") &&
