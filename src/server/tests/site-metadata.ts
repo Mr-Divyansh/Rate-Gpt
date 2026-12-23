@@ -27,6 +27,8 @@ const pages = [
   ["guide-how-indian-mandi-prices-are-collected.html", "https://rategpt.cv/guide-how-indian-mandi-prices-are-collected.html"],
   ["guide-understanding-mandi-price-fluctuations.html", "https://rategpt.cv/guide-understanding-mandi-price-fluctuations.html"],
   ["guide-reading-historical-price-trends.html", "https://rategpt.cv/guide-reading-historical-price-trends.html"],
+  ["guide-understanding-agmarknet-data.html", "https://rategpt.cv/guide-understanding-agmarknet-data.html"],
+  ["guide-understanding-market-arrivals-and-data-limits.html", "https://rategpt.cv/guide-understanding-market-arrivals-and-data-limits.html"],
 ] as const;
 
 let passed = 0;

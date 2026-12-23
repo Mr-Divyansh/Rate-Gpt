@@ -738,4 +738,132 @@ export const GUIDES = [
     sources: ["agmarknet", "datagov"],
     related: ["understanding-mandi-price-fluctuations", "keep-your-own-price-record", "reading-mandi-price-reports"],
   },
+
+  /* ------------------------------------------------------------------ 11 */
+  {
+    slug: "understanding-agmarknet-data",
+    title: [
+      "Understanding AGMARKNET and OGD mandi data: what it includes and what it does not",
+      "AGMARKNET और OGD मंडी डेटा को समझें: इसमें क्या शामिल है और क्या नहीं",
+    ],
+    description: [
+      "How the Government of India's Open Government Data (OGD) mandi price resource relates to AGMARKNET, why directory lists are not price feeds, and why two sites quoting the same feed are not independent confirmation.",
+      "भारत सरकार का Open Government Data (OGD) मंडी भाव संसाधन AGMARKNET से कैसे जुड़ा है, डायरेक्टरी सूची भाव फ़ीड क्यों नहीं है, और एक ही फ़ीड दिखाने वाली दो वेबसाइटें स्वतंत्र पुष्टि क्यों नहीं मानी जातीं।",
+    ],
+    summary: [
+      "What AGMARKNET and data.gov.in publish, how shared data lineage works, and how to avoid misreading directory entries as live trades.",
+      "AGMARKNET और data.gov.in क्या प्रकाशित करते हैं, साझा डेटा स्रोत का अर्थ क्या है, और डायरेक्टरी प्रविष्टि को लाइव सौदा समझने से कैसे बचें।",
+    ],
+    takeaways: [
+      ["On Rate-GPT, the OGD daily mandi resource supplies price observations, while AGMARKNET 2.0 supplies location and crop directory filters only.",
+       "Rate-GPT पर OGD दैनिक मंडी संसाधन भाव रिकॉर्ड देता है, जबकि AGMARKNET 2.0 केवल स्थान और फसल की डायरेक्टरी सूची देता है।"],
+      ["Multiple apps showing the same AGMARKNET/OGD figure share one upstream source; seeing the same number twice is not independent verification.",
+       "एक ही AGMARKNET/OGD संख्या दिखाने वाले कई ऐप एक ही मूल स्रोत पर निर्भर हैं; दो जगह एक ही आँकड़ा दिखना स्वतंत्र सत्यापन नहीं है।"],
+      ["All government datasets remain governed by their official source metadata and the Government Open Data License - India (GODL-India).",
+       "सभी सरकारी डेटासेट अपने आधिकारिक स्रोत मेटाडेटा और Government Open Data License - India (GODL-India) के अधीन रहते हैं।"],
+    ],
+    sections: [
+      {
+        heading: ["Two different public resources", "दो अलग सार्वजनिक संसाधन"],
+        paragraphs: [
+          ["India's public agricultural market ecosystem publishes separate kinds of information. The Open Government Data (OGD) Platform India resource titled “Current Daily Price of Various Commodities from Various Markets (Mandi)” (resource ID 9ef84268-d588-465a-a308-a864a43d0070) provides daily reported price records: minimum, maximum and modal prices alongside commodity, variety, grade, market and arrival date.",
+           "भारत का सार्वजनिक कृषि बाज़ार तंत्र अलग-अलग प्रकार की जानकारी प्रकाशित करता है। Open Government Data (OGD) Platform India का “Current Daily Price of Various Commodities from Various Markets (Mandi)” संसाधन (ID: 9ef84268-d588-465a-a308-a864a43d0070) दैनिक दर्ज भाव रिकॉर्ड देता है: न्यूनतम, अधिकतम और मॉडल भाव, साथ में फसल, किस्म, ग्रेड, मंडी और आवक की तारीख।"],
+          ["Separately, the AGMARKNET 2.0 directory lists states, districts, markets and commodities for selector menus. Listing a market inside a directory does not guarantee that the market reported a price on any particular date.",
+           "इसके अलग, AGMARKNET 2.0 डायरेक्टरी में फ़िल्टर मेनू के लिए राज्यों, ज़िलों, मंडियों और फसलों के नाम होते हैं। किसी मंडी का नाम डायरेक्टरी में होना इस बात की गारंटी नहीं देता कि उस दिन वहाँ का कोई भाव रिकॉर्ड प्रकाशित हुआ है।"],
+        ],
+      },
+      {
+        heading: ["Why shared lineage matters", "साझा मूल स्रोत क्यों मायने रखता है"],
+        paragraphs: [
+          ["Many Indian websites, research notebooks and mobile apps read from the same AGMARKNET or OGD daily report. If a mandi uploaded a late entry, typed a decimal incorrectly or skipped a holiday, every downstream website displaying that resource will show the exact same error or gap.",
+           "भारत की कई वेबसाइटें, शोध परियोजनाएँ और मोबाइल ऐप एक ही AGMARKNET या OGD दैनिक रिपोर्ट से डेटा लेते हैं। यदि किसी मंडी ने देरी से प्रविष्टि भेजी, कोई अंक गलत टाइप किया या छुट्टी के कारण रिकॉर्ड नहीं भेजा, तो उसी स्रोत से डेटा दिखाने वाली हर वेबसाइट पर वही त्रुटि या कमी दिखेगी।"],
+          ["When checking whether an unusual price is genuine, compare it with a local mandi receipt, an agriculture officer or the market committee itself rather than checking a second website that mirrors the same dataset.",
+           "किसी असामान्य भाव की पुष्टि करने के लिए उसी डेटासेट की नकल दिखाने वाली दूसरी वेबसाइट देखने के बजाय स्थानीय मंडी पर्ची, कृषि अधिकारी या मंडी समिति से पूछताछ करें।"],
+        ],
+      },
+      {
+        heading: ["Attribution and licence", "स्रोत श्रेय और लाइसेंस"],
+        paragraphs: [
+          ["The daily mandi price dataset is published by the Ministry of Agriculture and Farmers Welfare, Department of Agriculture and Farmers Welfare (Directorate of Marketing and Inspection) under the Government Open Data License - India (GODL-India). GODL-India allows lawful reuse with clear source attribution, and does not imply government endorsement of independent platforms like Rate-GPT.",
+           "दैनिक मंडी भाव डेटासेट कृषि एवं किसान कल्याण मंत्रालय, कृषि एवं किसान कल्याण विभाग (विपणन और निरीक्षण निदेशालय) द्वारा Government Open Data License - India (GODL-India) के अंतर्गत प्रकाशित किया जाता है। यह लाइसेंस स्पष्ट स्रोत श्रेय के साथ वैध उपयोग की अनुमति देता है, लेकिन इसका अर्थ Rate-GPT जैसे स्वतंत्र प्लेटफ़ॉर्म का सरकारी अनुमोदन नहीं है।"],
+        ],
+      },
+      {
+        heading: ["Key takeaways before relying on public data", "सार्वजनिक डेटा पर भरोसा करने से पहले मुख्य बातें"],
+        list: [
+          ["Verify dataset origin: Rate-GPT shows the official dataset name, resource ID and GODL-India licence link on the Data Sources page.",
+           "डेटासेट का मूल जाँचें: Rate-GPT डेटा स्रोत पेज पर आधिकारिक नाम, संसाधन ID और GODL-India लाइसेंस लिंक दिखाता है।"],
+          ["Treat directory lists and price feeds separately: a market appearing in a dropdown means it is known to the directory, not that it traded today.",
+           "डायरेक्टरी और भाव फ़ीड को अलग समझें: ड्रॉपडाउन में मंडी दिखने का मतलब केवल यह है कि वह डायरेक्टरी में दर्ज है, यह नहीं कि आज वहाँ कारोबार हुआ।"],
+          ["Keep independent status clear: Rate-GPT explains and organises public data; it is not an official government portal.",
+           "स्वतंत्र स्थिति स्पष्ट रखें: Rate-GPT सार्वजनिक डेटा को सरल बनाकर दिखाता है; यह आधिकारिक सरकारी पोर्टल नहीं है।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet", "datagov", "ogdLicense", "agriwelfare"],
+    related: ["how-rate-gpt-gets-its-data", "how-indian-mandi-prices-are-collected", "understanding-market-arrivals-and-data-limits"],
+  },
+
+  /* ------------------------------------------------------------------ 12 */
+  {
+    slug: "understanding-market-arrivals-and-data-limits",
+    title: [
+      "Market arrival dates, missing records and data limitations explained",
+      "मंडी आवक तारीख, अनुपस्थित रिकॉर्ड और डेटा सीमाओं की समझ",
+    ],
+    description: [
+      "Why arrival date differs from fetch time, what missing days mean, why omitted price units block safe comparisons, and how to handle partial government market records carefully.",
+      "आवक तारीख और फ़ेच समय में अंतर क्या है, छूटे दिनों का क्या अर्थ होता है, इकाई न मिलने पर तुलना क्यों रोकी जाती है, और अधूरे सरकारी रिकॉर्ड को सावधानी से कैसे पढ़ें।",
+    ],
+    summary: [
+      "Practical checks for arrival dates, missing rows, omitted units and partial reporting in Indian mandi datasets.",
+      "भारतीय मंडी डेटासेट में आवक तारीख, छूटी पंक्तियों, गायब इकाइयों और अधूरी रिपोर्टिंग की व्यावहारिक जाँच।",
+    ],
+    takeaways: [
+      ["The Arrival Date belongs to the market report; the fetch timestamp only shows when Rate-GPT queried the API.",
+       "आवक तारीख बाज़ार रिपोर्ट की तारीख है; फ़ेच समय केवल यह बताता है कि Rate-GPT ने API से कब पूछताछ की।"],
+      ["A missing row means no record was published in that feed — it does not mean the price was zero or the market was closed.",
+       "किसी पंक्ति का न होना मतलब उस फ़ीड में रिकॉर्ड प्रकाशित नहीं हुआ — इसका अर्थ शून्य भाव या मंडी बंद होना नहीं है।"],
+      ["If the source omits the unit for a record, Rate-GPT refuses to invent one or rank markets using mixed units.",
+       "यदि स्रोत किसी रिकॉर्ड की इकाई नहीं देता, तो Rate-GPT न तो अपनी ओर से इकाई जोड़ता है और न ही गलत रैंकिंग करता है।"],
+    ],
+    sections: [
+      {
+        heading: ["Arrival date vs. fetch timestamp", "आवक तारीख बनाम फ़ेच समय"],
+        paragraphs: [
+          ["Every price record returned by the OGD mandi resource carries an Arrival Date describing when the reported market arrival occurred. Separately, Rate-GPT displays when the request was retrieved from the API. A fresh fetch timestamp taken this morning does not turn a three-day-old Arrival Date into today's live rate.",
+           "OGD मंडी संसाधन से मिलने वाले हर भाव रिकॉर्ड पर एक आवक तारीख होती है जो बताती है कि रिपोर्ट की गई आवक किस दिन की है। इसके अलग, Rate-GPT यह दिखाता है कि API से जानकारी कब मँगाई गई। आज सुबह का ताज़ा फ़ेच समय तीन दिन पुरानी आवक तारीख को आज का लाइव भाव नहीं बना देता।"],
+        ],
+      },
+      {
+        heading: ["Why records are sometimes missing", "रिकॉर्ड कभी-कभी क्यों नहीं मिलते"],
+        list: [
+          ["Weekly closures and public holidays: many mandis pause auctions on specific days of the week or during local festivals.",
+           "साप्ताहिक अवकाश और त्योहार: कई मंडियाँ सप्ताह के तय दिन या स्थानीय त्योहारों पर नीलामी बंद रखती हैं।"],
+          ["Delayed data entry: market staff may submit auction summaries later in the day or the following morning.",
+           "देरी से डेटा प्रविष्टि: मंडी कर्मचारी नीलामी का सारांश देर शाम या अगली सुबह दर्ज कर सकते हैं।"],
+          ["Temporary feed outages: public APIs occasionally time out, return partial pages or skip individual districts.",
+           "अस्थायी तकनीकी बाधा: सार्वजनिक API कभी-कभी धीमे पड़ जाते हैं, अधूरे पेज देते हैं या किसी ज़िले को छोड़ देते हैं।"],
+          ["Unreported private trades: direct farm-gate purchases outside regulated market yards do not appear in daily mandi reports.",
+           "निजी सौदे दर्ज न होना: मंडी परिसर के बाहर सीधे खेत से हुए सौदे दैनिक मंडी रिपोर्ट में शामिल नहीं होते।"],
+        ],
+      },
+      {
+        heading: ["Missing units and why comparisons stop", "गायब इकाइयाँ और तुलना क्यों रोकी जाती है"],
+        paragraphs: [
+          ["Most wholesale grain and pulse observations are published per quintal, while some fruits, flowers or coconuts use other units. Occasionally an upstream API response omits the unit field entirely. Rather than guessing “per quintal”, Rate-GPT displays that the unit was not provided by the source and skips cross-market modal price rankings and spread summaries for those records.",
+           "ज़्यादातर अनाज और दालों के थोक भाव प्रति क्विंटल में प्रकाशित होते हैं, जबकि कुछ फल, फूल या नारियल अलग इकाइयों में हो सकते हैं। कभी-कभी API उत्तर में इकाई फ़ील्ड बिल्कुल नहीं आती। अपनी ओर से 'प्रति क्विंटल' मान लेने के बजाय, Rate-GPT स्पष्ट लिखता है कि स्रोत ने इकाई नहीं दी है और ऐसे रिकॉर्ड के लिए क्रॉस-मंडी रैंकिंग व अंतर सारांश छोड़ देता है।"],
+        ],
+      },
+      {
+        heading: ["Example of reading a gap honestly", "डेटा अंतराल को ईमानदारी से पढ़ने का उदाहरण"],
+        paragraphs: [
+          ["Example only, not a real record: suppose District X shows onion prices on Monday and Thursday, with nothing on Tuesday or Wednesday. You should not fill the empty days with Monday's price or draw a straight line pretending trading stayed flat. Simply note that two observations were published across four days and confirm current rates locally before arranging transport.",
+           "केवल उदाहरण, असली रिकॉर्ड नहीं: मान लें ज़िला X में प्याज़ का भाव सोमवार और गुरुवार को दिखता है, जबकि मंगलवार और बुधवार को कुछ नहीं। खाली दिनों को सोमवार के भाव से नहीं भरना चाहिए और न ही सीधी रेखा खींचकर मान लेना चाहिए कि बाज़ार स्थिर रहा। बस यह दर्ज करें कि चार दिनों में दो रिकॉर्ड प्रकाशित हुए और ढुलाई तय करने से पहले स्थानीय मंडी से ताज़ा भाव की पुष्टि करें।"],
+        ],
+      },
+    ],
+    sources: ["datagov", "agmarknet", "ogdLicense"],
+    related: ["reading-mandi-price-reports", "reading-historical-price-trends", "understanding-agmarknet-data"],
+  },
 ];

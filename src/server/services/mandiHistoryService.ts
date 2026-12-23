@@ -66,8 +66,47 @@ type HistoryFilters = {
   limit?: number;
 };
 
+const MONGO_RETRY_COOLDOWN_MS = 60_000;
+
 let clientPromise: Promise<MongoClient> | null = null;
 let indexesReady: Promise<void> | null = null;
+let mongoRetryAfter = 0;
+let lastMongoFailureReason: string | null = null;
+let lastMongoLogAt = 0;
+
+export class MongoStorageUnavailableError extends Error {
+  constructor(readonly reason: string, readonly retryAfterSeconds: number) {
+    super(`MongoDB history storage is temporarily unavailable (${reason}).`);
+    this.name = "MongoStorageUnavailableError";
+  }
+}
+
+export function classifyMongoFailure(error: unknown): string {
+  const err = error as { name?: string; message?: string; reason?: { servers?: Map<string, { error?: { message?: string } }> } } | null;
+  const msg = String(err?.message ?? "");
+  if (/ssl alert|tlsv1 alert|ERR_SSL|HANDSHAKE_FAILURE/i.test(msg)) {
+    return "atlas-ip-allowlist-or-tls";
+  }
+  const servers = err?.reason?.servers;
+  if (servers && typeof servers.values === "function") {
+    for (const s of servers.values()) {
+      const serverMsg = String(s?.error?.message ?? "");
+      if (/ssl alert|tlsv1 alert|ERR_SSL|HANDSHAKE_FAILURE/i.test(serverMsg)) {
+        return "atlas-ip-allowlist-or-tls";
+      }
+    }
+  }
+  if (/ENOTFOUND|EAI_AGAIN|querySrv/i.test(msg)) return "dns-lookup-failed";
+  if (/auth/i.test(msg)) return "authentication-failed";
+  if (err?.name === "MongoServerSelectionError" || /timed out/i.test(msg)) {
+    return "server-selection-timeout";
+  }
+  return "connection-failed";
+}
+
+function getMongoRetryAfterSeconds(): number {
+  return Math.max(0, Math.ceil((mongoRetryAfter - Date.now()) / 1000));
+}
 
 function getMongoUri(): string {
   const uri = process.env.MONGODB_URI?.trim();
@@ -75,18 +114,42 @@ function getMongoUri(): string {
   return uri;
 }
 
-async function getDatabase(): Promise<Db> {
+async function getDatabase(options: { bypassCooldown?: boolean } = {}): Promise<Db> {
+  if (!options.bypassCooldown && Date.now() < mongoRetryAfter) {
+    throw new MongoStorageUnavailableError(
+      lastMongoFailureReason ?? "connection-failed",
+      getMongoRetryAfterSeconds(),
+    );
+  }
   if (!clientPromise) {
     const client = new MongoClient(getMongoUri(), {
       maxPoolSize: 5,
       minPoolSize: 0,
-      serverSelectionTimeoutMS: 10_000,
-      connectTimeoutMS: 10_000,
+      serverSelectionTimeoutMS: 5_000,
+      connectTimeoutMS: 5_000,
       retryWrites: true,
     });
-    clientPromise = client.connect().catch((error) => {
+    clientPromise = client.connect().then((connected) => {
+      mongoRetryAfter = 0;
+      lastMongoFailureReason = null;
+      return connected;
+    }).catch((error) => {
       clientPromise = null;
-      throw error;
+      // Close failed client so background topology monitors do not leak sockets/timers.
+      void client.close().catch(() => {});
+      const reason = classifyMongoFailure(error);
+      lastMongoFailureReason = reason;
+      mongoRetryAfter = Date.now() + MONGO_RETRY_COOLDOWN_MS;
+      if (Date.now() - lastMongoLogAt >= MONGO_RETRY_COOLDOWN_MS) {
+        lastMongoLogAt = Date.now();
+        console.info(
+          `[MongoDB] History storage unreachable (${reason}); live prices continue normally. Next retry in ${Math.round(MONGO_RETRY_COOLDOWN_MS / 1000)}s.`,
+        );
+      }
+      throw new MongoStorageUnavailableError(
+        reason,
+        Math.round(MONGO_RETRY_COOLDOWN_MS / 1000),
+      );
     });
   }
   const client = await clientPromise;

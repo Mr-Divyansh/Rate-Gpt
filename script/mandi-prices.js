@@ -903,6 +903,24 @@ function renderMarketInsights(records) {
       : "The source omitted price units for these records, so cross-market modal price ranking and spread calculations are skipped to avoid misleading comparisons.";
     container.append(note);
   } else {
+    if (summary.missingUnitCount > 0) {
+      const partialNote = document.createElement("p");
+      partialNote.className = "market-insights-note";
+      partialNote.textContent = hi
+        ? `${summary.missingUnitCount.toLocaleString("en-IN")} रिकॉर्ड में इकाई नहीं मिली; उन्हें रैंकिंग और अंतर से बाहर रखा गया है।`
+        : `${summary.missingUnitCount.toLocaleString("en-IN")} loaded record(s) omitted a unit and were excluded from rankings and spreads.`;
+      container.append(partialNote);
+    }
+
+    if (summary.incompatibleUnitCommodities.length > 0) {
+      const unitNote = document.createElement("p");
+      unitNote.className = "market-insights-note";
+      unitNote.textContent = hi
+        ? `अलग-अलग इकाइयों के कारण तुलना रोकी गई: ${summary.incompatibleUnitCommodities.join(", ")}।`
+        : `Comparison skipped due to mixed units for: ${summary.incompatibleUnitCommodities.join(", ")}.`;
+      container.append(unitNote);
+    }
+
     if (summary.comparisons.length > 0) {
       const listHeading = document.createElement("h4");
       listHeading.textContent = hi
@@ -916,10 +934,11 @@ function renderMarketInsights(records) {
         const label = comp.highest.length > 1
           ? (hi ? `${comp.highest.length} मंडियाँ बराबर` : `${comp.highest.length} markets tied`)
           : `${top.market}${top.district ? `, ${top.district}` : ""}`;
-        const caveat = comp.mixedVariety
-          ? (hi ? " · अलग किस्में/ग्रेड शामिल" : " · includes mixed varieties/grades")
-          : "";
-        li.textContent = `${comp.commodity}: ${formatPrice(top.modal_price)} (${comp.sourceUnit}) — ${label} · ${top.arrival_date}${caveat}`;
+        const caveats = [];
+        if (comp.mixedVariety) caveats.push(hi ? "अलग किस्में/ग्रेड शामिल" : "mixed varieties/grades");
+        if (comp.mixedDates) caveats.push(hi ? "अलग आवक तारीखें" : "different arrival dates");
+        const caveatText = caveats.length ? ` · ${caveats.join(", ")}` : "";
+        li.textContent = `${comp.commodity}: ${formatPrice(top.modal_price)} (${comp.sourceUnit}) — ${label} · ${top.arrival_date}${caveatText}`;
         ul.append(li);
       }
       container.append(listHeading, ul);
@@ -943,9 +962,18 @@ function renderMarketInsights(records) {
 
   const foot = document.createElement("p");
   foot.className = "market-insights-foot";
-  foot.textContent = hi
-    ? "ध्यान दें: तुलना में ढुलाई, गुणवत्ता, नमी, कमीशन या तौल शुल्क शामिल नहीं हैं। कोई भी निर्णय लेने से पहले स्थानीय मंडी से पुष्टि करें।"
-    : "Caveat: comparisons exclude transport, quality, moisture, commission and weighing charges. Confirm actual rates with your local mandi.";
+  foot.append(
+    hi
+      ? "ध्यान दें: तुलना में ढुलाई, गुणवत्ता, नमी, कमीशन या तौल शुल्क शामिल नहीं हैं। कोई भी निर्णय लेने से पहले स्थानीय मंडी से पुष्टि करें। "
+      : "Caveat: comparisons exclude transport, quality, moisture, commission and weighing charges. Confirm actual rates with your local mandi. ",
+  );
+  const methodLink = document.createElement("a");
+  methodLink.href = "/data-sources.html";
+  methodLink.textContent = hi ? "पद्धति और स्रोत" : "Methodology & sources";
+  const limitsLink = document.createElement("a");
+  limitsLink.href = "/guide-understanding-market-arrivals-and-data-limits.html";
+  limitsLink.textContent = hi ? "डेटा सीमाएँ" : "Data limits guide";
+  foot.append(methodLink, " · ", limitsLink);
   container.append(foot);
 
   container.hidden = false;

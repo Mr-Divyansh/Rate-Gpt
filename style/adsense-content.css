@@ -1,10 +1,16 @@
 /* AdSense content styles - reusable ad placement styles */
 .ad-unit {
+  width: 100%;
   margin-block: clamp(24px, 4vw, 48px);
   text-align: center;
   max-width: 100%;
   margin-left: auto;
   margin-right: auto;
+}
+
+.ad-unit ins.adsbygoogle {
+  display: block;
+  width: 100%;
 }
 
 .ad-unit--large {
@@ -25,12 +31,12 @@
 }
 
 /* Recommended ad size responsiveness */
-@media (min-width: 768px) {
-  .ad-unit--large { max-width: 728px; }
-}
-
 @media (min-width: 480px) {
   .ad-unit { max-width: 468px; }
+}
+
+@media (min-width: 768px) {
+  .ad-unit--large { max-width: 728px; }
 }
 
 /* Optional: Ad label for transparency */

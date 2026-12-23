@@ -24,6 +24,8 @@ const publicPages = [
   "guide-how-indian-mandi-prices-are-collected.html",
   "guide-understanding-mandi-price-fluctuations.html",
   "guide-reading-historical-price-trends.html",
+  "guide-understanding-agmarknet-data.html",
+  "guide-understanding-market-arrivals-and-data-limits.html",
 ];
 
 let passed = 0;
@@ -73,6 +75,8 @@ const adPages = [
   "guide-how-indian-mandi-prices-are-collected.html",
   "guide-understanding-mandi-price-fluctuations.html",
   "guide-reading-historical-price-trends.html",
+  "guide-understanding-agmarknet-data.html",
+  "guide-understanding-market-arrivals-and-data-limits.html",
 ];
 
 for (const page of adPages) {
@@ -144,7 +148,7 @@ check(
 );
 
 check(
-  privacy.split("Last updated: 16 December 2026").length - 1 === 2 && privacy.includes('data-hi="अंतिम अपडेट: 16 दिसंबर 2026"'),
+  privacy.split("Last updated: 23 December 2026").length - 1 === 2 && privacy.includes('data-hi="अंतिम अपडेट: 23 दिसंबर 2026"'),
   "Privacy Policy's visible fallback date matches its English and Hindi date attributes",
 );
 
@@ -158,7 +162,7 @@ check(
   "Terms identify the exact OGD price resource and distinguish the AGMARKNET 2.0 directory from a price feed",
 );
 check(
-  terms.split("Last updated: 16 December 2026").length - 1 === 2 && terms.includes('data-hi="अंतिम अपडेट: 16 दिसंबर 2026"'),
+  terms.split("Last updated: 23 December 2026").length - 1 === 2 && terms.includes('data-hi="अंतिम अपडेट: 23 दिसंबर 2026"'),
   "Terms visible fallback date is current and matches its data attributes",
 );
 

@@ -362,8 +362,9 @@
     min-height: 0;
     height: 100%;
     max-height: 82px;
-    padding: 3px;
-    object-fit: contain;
+    padding: 0;
+    object-fit: cover;
+    object-position: center;
   }
 
   .page-prices .price-card-top {

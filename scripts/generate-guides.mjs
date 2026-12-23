@@ -278,6 +278,20 @@ ${cards}
         </p>
         <p class="guide-disclaimer" role="note" data-en="${escapeHtml(DISCLAIMER[0])}" data-hi="${escapeHtml(DISCLAIMER[1])}">${escapeHtml(DISCLAIMER[0])}</p>
       </section>
+      <section class="guide-research" aria-labelledby="research-heading">
+        ${bi("p", ["Future research framework", "भविष्य की शोध रूपरेखा"], 'class="eyebrow"')}
+        ${bi("h2", ["Field notes &amp; verified observations (not yet populated)", "फ़ील्ड नोट्स और सत्यापित अवलोकन (अभी प्रकाशित नहीं)"], 'id="research-heading"')}
+        ${bi("p", ["Rate-GPT does not currently publish first-hand mandi visit notes, farmer interviews or local case studies — and we do not fabricate them. This section documents our standards for any verified field research added in the future:", "Rate-GPT वर्तमान में कोई प्रत्यक्ष मंडी भ्रमण नोट्स, किसान साक्षात्कार या स्थानीय केस स्टडी प्रकाशित नहीं करता — और हम इन्हें काल्पनिक रूप से नहीं गढ़ते। यह अनुभाग भविष्य में जोड़े जाने वाले किसी भी सत्यापित फ़ील्ड शोध के मानक बताता है:"])}
+        <ul>
+          ${bi("li", ["Every field note must record the exact observation date, mandi location, and whether it represents a single lot or a general market observation.", "हर फ़ील्ड नोट में सटीक अवलोकन तारीख, मंडी का स्थान, और यह स्पष्ट होना चाहिए कि वह एक खेप से जुड़ा है या सामान्य बाज़ार अवलोकन है।"])}
+          ${bi("li", ["Any interview or photograph requires documented consent from the participant before publication.", "किसी भी साक्षात्कार या फ़ोटो के प्रकाशन से पहले प्रतिभागी की लिखित या स्पष्ट सहमति आवश्यक है।"])}
+          ${bi("li", ["First-hand observations will always be labelled separately from official government OGD/AGMARKNET records and corrected openly through Git history.", "प्रत्यक्ष अवलोकन हमेशा आधिकारिक सरकारी OGD/AGMARKNET रिकॉर्ड से अलग चिह्नित किए जाएँगे और सुधार Git इतिहास में पारदर्शी रहेंगे।"])}
+        </ul>
+        <p class="guide-trust-links">
+          <a href="/contact.html" data-en="Submit a correction or research note ↗" data-hi="सुधार या शोध नोट भेजें ↗">Submit a correction or research note ↗</a> ·
+          <a href="/editorial-policy.html" data-en="Read our editorial policy ↗" data-hi="हमारी संपादकीय नीति पढ़ें ↗">Read our editorial policy ↗</a>
+        </p>
+      </section>
       <a class="guide-feature-callout" href="/ui-field-guide.html">
         <span class="guide-feature-mark" aria-hidden="true">↗</span>
         <span class="guide-feature-copy">

@@ -47,20 +47,27 @@ export function summarizeModalComparison(records) {
     }
 
     const highestPrice = Math.max(...priced.map((record) => Number(record.modal_price)));
+    const lowestPrice = Math.min(...priced.map((record) => Number(record.modal_price)));
+    const mapRow = (record) => ({
+      market: record.market,
+      district: record.district ?? "",
+      state: record.state ?? "",
+      arrival_date: record.arrival_date ?? "",
+      variety: record.variety ?? null,
+      grade: record.grade ?? null,
+      min_price: record.min_price ?? null,
+      max_price: record.max_price ?? null,
+      modal_price: Number(record.modal_price),
+      source_unit: units[0],
+    });
     const highest = priced
       .filter((record) => Number(record.modal_price) === highestPrice)
-      .map((record) => ({
-        market: record.market,
-        district: record.district ?? "",
-        state: record.state ?? "",
-        arrival_date: record.arrival_date ?? "",
-        variety: record.variety ?? null,
-        grade: record.grade ?? null,
-        min_price: record.min_price ?? null,
-        max_price: record.max_price ?? null,
-        modal_price: Number(record.modal_price),
-        source_unit: units[0],
-      }));
+      .map(mapRow);
+    const lowest = priced
+      .filter((record) => Number(record.modal_price) === lowestPrice)
+      .map(mapRow);
+    const distinctDates = [...new Set(priced.map((record) => String(record.arrival_date ?? "").trim()).filter(Boolean))].sort();
+    const mixedDates = distinctDates.length > 1;
     const varietyKey = (record) => `${record.variety ?? ""}|${record.grade ?? ""}`.trim().toLocaleLowerCase();
     const mixedVariety = new Set(priced.map(varietyKey)).size > 1;
     return {
@@ -70,6 +77,10 @@ export function summarizeModalComparison(records) {
       sourceUnit: units[0],
       units,
       highest,
+      lowest,
+      priceSpread: highestPrice - lowestPrice,
+      distinctDates,
+      mixedDates,
       missingModal,
       recordCount: group.length,
       mixedVariety,
@@ -189,9 +200,13 @@ export function summarizeLoadedRecords(records) {
     .sort((a, b) => b.spread - a.spread)
     .slice(0, 3);
 
-  const comparisons = summarizeModalComparison(rows).filter(
+  const allComparisons = summarizeModalComparison(rows);
+  const comparisons = allComparisons.filter(
     (group) => group.comparable && group.recordCount >= 2,
   );
+  const incompatibleUnitCommodities = allComparisons
+    .filter((group) => group.reason === "incompatible-units")
+    .map((group) => group.commodity);
 
   return {
     observationCount: rows.length,
@@ -201,6 +216,7 @@ export function summarizeLoadedRecords(records) {
     latestDate: dates.at(-1) ?? null,
     missingUnitCount,
     unitComparisonSkipped: rows.length > 0 && missingUnitCount === rows.length,
+    incompatibleUnitCommodities,
     topSpreads: spreadsBySpread,
     comparisons,
   };

@@ -63,6 +63,8 @@ export default defineConfig(() => {
           guideHowIndianMandiPricesAreCollected: path.resolve(rootDir, "guide-how-indian-mandi-prices-are-collected.html"),
           guideUnderstandingMandiPriceFluctuations: path.resolve(rootDir, "guide-understanding-mandi-price-fluctuations.html"),
           guideReadingHistoricalPriceTrends: path.resolve(rootDir, "guide-reading-historical-price-trends.html"),
+          guideUnderstandingAgmarknetData: path.resolve(rootDir, "guide-understanding-agmarknet-data.html"),
+          guideUnderstandingMarketArrivalsAndDataLimits: path.resolve(rootDir, "guide-understanding-market-arrivals-and-data-limits.html"),
         },
       },
     },

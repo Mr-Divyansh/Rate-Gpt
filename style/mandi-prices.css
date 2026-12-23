@@ -2904,6 +2904,8 @@ html[data-theme="dark"] .page-prices .history-date-chip[aria-pressed="true"]{bac
 .page-prices .market-insights-list{margin:0;padding-left:18px;display:grid;gap:6px;color:#263c30;font-size:.88rem;line-height:1.45}
 .page-prices .market-insights-note{padding:10px 12px;border-left:3px solid #c99732;background:#fcf9f0;border-radius:8px;color:#5a4618}
 .page-prices .market-insights-foot{padding-top:8px;border-top:1px solid #e5ede4;font-size:.8rem;color:#5b6e62}
+.page-prices .market-insights-foot a{color:#176b49;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.page-prices .market-insights-foot a:focus-visible{outline:2px solid #176b49;outline-offset:2px;border-radius:3px}
 html[data-theme="dark"] .page-prices .market-insights{border-color:#385341;background:#16241b}
 html[data-theme="dark"] .page-prices .market-insights h3,html[data-theme="dark"] .page-prices .market-insights h4,html[data-theme="dark"] .page-prices .market-insights-stats dd{color:#edf5ee}
 html[data-theme="dark"] .page-prices .market-insights-lead,html[data-theme="dark"] .page-prices .market-insights-list,html[data-theme="dark"] .page-prices .market-insights-foot{color:#c9dacb}
@@ -2911,3 +2913,34 @@ html[data-theme="dark"] .page-prices .market-insights-stats>div{border-color:#34
 html[data-theme="dark"] .page-prices .market-insights-stats dt{color:#9eb8a3}
 html[data-theme="dark"] .page-prices .market-insights-note{border-left-color:#e0b553;background:#262317;color:#f1e3b8}
 html[data-theme="dark"] .page-prices .market-insights-foot{border-top-color:#2e4536}
+html[data-theme="dark"] .page-prices .market-insights-foot a{color:#8ad8a8}
+html[data-theme="dark"] .page-prices .market-insights-foot a:focus-visible{outline-color:#8ad8a8}
+
+/* Uniform, crisp crop card photography across all natural aspect ratios */
+.page-prices .price-card .crop-art {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  min-height: 128px;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f0f4ee;
+}
+.page-prices .price-card .crop-art .crop-photo {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 0;
+  filter: none;
+}
+html[data-theme="dark"] .page-prices .price-card .crop-art {
+  background: #1b2d22;
+}
+
+

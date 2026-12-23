@@ -8,7 +8,13 @@
 import { Router, Request, Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { getMandiHistorySyncStatus, getMandiPriceHistory, runMandiHistorySyncBatch } from "../services/mandiHistoryService.js";
+import {
+  classifyMongoFailure,
+  getMandiHistorySyncStatus,
+  getMandiPriceHistory,
+  MongoStorageUnavailableError,
+  runMandiHistorySyncBatch,
+} from "../services/mandiHistoryService.js";
 import {
   fetchLivePrices,
   GovernmentApiError,
@@ -22,6 +28,10 @@ import {
   normalizeAgmarknetStateName,
   searchAgmarknet2Commodities,
 } from "../services/agmarknet2Service.js";
+import {
+  fetchCedaFallbackPrices,
+  isCedaConfigured,
+} from "../services/cedaService.js";
 
 const router = Router();
 
@@ -297,6 +307,41 @@ router.get("/prices", async (req: Request, res: Response) => {
       "Latest government-reported prices fetched successfully",
     );
   } catch (err: any) {
+    const canTryCedaFallback =
+      err instanceof GovernmentApiError &&
+      err.httpStatus >= 500 &&
+      Boolean(parsed.data.commodity?.trim()) &&
+      isCedaConfigured();
+
+    if (canTryCedaFallback) {
+      try {
+        const fallback = await fetchCedaFallbackPrices({
+          commodity: parsed.data.commodity,
+          state: parsed.data.state
+            ? normalizeAgmarknetStateName(parsed.data.state)
+            : undefined,
+          district: parsed.data.district,
+          market: parsed.data.market,
+          limit: parsed.data.limit,
+          offset: parsed.data.offset,
+        });
+        if (fallback && fallback.records.length > 0) {
+          res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300, max-age=0");
+          return sendSuccess(
+            res,
+            fallback.records,
+            fallback.meta,
+            fallback.meta.fallbackNotice,
+          );
+        }
+      } catch (fallbackErr: any) {
+        console.info("[Route /prices] CEDA fallback unavailable", {
+          name: fallbackErr?.name,
+          status: fallbackErr?.httpStatus,
+        });
+      }
+    }
+
     if (err instanceof GovernmentApiError) {
       return sendError(res, "UPSTREAM_ERROR", err.message, err.httpStatus, {
         upstreamStatus: err.upstreamStatus,
@@ -478,11 +523,12 @@ router.get("/prices/trend", async (req: Request, res: Response) => {
       },
       "Historical mandi prices retrieved",
     );
-  } catch (error: any) {
-    console.warn("[Route /prices/trend] MongoDB history storage is unavailable", {
-      name: error?.name,
-      code: error?.code,
-    });
+  } catch (error: unknown) {
+    if (!(error instanceof MongoStorageUnavailableError)) {
+      console.info(
+        `[Route /prices/trend] History storage unavailable (${classifyMongoFailure(error)})`,
+      );
+    }
     return sendError(res, "HISTORY_UNAVAILABLE", "Historical mandi prices are temporarily unavailable.", 503);
   }
 });
@@ -736,6 +782,26 @@ router.post("/internal/mandi-sync", async (req: Request, res: Response) => {
   }
 });
 
+const SYNC_STATUS_RETRY_COOLDOWN_MS = 60_000;
+let syncStorageRetryAfter = 0;
+let lastSyncStorageReason: string | null = null;
+
+function degradedSyncStatusPayload(reason?: string | null) {
+  return {
+    mode: "live-only-degraded",
+    schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
+    bulkSyncEnabled: false,
+    priceStorage: "mongodb-15-day-ttl",
+    storageConfigured: true,
+    storageAvailable: false,
+    storageReason: reason ?? lastSyncStorageReason ?? "connection-failed",
+    retentionDays: 15,
+    latestSync: null,
+    source: "Government of India OGD / AGMARKNET",
+    timestamp: new Date().toISOString(),
+  };
+}
+
 router.get("/sync-status", async (_req: Request, res: Response) => {
   const configured = Boolean(process.env.MONGODB_URI?.trim());
   if (!configured) {
@@ -752,8 +818,18 @@ router.get("/sync-status", async (_req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   }
+  if (Date.now() < syncStorageRetryAfter) {
+    return sendSuccess(
+      res,
+      degradedSyncStatusPayload(),
+      undefined,
+      "Live prices are available; historical storage is temporarily unreachable.",
+    );
+  }
   try {
     const status = await getMandiHistorySyncStatus();
+    syncStorageRetryAfter = 0;
+    lastSyncStorageReason = null;
     return sendSuccess(res, {
       mode: "live-plus-daily-snapshots",
       schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
@@ -765,26 +841,23 @@ router.get("/sync-status", async (_req: Request, res: Response) => {
       source: "Government of India OGD / AGMARKNET",
       timestamp: new Date().toISOString(),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Keep operational status observable even when Atlas rejects the
     // connection (for example, when the deployment egress IP is not allowed).
-    // Do not report history as available until a real database query succeeds.
-    console.warn("[Route /sync-status] MongoDB history storage is unreachable", {
-      name: error?.name,
-      code: error?.code,
-    });
-    return sendSuccess(res, {
-      mode: "live-only-degraded",
-      schedulerEnabled: Boolean(process.env.CRON_SECRET?.trim()),
-      bulkSyncEnabled: false,
-      priceStorage: "mongodb-15-day-ttl",
-      storageConfigured: true,
-      storageAvailable: false,
-      retentionDays: 15,
-      latestSync: null,
-      source: "Government of India OGD / AGMARKNET",
-      timestamp: new Date().toISOString(),
-    }, undefined, "Live prices are available; historical storage is temporarily unreachable.");
+    // Back off briefly so repeated page loads stay responsive, and never report
+    // history as available until a real database query succeeds.
+    const reason =
+      error instanceof MongoStorageUnavailableError
+        ? error.reason
+        : classifyMongoFailure(error);
+    lastSyncStorageReason = reason;
+    syncStorageRetryAfter = Date.now() + SYNC_STATUS_RETRY_COOLDOWN_MS;
+    return sendSuccess(
+      res,
+      degradedSyncStatusPayload(reason),
+      undefined,
+      "Live prices are available; historical storage is temporarily unreachable.",
+    );
   }
 });
 export default router;
