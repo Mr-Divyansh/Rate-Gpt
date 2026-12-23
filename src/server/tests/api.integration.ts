@@ -398,7 +398,12 @@ async function main() {
       "CSP permits the observed analytics and AdSense connections",
     );
     assert(securityHeaders.hsts.includes("max-age="), "API responses enable HSTS");
-    assert(securityHeaders.frame === "DENY", "API responses deny framing");
+    assert(securityHeaders.frame === "", "API responses use CSP frame-ancestors instead of legacy X-Frame-Options");
+    assert(
+      ["'self'", "https://*.google.com", "https://*.googleusercontent.com", "https://*.run.app"]
+        .every((source) => cspSources("frame-ancestors").includes(source)),
+      "API responses restrict framing to the configured first-party and trusted Google origins",
+    );
     assert(securityHeaders.noSniff === "nosniff", "API responses set nosniff");
     assert(securityHeaders.referrer === "strict-origin-when-cross-origin", "API responses use a strict referrer policy");
     assert(securityHeaders.permissions.includes("camera=()") && securityHeaders.permissions.includes("microphone=()") && securityHeaders.permissions.includes("geolocation=(self)"), "API responses disable camera and microphone while allowing same-origin weather geolocation");

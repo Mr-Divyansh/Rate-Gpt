@@ -1,0 +1,30 @@
+{
+  "database": "rategpt_production",
+  "cluster": "RateGPT-Cluster",
+  "collections": {
+    "mandi_price_history": {
+      "purpose": "Real source-backed daily mandi observations",
+      "indexes": [
+        { "keys": { "snapshotDate": 1, "recordKey": 1 }, "unique": true },
+        { "keys": { "expiresAt": 1 }, "expireAfterSeconds": 0, "managedBy": "application" },
+        { "keys": { "commodity": 1, "state": 1, "snapshotDate": -1 } },
+        { "keys": { "state": 1, "district": 1, "market": 1, "commodity": 1, "snapshotDate": -1 } }
+      ],
+      "retentionDays": 15
+    },
+    "mandi_sync_runs": {
+      "purpose": "Daily sync progress and completion status",
+      "indexes": [
+        { "keys": { "syncDate": -1 } }
+      ]
+    },
+    "mandi_sync_locks": {
+      "purpose": "Distributed lock preventing overlapping national sync batches",
+      "indexes": [
+        { "keys": { "lockUntil": 1 } }
+      ]
+    }
+  },
+  "seedData": false,
+  "credentialsStored": false
+}
