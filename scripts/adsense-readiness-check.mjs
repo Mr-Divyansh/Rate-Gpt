@@ -131,7 +131,7 @@ check(
 
 const sharedNavigation = await readFile("script/global-nav.js", "utf8");
 check(
-  sharedNavigation.includes('["nav.sources", "/data-sources.html", "database"]') &&
+  sharedNavigation.includes('["nav.sources", "/data-sources", "database"]') &&
     sharedNavigation.includes('"nav.sources": hi ? "डेटा स्रोत" : "Data sources"'),
   "shared footer exposes the Data Sources page in English and Hindi",
 );
@@ -179,9 +179,26 @@ check(publicAds === ads, "Public ads.txt is identical to root ads.txt");
 
 const sitemap = await readFile("sitemap.xml", "utf8");
 const publicSitemap = await readFile("public/sitemap.xml", "utf8");
-check(sitemap.includes("<loc>https://rategpt.cv/data-sources.html</loc>"), "Sitemap includes the Data Sources page");
-check(sitemap.includes("<loc>https://rategpt.cv/disclaimer.html</loc>"), "Sitemap includes the Disclaimer page");
-check(sitemap.includes("<loc>https://rategpt.cv/editorial-policy.html</loc>"), "Sitemap includes the Editorial Policy page");
+check(sitemap.includes("<loc>https://rategpt.cv/data-sources</loc>"), "Sitemap includes the Data Sources page");
+check(sitemap.includes("<loc>https://rategpt.cv/disclaimer</loc>"), "Sitemap includes the Disclaimer page");
+check(sitemap.includes("<loc>https://rategpt.cv/editorial-policy</loc>"), "Sitemap includes the Editorial Policy page");
+check(!sitemap.includes("ui-field-guide"), "Sitemap excludes the unrelated UI Field Guide");
+const uiFieldGuide = await readFile("ui-field-guide.html", "utf8");
+const guidesHub = pageContents.get("guides.html") ?? await readFile("guides.html", "utf8");
+const viteCfg = await readFile("vite.config.ts", "utf8");
+check(
+  !uiFieldGuide.includes("pagead2.googlesyndication.com") &&
+    uiFieldGuide.includes('content="noindex,nofollow"') &&
+    !guidesHub.includes("ui-field-guide") &&
+    !viteCfg.includes("ui-field-guide.html"),
+  "UI Field Guide has no AdSense script, is noindexed, and is excluded from public guides and production build",
+);
+check(
+  guidesHub.includes("Research &amp; Verification Standards") &&
+    !guidesHub.includes("&amp;amp;") &&
+    !guidesHub.includes("not yet populated"),
+  "Guides hub displays the finalized Research & Verification Standards heading without double-escaping",
+);
 check(publicSitemap === sitemap, "Public sitemap matches the root sitemap");
 
 const adUnitsScript = await readFile("script/adsense-units.js", "utf8");

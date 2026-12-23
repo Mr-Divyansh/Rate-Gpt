@@ -54,21 +54,9 @@ if (
 
 /* ---------------- interactive product demo ---------------- */
 const demoDialog = $("demoDialog");
-const demoVideo = demoDialog?.querySelector("#demoVideo");
-const openDemoVideo = () => {
-  demoVideo?.load();
-};
-const stopDemoVideo = () => {
-  if (demoVideo) {
-    demoVideo.pause();
-    demoVideo.currentTime = 0;
-  }
-};
 $("watchDemo")?.addEventListener("click", () => {
-  openDemoVideo();
   demoDialog?.showModal();
 });
-demoDialog?.addEventListener("close", stopDemoVideo);
 $("startQuickTour")?.addEventListener("click", () => showFirstVisitWelcome({ openImmediately: true }));
 $("demoTutorialAgain")?.addEventListener("click", () => {
   // A replay is an explicit request, so open the introduction immediately.
@@ -234,7 +222,7 @@ function renderBoard() {
   const params = new URLSearchParams({
     state: latest.state, district: latest.district, market: latest.market,
   });
-  $("boardLink").href = `mandi-prices.html?${params}`;
+  $("boardLink").href = `/mandi-prices?${params}`;
 
   const hasComparableHistory = Array.isArray(history) && history.length >= 2;
   trend.hidden = !hasComparableHistory;

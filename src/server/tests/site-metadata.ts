@@ -5,30 +5,30 @@ import { runInNewContext } from "node:vm";
 
 const pages = [
   ["index.html", "https://rategpt.cv/"],
-  ["mandi-prices.html", "https://rategpt.cv/mandi-prices.html"],
-  ["about.html", "https://rategpt.cv/about.html"],
-  ["team-divyansh.html", "https://rategpt.cv/team-divyansh.html"],
-  ["team-abhay-gautam.html", "https://rategpt.cv/team-abhay-gautam.html"],
-  ["contact.html", "https://rategpt.cv/contact.html"],
-  ["weather.html", "https://rategpt.cv/weather.html"],
-  ["privacy.html", "https://rategpt.cv/privacy.html"],
-  ["disclaimer.html", "https://rategpt.cv/disclaimer.html"],
-  ["editorial-policy.html", "https://rategpt.cv/editorial-policy.html"],
-  ["data-sources.html", "https://rategpt.cv/data-sources.html"],
-  ["terms.html", "https://rategpt.cv/terms.html"],
-  ["guides.html", "https://rategpt.cv/guides.html"],
-  ["guide-reading-mandi-price-reports.html", "https://rategpt.cv/guide-reading-mandi-price-reports.html"],
-  ["guide-quintal-kg-tonne-price-conversion.html", "https://rategpt.cv/guide-quintal-kg-tonne-price-conversion.html"],
-  ["guide-why-mandi-prices-differ.html", "https://rategpt.cv/guide-why-mandi-prices-differ.html"],
-  ["guide-msp-and-mandi-prices.html", "https://rategpt.cv/guide-msp-and-mandi-prices.html"],
-  ["guide-reading-weather-before-farm-work.html", "https://rategpt.cv/guide-reading-weather-before-farm-work.html"],
-  ["guide-keep-your-own-price-record.html", "https://rategpt.cv/guide-keep-your-own-price-record.html"],
-  ["guide-how-rate-gpt-gets-its-data.html", "https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html"],
-  ["guide-how-indian-mandi-prices-are-collected.html", "https://rategpt.cv/guide-how-indian-mandi-prices-are-collected.html"],
-  ["guide-understanding-mandi-price-fluctuations.html", "https://rategpt.cv/guide-understanding-mandi-price-fluctuations.html"],
-  ["guide-reading-historical-price-trends.html", "https://rategpt.cv/guide-reading-historical-price-trends.html"],
-  ["guide-understanding-agmarknet-data.html", "https://rategpt.cv/guide-understanding-agmarknet-data.html"],
-  ["guide-understanding-market-arrivals-and-data-limits.html", "https://rategpt.cv/guide-understanding-market-arrivals-and-data-limits.html"],
+  ["mandi-prices.html", "https://rategpt.cv/mandi-prices"],
+  ["about.html", "https://rategpt.cv/about"],
+  ["team-divyansh.html", "https://rategpt.cv/team-divyansh"],
+  ["team-abhay-gautam.html", "https://rategpt.cv/team-abhay-gautam"],
+  ["contact.html", "https://rategpt.cv/contact"],
+  ["weather.html", "https://rategpt.cv/weather"],
+  ["privacy.html", "https://rategpt.cv/privacy"],
+  ["disclaimer.html", "https://rategpt.cv/disclaimer"],
+  ["editorial-policy.html", "https://rategpt.cv/editorial-policy"],
+  ["data-sources.html", "https://rategpt.cv/data-sources"],
+  ["terms.html", "https://rategpt.cv/terms"],
+  ["guides.html", "https://rategpt.cv/guides"],
+  ["guide-reading-mandi-price-reports.html", "https://rategpt.cv/guide-reading-mandi-price-reports"],
+  ["guide-quintal-kg-tonne-price-conversion.html", "https://rategpt.cv/guide-quintal-kg-tonne-price-conversion"],
+  ["guide-why-mandi-prices-differ.html", "https://rategpt.cv/guide-why-mandi-prices-differ"],
+  ["guide-msp-and-mandi-prices.html", "https://rategpt.cv/guide-msp-and-mandi-prices"],
+  ["guide-reading-weather-before-farm-work.html", "https://rategpt.cv/guide-reading-weather-before-farm-work"],
+  ["guide-keep-your-own-price-record.html", "https://rategpt.cv/guide-keep-your-own-price-record"],
+  ["guide-how-rate-gpt-gets-its-data.html", "https://rategpt.cv/guide-how-rate-gpt-gets-its-data"],
+  ["guide-how-indian-mandi-prices-are-collected.html", "https://rategpt.cv/guide-how-indian-mandi-prices-are-collected"],
+  ["guide-understanding-mandi-price-fluctuations.html", "https://rategpt.cv/guide-understanding-mandi-price-fluctuations"],
+  ["guide-reading-historical-price-trends.html", "https://rategpt.cv/guide-reading-historical-price-trends"],
+  ["guide-understanding-agmarknet-data.html", "https://rategpt.cv/guide-understanding-agmarknet-data"],
+  ["guide-understanding-market-arrivals-and-data-limits.html", "https://rategpt.cv/guide-understanding-market-arrivals-and-data-limits"],
 ] as const;
 
 let passed = 0;
@@ -136,7 +136,9 @@ async function main() {
     for (const reference of localReferences) {
       const path = decodeURIComponent(reference.split(/[?#]/, 1)[0]).replace(/^\/+/, "");
       const exists =
+        path === "" ||
         existsSync(resolve(dirname(file), path)) ||
+        existsSync(resolve(dirname(file), `${path}.html`)) ||
         existsSync(resolve("public", path));
       check(exists, `${file}: internal reference ${reference}`);
     }
@@ -166,7 +168,7 @@ async function main() {
   const notFound = await readFile("404.html", "utf8");
   check(notFound.includes('<meta name="robots" content="noindex,follow">') &&
     notFound.includes('data-i18n="notFound.title"') &&
-    notFound.includes('href="/mandi-prices.html"') &&
+    notFound.includes('href="/mandi-prices"') &&
     notFound.includes('href="/">'),
     "custom 404 page is noindexed, translated and offers working recovery links");
 
@@ -261,8 +263,8 @@ async function main() {
   }
   check(schemaValid, "homepage WebSite JSON-LD parses and contains verified identity fields");
 
-  const expectedOwnerId = "https://rategpt.cv/about.html#divyansh";
-  const expectedFounderId = "https://rategpt.cv/about.html#abhay-gautam";
+  const expectedOwnerId = "https://rategpt.cv/about#divyansh";
+  const expectedFounderId = "https://rategpt.cv/about#abhay-gautam";
   const organization = schemaValid
     ? homepageGraph.find((entry: any) => entry?.["@type"] === "Organization" && entry?.["@id"] === "https://rategpt.cv/#organization")
     : null;

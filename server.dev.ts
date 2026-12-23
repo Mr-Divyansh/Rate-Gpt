@@ -28,16 +28,16 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const app = createApiApp();
 
-// Redirect previous market-app URLs to the retained mandi price page.
+// Redirect previous market-app URLs to the retained extensionless mandi price page.
 app.use((req, res, next) => {
   if (req.url === '/app' || req.url.startsWith('/app?') || req.url.startsWith('/app/')) {
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-    res.redirect(302, '/mandi-prices.html' + qs);
+    res.redirect(302, '/mandi-prices' + qs);
     return;
   }
   if (req.url === '/market-price' || req.url.startsWith('/market-price?') || req.url.startsWith('/market-price/')) {
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-    res.redirect(302, '/mandi-prices.html' + qs);
+    res.redirect(302, '/mandi-prices' + qs);
     return;
   }
   next();
@@ -51,22 +51,15 @@ const vite = await createViteServer({
 });
 app.use((req, res, next) => {
   // Mirror the clean-URL aliases handled by the production static-asset layer.
-  // Vite's multi-page dev server otherwise treats /about as a missing file,
+  // Vite's multi-page dev server otherwise treats /about or /guide-* as a missing file,
   // even though /about.html exists and production serves the clean URL.
-  const cleanPageAliases: Record<string, string> = {
-    '/mandi-prices': '/mandi-prices.html',
-    '/weather': '/weather.html',
-    '/guides': '/guides.html',
-    '/about': '/about.html',
-    '/contact': '/contact.html',
-    '/data-sources': '/data-sources.html',
-    '/disclaimer': '/disclaimer.html',
-    '/editorial-policy': '/editorial-policy.html',
-  };
   const requestUrl = new URL(req.url, 'http://localhost');
-  const cleanAlias = cleanPageAliases[requestUrl.pathname.toLowerCase()];
-  if (cleanAlias) {
-    req.url = cleanAlias + requestUrl.search;
+  const cleanMatch = requestUrl.pathname.match(/^\/([a-z0-9-]+)$/i);
+  if (cleanMatch) {
+    const candidateHtml = path.resolve(__dirname, `${cleanMatch[1].toLowerCase()}.html`);
+    if (candidateHtml.startsWith(path.resolve(__dirname) + path.sep) && existsSync(candidateHtml)) {
+      req.url = `/${cleanMatch[1].toLowerCase()}.html${requestUrl.search}`;
+    }
   }
 
   const extension = path.extname(req.path).toLowerCase();

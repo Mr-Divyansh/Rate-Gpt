@@ -42,6 +42,15 @@ function isLegacyRoute(pathname: string): boolean {
   );
 }
 
+function getCanonicalRedirectPath(pathname: string): string | null {
+  if (pathname === "/index.html") return "/";
+  const match = pathname.match(/^\/([a-z0-9-]+)\.html$/i);
+  if (!match) return null;
+  const slug = match[1].toLowerCase();
+  if (slug === "404" || slug === "offline" || slug.startsWith("google")) return null;
+  return `/${match[1]}`;
+}
+
 function addSecurityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
 
@@ -62,7 +71,15 @@ export default {
 
     if (isLegacyRoute(url.pathname)) {
       return addSecurityHeaders(Response.redirect(
-        new URL(`/mandi-prices.html${url.search}`, url.origin),
+        new URL(`/mandi-prices${url.search}`, url.origin),
+        301,
+      ));
+    }
+
+    const canonicalPath = getCanonicalRedirectPath(url.pathname);
+    if (canonicalPath) {
+      return addSecurityHeaders(Response.redirect(
+        new URL(`${canonicalPath}${url.search}`, url.origin),
         301,
       ));
     }

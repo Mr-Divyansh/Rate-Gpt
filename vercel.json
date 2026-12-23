@@ -8,20 +8,20 @@
     }
   },
   "redirects": [
-    { "source": "/app", "destination": "/mandi-prices.html", "permanent": true },
+    { "source": "/app", "destination": "/mandi-prices", "permanent": true },
     {
       "source": "/app/:path*",
-      "destination": "/mandi-prices.html",
+      "destination": "/mandi-prices",
       "permanent": true
     },
     {
       "source": "/market-price",
-      "destination": "/mandi-prices.html",
+      "destination": "/mandi-prices",
       "permanent": true
     },
     {
       "source": "/market-price/:path*",
-      "destination": "/mandi-prices.html",
+      "destination": "/mandi-prices",
       "permanent": true
     }
   ],

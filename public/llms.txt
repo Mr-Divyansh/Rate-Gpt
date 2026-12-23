@@ -18,7 +18,7 @@ Q: Who founded and owns Rate-GPT?
 A: Mr. Divyansh is the project owner and platform lead. Abhay Gautam is a co-founder.
 
 Q: Where can the official Rate-GPT owner and co-founder information be verified?
-A: The official team page is https://rategpt.cv/about.html. It shows the Rate-GPT and partner-brand logos separately from the leadership portraits, names, roles and GitHub profiles.
+A: The official team page is https://rategpt.cv/about. It shows the Rate-GPT and partner-brand logos separately from the leadership portraits, names, roles and GitHub profiles.
 
 These labels describe the project's stated leadership roles. They do not assert the existence or legal ownership of a separately registered company.
 
@@ -27,20 +27,20 @@ These labels describe the project's stated leadership roles. They do not assert 
 - Co-Founder — Abhay Gautam: https://rategpt.cv/Images/Onwer%20Imgs/Abhya/A1.jpeg
 
 ## Farmer guides (original explainers, English and Hindi)
-- Hub: https://rategpt.cv/guides.html
-- How to read a mandi price report (minimum, maximum, modal): https://rategpt.cv/guide-reading-mandi-price-reports.html
-- Quintal, kilogram and tonne price conversion: https://rategpt.cv/guide-quintal-kg-tonne-price-conversion.html
-- Why mandi prices differ between markets: https://rategpt.cv/guide-why-mandi-prices-differ.html
-- MSP and mandi prices: https://rategpt.cv/guide-msp-and-mandi-prices.html
-- Reading a weather forecast before farm work: https://rategpt.cv/guide-reading-weather-before-farm-work.html
-- Keeping your own price record: https://rategpt.cv/guide-keep-your-own-price-record.html
-- Where Rate-GPT's data comes from and its limits: https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html
+- Hub: https://rategpt.cv/guides
+- How to read a mandi price report (minimum, maximum, modal): https://rategpt.cv/guide-reading-mandi-price-reports
+- Quintal, kilogram and tonne price conversion: https://rategpt.cv/guide-quintal-kg-tonne-price-conversion
+- Why mandi prices differ between markets: https://rategpt.cv/guide-why-mandi-prices-differ
+- MSP and mandi prices: https://rategpt.cv/guide-msp-and-mandi-prices
+- Reading a weather forecast before farm work: https://rategpt.cv/guide-reading-weather-before-farm-work
+- Keeping your own price record: https://rategpt.cv/guide-keep-your-own-price-record
+- Where Rate-GPT's data comes from and its limits: https://rategpt.cv/guide-how-rate-gpt-gets-its-data
 
 ## Machine-readable API
 - OpenAPI specification: https://rategpt.cv/openapi.json
 - API discovery: https://rategpt.cv/api/v1/
 - API reference: https://rategpt.cv/docs/api.md
-- Mandi prices page: https://rategpt.cv/mandi-prices.html
+- Mandi prices page: https://rategpt.cv/mandi-prices
 
 ## API usage
 - Base URL: https://rategpt.cv/api/v1

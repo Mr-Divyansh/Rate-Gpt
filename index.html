@@ -69,15 +69,15 @@
               "contentUrl": "https://rategpt.cv/Images/Logo.webp"
             },
             "founder": {
-              "@id": "https://rategpt.cv/about.html#abhay-gautam"
+              "@id": "https://rategpt.cv/about#abhay-gautam"
             },
             "member": {
-              "@id": "https://rategpt.cv/about.html#divyansh"
+              "@id": "https://rategpt.cv/about#divyansh"
             }
           },
           {
             "@type": "Person",
-            "@id": "https://rategpt.cv/about.html#divyansh",
+            "@id": "https://rategpt.cv/about#divyansh",
             "name": "Mr. Divyansh",
             "jobTitle": "Project Owner and Platform Lead",
             "description": "Project owner of Rate-GPT, responsible for product direction, technical strategy and platform development.",
@@ -92,7 +92,7 @@
           },
           {
             "@type": "Person",
-            "@id": "https://rategpt.cv/about.html#abhay-gautam",
+            "@id": "https://rategpt.cv/about#abhay-gautam",
             "name": "Abhay Gautam",
             "jobTitle": "Co-Founder of Rate-GPT",
             "description": "Co-founder of Rate-GPT, contributing to the project vision and its development.",
@@ -136,8 +136,8 @@
   <header class="site-header">
     <noscript>
       <nav class="noscript-nav" aria-label="Main navigation">
-        <a href="/">Home</a> · <a href="/mandi-prices.html">Mandi prices</a> · <a href="/weather.html">Weather</a> · <a
-          href="/guides.html">Guides</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a>
+        <a href="/">Home</a> · <a href="/mandi-prices">Mandi prices</a> · <a href="/weather">Weather</a> · <a
+          href="/guides">Guides</a> · <a href="/about">About</a> · <a href="/contact">Contact</a>
       </nav>
     </noscript>
   </header>
@@ -155,7 +155,7 @@
           and modal prices, with the date each crop arrived.</p>
 
         <div class="hero-actions">
-          <a class="btn btn-primary flow-button" href="mandi-prices.html">
+          <a class="btn btn-primary flow-button" href="/mandi-prices">
             <span class="flow-button-arrow flow-button-arrow-left" aria-hidden="true"><svg viewBox="0 0 24 24"
                 fill="none">
                 <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -167,10 +167,10 @@
           </a>
           <button class="btn hero-secondary" id="watchDemo" type="button" aria-haspopup="dialog"
             aria-controls="demoDialog">
-            <span class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5.5c0-.8.9-1.3 1.6-.9l10 6.1a1.5 1.5 0 0 1 0 2.6l-10 6.1c-.7.4-1.6-.1-1.6-.9v-13Z" />
+            <span class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm0 4a1 1 0 1 1-1 1 1 1 0 0 1 1-1Zm1.4 10h-2.8v-1.6h.6v-3.2h-.6v-1.6h2.2v4.8h.6Z" fill="currentColor" />
               </svg></span>
-            <span data-i18n="home.watchDemo">Watch demo video</span>
+            <span data-i18n="home.watchDemo">How Rate-GPT works</span>
           </button>
         </div>
         <button class="hero-tour-link" id="startQuickTour" type="button" aria-haspopup="dialog"
@@ -213,7 +213,7 @@
         </div>
         <p class="board-status" id="boardStatus" role="status" hidden></p>
         <footer class="board-foot">
-          <a id="boardLink" href="mandi-prices.html"><span data-i18n="board.open">Open this mandi’s full
+          <a id="boardLink" href="/mandi-prices"><span data-i18n="board.open">Open this mandi’s full
               list</span><span data-icon="arrow"></span></a>
         </footer>
       </section>
@@ -263,9 +263,9 @@
           unit before comparing prices. Consider crop variety, quality, transport costs, fees and local demand. Rate-GPT
           displays reported observations; it does not set prices, predict future rates, certify a buyer or replace
           advice from your local mandi.</p>
-        <a class="editorial-link" href="mandi-prices.html" data-en="Explore mandi prices →"
+        <a class="editorial-link" href="/mandi-prices" data-en="Explore mandi prices →"
           data-hi="मंडी भाव देखें →">Explore mandi prices →</a>
-        <a class="editorial-link" href="guides.html" data-en="Read the farmer guides →"
+        <a class="editorial-link" href="/guides" data-en="Read the farmer guides →"
           data-hi="किसान गाइड पढ़ें →">Read the farmer guides →</a>
       </div>
       <p class="editorial-source"
@@ -290,26 +290,46 @@
   <dialog class="demo-dialog" id="demoDialog" aria-labelledby="demoTitle">
     <div class="demo-dialog-head">
       <div>
-        <p class="dialog-eyebrow">Product demo</p>
-        <h2 id="demoTitle">Rate-GPT video demo</h2>
-        <p>A short walkthrough of Rate-GPT.</p>
+        <p class="dialog-eyebrow" data-i18n="demo.eyebrow">Quick overview</p>
+        <h2 id="demoTitle" data-i18n="demo.title">How Rate-GPT works</h2>
+        <p data-i18n="demo.subtitle">Three simple steps to check government-reported mandi prices.</p>
       </div>
-      <button class="dialog-close" type="button" id="demoClose" aria-label="Close demo">×</button>
+      <button class="dialog-close" type="button" id="demoClose" aria-label="Close guide">×</button>
     </div>
-    <div class="demo-video-frame" aria-label="Rate-GPT video walkthrough">
-      <video id="demoVideo" src="/Demo%20Video.mp4" controls playsinline preload="metadata"
-        aria-label="Rate-GPT video walkthrough">
-        Your browser does not support HTML video.
-      </video>
+    <div class="demo-video-frame demo-walkthrough-panel" aria-label="How to use Rate-GPT">
+      <ol class="demo-walkthrough-steps">
+        <li>
+          <span class="demo-step-num" aria-hidden="true">1</span>
+          <div>
+            <strong data-i18n="demo.step1Title">Pick your state, district &amp; mandi</strong>
+            <p data-i18n="demo.step1Body">Use the official AGMARKNET directory selectors or browse reported records across India.</p>
+          </div>
+        </li>
+        <li>
+          <span class="demo-step-num" aria-hidden="true">2</span>
+          <div>
+            <strong data-i18n="demo.step2Title">Compare min, modal &amp; max prices</strong>
+            <p data-i18n="demo.step2Body">Switch between ₹/quintal and ₹/kg, search crops in English or Hindi, and check each record’s unit.</p>
+          </div>
+        </li>
+        <li>
+          <span class="demo-step-num" aria-hidden="true">3</span>
+          <div>
+            <strong data-i18n="demo.step3Title">Check arrival dates &amp; weather</strong>
+            <p data-i18n="demo.step3Body">Review arrival dates, read our farmer guides, and check local weather before travelling to market.</p>
+          </div>
+        </li>
+      </ol>
     </div>
     <div class="demo-dialog-foot">
       <span data-i18n="demo.videoNote">For current market information, open the live mandi price explorer and check each
         record’s arrival date.</span>
       <div class="demo-dialog-actions">
-        <a class="btn btn-primary" href="mandi-prices.html"><span data-i18n="demo.exploreLivePrices">Explore live
+        <a class="btn btn-primary" href="/mandi-prices"><span data-i18n="demo.exploreLivePrices">Explore latest
             prices</span> <span data-icon="arrow"></span></a>
+        <a class="btn demo-guides-link" href="/guides" data-i18n="demo.readGuides">Read farmer guides</a>
         <button class="btn demo-tutorial-again" id="demoTutorialAgain" type="button"
-          data-i18n="demo.viewTutorialAgain">View tutorial again</button>
+          data-i18n="demo.viewTutorialAgain">Start interactive tour</button>
       </div>
     </div>
   </dialog>
@@ -317,8 +337,8 @@
   <footer class="site-footer">
     <noscript>
       <nav class="noscript-nav" aria-label="Footer">
-        <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a> · <a
-          href="/contact.html">Contact</a>
+        <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a> · <a
+          href="/contact">Contact</a>
       </nav>
     </noscript>
   </footer>

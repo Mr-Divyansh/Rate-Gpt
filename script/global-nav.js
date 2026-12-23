@@ -9,12 +9,12 @@ if (asyncFontStylesheet) asyncFontStylesheet.media = "all";
 const LOGO_URL = new URL("../Images/Logo.webp", import.meta.url).href;
 
 const LINKS = [
-  ["nav.home", "index.html", "home"],
-  ["nav.prices", "mandi-prices.html", "chart"],
-  ["nav.weather", "weather.html", "sun"],
-  ["nav.guides", "guides.html", "book"],
-  ["nav.about", "about.html", "info"],
-  ["nav.contact", "contact.html", "mail"],
+  ["nav.home", "/", "home"],
+  ["nav.prices", "/mandi-prices", "chart"],
+  ["nav.weather", "/weather", "sun"],
+  ["nav.guides", "/guides", "book"],
+  ["nav.about", "/about", "info"],
+  ["nav.contact", "/contact", "mail"],
 ];
 
 // Match both static filenames (/about.html) and the clean URLs served in production (/about).
@@ -154,9 +154,9 @@ function navLink([key, href, iconName]) {
   const a = document.createElement("a");
   a.href = href;
   // Compare normalized page names so clean URLs and .html URLs share one active state.
-  const targetPage = href.toLowerCase().replace(/^\/+/, "").replace(/\.html?$/, "");
-  // Guide articles (guide-*.html) belong to the Guides section.
-  if (targetPage === currentPage || (targetPage === "guides" && (currentPage.startsWith("guide-") || currentPage === "ui-field-guide"))) {
+  const targetPage = (href === "/" ? "index" : href.toLowerCase().replace(/^\/+/, "").replace(/\.html?$/, ""));
+  // Guide articles (guide-*) belong to the Guides section.
+  if (targetPage === currentPage || (targetPage === "guides" && currentPage.startsWith("guide-"))) {
     a.setAttribute("aria-current", "page");
   }
   const navIcon = document.createElement("span");
@@ -171,7 +171,7 @@ function navLink([key, href, iconName]) {
 function brand(className) {
   const a = document.createElement("a");
   a.className = className;
-  a.href = "index.html";
+  a.href = "/";
   a.setAttribute("aria-label", "Rate-GPT");
   const mark = document.createElement("span");
   mark.className = "brand-mark";
@@ -326,11 +326,11 @@ function renderFooter(footer) {
   nav.dataset.i18nAttr = "aria-label:footer.linksHeading";
   const footerLinks = [
     ["nav.home", "/", "home"],
-    ["nav.prices", "/mandi-prices.html", "chart"],
-    ["nav.guides", "/guides.html", "book"],
-    ["nav.sources", "/data-sources.html", "database"],
-    ["nav.about", "/about.html", "info"],
-    ["nav.contact", "/contact.html", "mail"],
+    ["nav.prices", "/mandi-prices", "chart"],
+    ["nav.guides", "/guides", "book"],
+    ["nav.sources", "/data-sources", "database"],
+    ["nav.about", "/about", "info"],
+    ["nav.contact", "/contact", "mail"],
   ];
   for (const [key, href, iconName] of footerLinks) {
     const link = document.createElement("a");
@@ -407,10 +407,10 @@ function renderFooter(footer) {
   legal.className = "footer-legal";
   legal.dataset.i18nAttr = "aria-label:footer.legal";
   for (const [key, href] of [
-    ["footer.privacy", "/privacy.html"],
-    ["footer.terms", "/terms.html"],
-    ["footer.disclaimer", "/disclaimer.html"],
-    ["footer.editorialPolicy", "/editorial-policy.html"],
+    ["footer.privacy", "/privacy"],
+    ["footer.terms", "/terms"],
+    ["footer.disclaimer", "/disclaimer"],
+    ["footer.editorialPolicy", "/editorial-policy"],
   ]) {
     const link = document.createElement("a");
     link.href = href;

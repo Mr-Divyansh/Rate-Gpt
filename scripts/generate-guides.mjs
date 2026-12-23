@@ -40,7 +40,8 @@ const readMinutes = (guide) => {
 
 const byslug = new Map(GUIDES.map((guide) => [guide.slug, guide]));
 const fileFor = (slug) => `guide-${slug}.html`;
-const urlFor = (slug) => `${SITE}/${fileFor(slug)}`;
+const routeFor = (slug) => `/guide-${slug}`;
+const urlFor = (slug) => `${SITE}${routeFor(slug)}`;
 
 function head({ title, description, canonical, jsonLd }) {
   return `<!doctype html>
@@ -86,7 +87,7 @@ function head({ title, description, canonical, jsonLd }) {
     <header class="site-header">
       <noscript>
         <nav class="noscript-nav" aria-label="Main navigation">
-          <a href="/">Home</a> · <a href="/mandi-prices.html">Mandi prices</a> · <a href="/weather.html">Weather</a> · <a href="/guides.html">Guides</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a>
+          <a href="/">Home</a> · <a href="/mandi-prices">Mandi prices</a> · <a href="/weather">Weather</a> · <a href="/guides">Guides</a> · <a href="/about">About</a> · <a href="/contact">Contact</a>
         </nav>
       </noscript>
     </header>
@@ -96,7 +97,7 @@ function head({ title, description, canonical, jsonLd }) {
 const foot = `    <footer class="site-footer">
       <noscript>
         <nav class="noscript-nav" aria-label="Footer">
-          <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a> · <a href="/contact.html">Contact</a>
+          <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a> · <a href="/contact">Contact</a>
         </nav>
       </noscript>
     </footer>
@@ -133,7 +134,7 @@ function relatedBlock(guide) {
   const cards = guide.related.map((slug) => {
     const other = byslug.get(slug);
     if (!other) throw new Error(`Unknown related guide "${slug}" in ${guide.slug}`);
-    return `          <a class="guide-card" href="/${fileFor(slug)}">
+    return `          <a class="guide-card" href="${routeFor(slug)}">
             ${bi("h3", other.title)}
             ${bi("p", other.summary)}
           </a>`;
@@ -184,7 +185,7 @@ function articlePage(guide) {
         author: organization,
         publisher: organization,
       },
-      breadcrumb([["Home", `${SITE}/`], ["Guides", `${SITE}/guides.html`], [guide.title[0], canonical]]),
+      breadcrumb([["Home", `${SITE}/`], ["Guides", `${SITE}/guides`], [guide.title[0], canonical]]),
     ],
   };
 
@@ -192,7 +193,7 @@ function articlePage(guide) {
       <nav class="guide-breadcrumb" aria-label="Breadcrumb">
         <a href="/" data-en="Home" data-hi="होम">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="/guides.html" data-en="Guides" data-hi="गाइड">Guides</a>
+        <a href="/guides" data-en="Guides" data-hi="गाइड">Guides</a>
       </nav>
       <article class="guide-article">
         <header class="guide-header">
@@ -214,13 +215,13 @@ ${guide.takeaways.map((item) => `            ${bi("li", item)}`).join("\n")}
         </aside>
 ${guide.sections.map(sectionBlock).join("")}${sourcesBlock(guide)}        <p class="guide-disclaimer" role="note" ${`data-en="${escapeHtml(DISCLAIMER[0])}" data-hi="${escapeHtml(DISCLAIMER[1])}"`}>${escapeHtml(DISCLAIMER[0])}</p>
         <p class="guide-trust-links">
-          <a href="/data-sources.html" data-en="Data sources &amp; methodology" data-hi="डेटा स्रोत और पद्धति">Data sources &amp; methodology</a> ·
-          <a href="/editorial-policy.html" data-en="Editorial policy" data-hi="संपादकीय नीति">Editorial policy</a> ·
-          <a href="/disclaimer.html" data-en="Disclaimer" data-hi="अस्वीकरण">Disclaimer</a>
+          <a href="/data-sources" data-en="Data sources &amp; methodology" data-hi="डेटा स्रोत और पद्धति">Data sources &amp; methodology</a> ·
+          <a href="/editorial-policy" data-en="Editorial policy" data-hi="संपादकीय नीति">Editorial policy</a> ·
+          <a href="/disclaimer" data-en="Disclaimer" data-hi="अस्वीकरण">Disclaimer</a>
         </p>
         <div class="guide-cta">
-          <a class="btn btn-primary" href="/mandi-prices.html" data-en="Check mandi prices" data-hi="मंडी भाव देखें">Check mandi prices</a>
-          <a class="btn btn-secondary" href="/weather.html" data-en="See the weather" data-hi="मौसम देखें">See the weather</a>
+          <a class="btn btn-primary" href="/mandi-prices" data-en="Check mandi prices" data-hi="मंडी भाव देखें">Check mandi prices</a>
+          <a class="btn btn-secondary" href="/weather" data-en="See the weather" data-hi="मौसम देखें">See the weather</a>
         </div>
 ${relatedBlock(guide)}      </article>
     </main>
@@ -228,7 +229,7 @@ ${foot}`;
 }
 
 function hubPage() {
-  const canonical = `${SITE}/guides.html`;
+  const canonical = `${SITE}/guides`;
   const description = "Original, plain-language guides for farmers: reading mandi price reports, how prices are collected via AGMARKNET, market fluctuations, historical trends, MSP and data limits.";
   const title = "Farmer Guides: Mandi Prices, Weather and Market Basics | Rate-GPT";
   const graph = {
@@ -247,7 +248,7 @@ function hubPage() {
       breadcrumb([["Home", `${SITE}/`], ["Guides", canonical]]),
     ],
   };
-  const cards = GUIDES.map((guide) => `        <a class="guide-card" href="/${fileFor(guide.slug)}">
+  const cards = GUIDES.map((guide) => `        <a class="guide-card" href="${routeFor(guide.slug)}">
           ${bi("h2", guide.title)}
           ${bi("p", guide.summary)}
           <span class="guide-card-meta"><span data-minutes="${readMinutes(guide)}">${readMinutes(guide)}</span> <span data-en="min read" data-hi="मिनट में पढ़ें">min read</span></span>
@@ -271,16 +272,16 @@ ${cards}
         ${bi("h2", ["About these guides", "इन गाइडों के बारे में"], 'id="about-guides-heading"')}
         ${bi("p", ["The guides are written by the Rate-GPT team to explain the information shown on this website. They contain no live prices and make no predictions. Worked examples are labelled as examples and use made-up numbers only to show the method. If you find something unclear or wrong, please tell us through the Contact page.", "ये गाइड Rate-GPT टीम ने इस वेबसाइट पर दिखाई जाने वाली जानकारी को समझाने के लिए लिखी हैं। इनमें कोई लाइव भाव या अनुमान नहीं हैं। उदाहरणों को उदाहरण के रूप में लिखा गया है और उनकी संख्याएँ केवल तरीका दिखाने के लिए गढ़ी गई हैं। कुछ अस्पष्ट या ग़लत लगे तो Contact पेज के ज़रिए हमें बताएँ।"])}
         <p class="guide-trust-links">
-          <a href="/data-sources.html" data-en="Data sources &amp; methodology ↗" data-hi="डेटा स्रोत और पद्धति ↗">Data sources &amp; methodology ↗</a> ·
-          <a href="/editorial-policy.html" data-en="Editorial policy ↗" data-hi="संपादकीय नीति ↗">Editorial policy ↗</a> ·
-          <a href="/disclaimer.html" data-en="Disclaimer ↗" data-hi="अस्वीकरण ↗">Disclaimer ↗</a> ·
-          <a href="/about.html" data-en="About Rate-GPT ↗" data-hi="Rate-GPT के बारे में ↗">About Rate-GPT ↗</a>
+          <a href="/data-sources" data-en="Data sources &amp; methodology ↗" data-hi="डेटा स्रोत और पद्धति ↗">Data sources &amp; methodology ↗</a> ·
+          <a href="/editorial-policy" data-en="Editorial policy ↗" data-hi="संपादकीय नीति ↗">Editorial policy ↗</a> ·
+          <a href="/disclaimer" data-en="Disclaimer ↗" data-hi="अस्वीकरण ↗">Disclaimer ↗</a> ·
+          <a href="/about" data-en="About Rate-GPT ↗" data-hi="Rate-GPT के बारे में ↗">About Rate-GPT ↗</a>
         </p>
         <p class="guide-disclaimer" role="note" data-en="${escapeHtml(DISCLAIMER[0])}" data-hi="${escapeHtml(DISCLAIMER[1])}">${escapeHtml(DISCLAIMER[0])}</p>
       </section>
       <section class="guide-research" aria-labelledby="research-heading">
-        ${bi("p", ["Future research framework", "भविष्य की शोध रूपरेखा"], 'class="eyebrow"')}
-        ${bi("h2", ["Field notes &amp; verified observations (not yet populated)", "फ़ील्ड नोट्स और सत्यापित अवलोकन (अभी प्रकाशित नहीं)"], 'id="research-heading"')}
+        ${bi("p", ["Editorial transparency", "संपादकीय पारदर्शिता"], 'class="eyebrow"')}
+        ${bi("h2", ["Research & Verification Standards", "शोध और सत्यापन मानक"], 'id="research-heading"')}
         ${bi("p", ["Rate-GPT does not currently publish first-hand mandi visit notes, farmer interviews or local case studies — and we do not fabricate them. This section documents our standards for any verified field research added in the future:", "Rate-GPT वर्तमान में कोई प्रत्यक्ष मंडी भ्रमण नोट्स, किसान साक्षात्कार या स्थानीय केस स्टडी प्रकाशित नहीं करता — और हम इन्हें काल्पनिक रूप से नहीं गढ़ते। यह अनुभाग भविष्य में जोड़े जाने वाले किसी भी सत्यापित फ़ील्ड शोध के मानक बताता है:"])}
         <ul>
           ${bi("li", ["Every field note must record the exact observation date, mandi location, and whether it represents a single lot or a general market observation.", "हर फ़ील्ड नोट में सटीक अवलोकन तारीख, मंडी का स्थान, और यह स्पष्ट होना चाहिए कि वह एक खेप से जुड़ा है या सामान्य बाज़ार अवलोकन है।"])}
@@ -288,19 +289,10 @@ ${cards}
           ${bi("li", ["First-hand observations will always be labelled separately from official government OGD/AGMARKNET records and corrected openly through Git history.", "प्रत्यक्ष अवलोकन हमेशा आधिकारिक सरकारी OGD/AGMARKNET रिकॉर्ड से अलग चिह्नित किए जाएँगे और सुधार Git इतिहास में पारदर्शी रहेंगे।"])}
         </ul>
         <p class="guide-trust-links">
-          <a href="/contact.html" data-en="Submit a correction or research note ↗" data-hi="सुधार या शोध नोट भेजें ↗">Submit a correction or research note ↗</a> ·
-          <a href="/editorial-policy.html" data-en="Read our editorial policy ↗" data-hi="हमारी संपादकीय नीति पढ़ें ↗">Read our editorial policy ↗</a>
+          <a href="/contact" data-en="Submit a correction or research note ↗" data-hi="सुधार या शोध नोट भेजें ↗">Submit a correction or research note ↗</a> ·
+          <a href="/editorial-policy" data-en="Read our editorial policy ↗" data-hi="हमारी संपादकीय नीति पढ़ें ↗">Read our editorial policy ↗</a>
         </p>
       </section>
-      <a class="guide-feature-callout" href="/ui-field-guide.html">
-        <span class="guide-feature-mark" aria-hidden="true">↗</span>
-        <span class="guide-feature-copy">
-          <span class="guide-feature-kicker" data-en="INTERACTIVE UI FIELD GUIDE" data-hi="इंटरैक्टिव UI फील्ड गाइड">INTERACTIVE UI FIELD GUIDE</span>
-          <strong data-en="Explore micro-interactions" data-hi="माइक्रो-इंटरैक्शन देखें">Explore micro-interactions</strong>
-          <span data-en="Try tabs, menus, toggles, buttons and sliders with live examples and practical checks." data-hi="टैब, मेनू, टॉगल, बटन और स्लाइडर को लाइव उदाहरणों और आसान टेस्ट के साथ आज़माएँ।">Try tabs, menus, toggles, buttons and sliders with live examples and practical checks.</span>
-        </span>
-        <span class="guide-feature-action" data-en="Open the lab" data-hi="लैब खोलें">Open the lab</span>
-      </a>
     </main>
 ${foot}`;
 }
@@ -315,7 +307,7 @@ const START = "  <!-- guides:start -->";
 const END = "  <!-- guides:end -->";
 const block = [
   START,
-  `  <url><loc>${SITE}/guides.html</loc><lastmod>${UPDATED}</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>`,
+  `  <url><loc>${SITE}/guides</loc><lastmod>${UPDATED}</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>`,
   ...GUIDES.map((guide) => `  <url><loc>${urlFor(guide.slug)}</loc><lastmod>${UPDATED}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>`),
   END,
 ].join("\n");

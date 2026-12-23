@@ -1621,10 +1621,10 @@
 /* Finder panel: a calm, unmistakable first step for choosing a mandi. */
 .page-prices .finder-panel {
   position: relative;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, .36fr);
-  gap: 18px 22px;
+  grid-template-columns: minmax(0, 1fr) minmax(248px, .34fr);
+  gap: 18px 26px;
   align-items: start;
-  padding: 22px 24px;
+  padding: 24px 26px;
   overflow: hidden;
   border-color: #d5e4d6;
   border-radius: 22px;
@@ -1827,10 +1827,9 @@
   align-items: center;
   align-self: stretch;
   justify-content: center;
-  padding: 12px 0 12px 22px;
+  padding: 16px 0 16px 24px;
   border-left: 1px solid #e1e9e1;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(96, 157, 103, .10), transparent 58%);
+  background: transparent;
 }
 
 .page-prices .finder-panel .india-browse {

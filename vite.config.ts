@@ -52,7 +52,6 @@ export default defineConfig(() => {
           editorialPolicy: path.resolve(rootDir, "editorial-policy.html"),
           dataSources: path.resolve(rootDir, "data-sources.html"),
           guides: path.resolve(rootDir, "guides.html"),
-          uiFieldGuide: path.resolve(rootDir, "ui-field-guide.html"),
           guideReadingMandiPriceReports: path.resolve(rootDir, "guide-reading-mandi-price-reports.html"),
           guideQuintalKgTonnePriceConversion: path.resolve(rootDir, "guide-quintal-kg-tonne-price-conversion.html"),
           guideWhyMandiPricesDiffer: path.resolve(rootDir, "guide-why-mandi-prices-differ.html"),

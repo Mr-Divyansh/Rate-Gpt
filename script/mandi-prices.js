@@ -968,10 +968,10 @@ function renderMarketInsights(records) {
       : "Caveat: comparisons exclude transport, quality, moisture, commission and weighing charges. Confirm actual rates with your local mandi. ",
   );
   const methodLink = document.createElement("a");
-  methodLink.href = "/data-sources.html";
+  methodLink.href = "/data-sources";
   methodLink.textContent = hi ? "पद्धति और स्रोत" : "Methodology & sources";
   const limitsLink = document.createElement("a");
-  limitsLink.href = "/guide-understanding-market-arrivals-and-data-limits.html";
+  limitsLink.href = "/guide-understanding-market-arrivals-and-data-limits";
   limitsLink.textContent = hi ? "डेटा सीमाएँ" : "Data limits guide";
   foot.append(methodLink, " · ", limitsLink);
   container.append(foot);

@@ -253,22 +253,42 @@ const isMainModule =
 if (isMainModule && !process.env.VERCEL) {
   const app = createApiApp();
   const distPath = path.resolve(__dirname, "dist");
-  app.use(express.static(distPath));
-  // Keep old market entry points pointed at the retained mandi price page.
+  // Keep old market entry points pointed at the retained extensionless mandi price page.
   app.get("/app", (req, res) => {
     const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
-    res.redirect(301, "/mandi-prices.html" + qs);
+    res.redirect(301, "/mandi-prices" + qs);
   });
-  app.get("/app/*splat", (req, res) => {
-    res.redirect(301, "/mandi-prices.html");
+  app.get("/app/*splat", (_req, res) => {
+    res.redirect(301, "/mandi-prices");
   });
   app.get("/market-price", (req, res) => {
     const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
-    res.redirect(301, "/mandi-prices.html" + qs);
+    res.redirect(301, "/mandi-prices" + qs);
   });
-  app.get("/market-price/*splat", (req, res) => {
-    res.redirect(301, "/mandi-prices.html");
+  app.get("/market-price/*splat", (_req, res) => {
+    res.redirect(301, "/mandi-prices");
   });
+  app.get("/index.html", (req, res) => {
+    const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+    res.redirect(301, "/" + qs);
+  });
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      next();
+      return;
+    }
+    const match = req.path.match(/^\/([a-z0-9-]+)\.html$/i);
+    if (match) {
+      const slug = match[1].toLowerCase();
+      if (slug !== "404" && slug !== "offline" && !slug.startsWith("google")) {
+        const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+        res.redirect(301, `/${match[1]}${qs}`);
+        return;
+      }
+    }
+    next();
+  });
+  app.use(express.static(distPath, { extensions: ["html"] }));
   app.use((req, res, next) => {
     const extension = path.extname(req.path).toLowerCase();
     if (

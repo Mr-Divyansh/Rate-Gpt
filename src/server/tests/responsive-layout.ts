@@ -86,7 +86,7 @@ async function main() {
   check(notFound.includes("<title>Page not found | Rate-GPT</title>") &&
     notFound.includes('aria-labelledby="notFoundTitle"') &&
     notFound.includes('href="/"') &&
-    notFound.includes('href="/mandi-prices.html"'),
+    notFound.includes('href="/mandi-prices"'),
     "custom 404 page provides accessible home and mandi recovery links");
   check(/@media \(max-width: 760px\)[\s\S]*?\.not-found\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s.test(notFoundCss) &&
     /@media \(max-width: 420px\)[\s\S]*?\.not-found-actions\s*\{[^}]*flex-direction:\s*column/s.test(notFoundCss) &&
@@ -104,7 +104,7 @@ async function main() {
   check(/data-async-fonts/.test(home) && !/\sonload=/.test(home) &&
     /link\[data-async-fonts\][\s\S]*?asyncFontStylesheet\.media = "all"/.test(globalNav),
     "homepage font stylesheet avoids a CSP-blocked inline load handler");
-  check(["index.html", "mandi-prices.html", "weather.html", "about.html", "contact.html"].every(page =>
+  check(["/", "/mandi-prices", "/weather", "/about", "/contact"].every(page =>
     globalNav.includes(`"${page}"`)) &&
     !/decision-tools|farmer-dashboard/.test(globalNav),
     "shared navigation preserves the remaining pages and omits the retired tools");
@@ -347,7 +347,7 @@ async function main() {
     mandiNavGuideScript.includes("export function startMandiNavGuide()") &&
     mandiNavGuideScript.includes("Characte_For_RateGPT_Point.webp") &&
     mandiNavGuideScript.includes('pricesLink.classList.add("is-guide-highlighted")') &&
-    mandiNavGuideScript.includes('action.href = "mandi-prices.html"') &&
+    mandiNavGuideScript.includes('action.href = "/mandi-prices"') &&
     mandiNavGuideScript.includes("--spot-x") &&
     mandiNavGuideScript.includes("Click the highlighted Mandi prices tab") &&
     mandiNavGuideScript.includes("onLangChange(syncLanguage)") &&
@@ -365,7 +365,7 @@ async function main() {
     "Continue launches a dimmed spotlight with a white instruction bubble and pointing farmer; Skip does not");
   check(prices.includes('/style/mandi-finder-guide.css') &&
     prices.includes('/script/mandi-finder-guide.js') &&
-    mandiNavGuideScript.includes('mandi-prices.html?startFinderTutorial=1') &&
+    mandiNavGuideScript.includes('/mandi-prices?startFinderTutorial=1') &&
     mandiNavGuideScript.includes('sessionStorage.setItem("rateGptStartFinderTutorial", "1")') &&
     finderTourScript.includes('sessionStorage.getItem("rateGptStartFinderTutorial") === "1"') &&
     finderTourScript.includes('params.get(TOUR_PARAM) !== "1"') &&
@@ -466,22 +466,20 @@ async function main() {
     "farmer speech bubble and on-demand navigation guide use Rate-GPT green with mobile and reduced-motion support");
   check(home.includes('id="demoTutorialAgain"') &&
     home.includes('data-i18n="demo.viewTutorialAgain"') &&
-    home.includes('href="mandi-prices.html"') &&
-    home.includes('id="demoVideo"') &&
-    home.includes('src="/Demo%20Video.mp4"') &&
-    home.includes('controls') &&
-    home.includes('preload="metadata"') &&
-    home.includes('aria-label="Rate-GPT video walkthrough"') &&
+    home.includes('href="/mandi-prices"') &&
+    home.includes('href="/guides"') &&
+    home.includes('class="demo-video-frame demo-walkthrough-panel"') &&
+    home.includes('class="demo-walkthrough-steps"') &&
+    !home.includes('id="demoVideo"') &&
+    !home.includes('Demo%20Video.mp4') &&
     !home.includes("demo-video-placeholder"),
-    "homepage demo dialog embeds the supplied local MP4 walkthrough with native controls");
-  check(homePreviewScript.includes('demoVideo?.load()') &&
-    homePreviewScript.includes('demoDialog?.addEventListener("close", stopDemoVideo)') &&
-    homePreviewScript.includes('demoVideo.pause()') &&
-    homePreviewScript.includes('demoVideo.currentTime = 0'),
-    "closing the demo dialog pauses and resets the local MP4");
-  check(homePreviewScript.includes('import { showFirstVisitWelcome } from "./onboarding.js"') &&
-    /\$\("demoTutorialAgain"\)\?\.addEventListener\("click",\s*\(\)\s*=>\s*\{[\s\S]*?demoDialog\.close\(\)[\s\S]*?showFirstVisitWelcome\(\{ openImmediately: true \}\)/.test(homePreviewScript) &&
+    "homepage overview dialog replaces the broken MP4 with a 3-step walkthrough and guide links");
+  check(!homePreviewScript.includes('demoVideo') &&
+    !homePreviewScript.includes('Demo%20Video.mp4') &&
     !homePreviewScript.includes("DEMO_VIDEO_SRC"),
+    "homepage preview script removes broken local video references");
+  check(homePreviewScript.includes('import { showFirstVisitWelcome } from "./onboarding.js"') &&
+    /\$\("demoTutorialAgain"\)\?\.addEventListener\("click",\s*\(\)\s*=>\s*\{[\s\S]*?demoDialog\.close\(\)[\s\S]*?showFirstVisitWelcome\(\{ openImmediately: true \}\)/.test(homePreviewScript),
     "View tutorial again closes the demo dialog and restarts the complete Namaste welcome flow");
   check(i18n.includes('"demo.viewTutorialAgain": "View tutorial again"') &&
     i18n.includes('"demo.viewTutorialAgain": "ट्यूटोरियल फिर से देखें"') &&
@@ -620,7 +618,7 @@ async function main() {
   check(/setAttribute\("aria-expanded","false"\)/.test(globalNav) &&
     /setAttribute\("aria-controls","primaryNavigation"\)/.test(globalNav),
     "mobile navigation toggle exposes its controlled menu state");
-  check(globalNav.includes('["nav.home", "index.html", "home"]') &&
+  check(globalNav.includes('["nav.home", "/", "home"]') &&
     globalNav.includes('navIcon.className = "site-nav-icon"') &&
     globalNav.includes('label.className = "site-nav-label"') &&
     immersiveSiteCss.includes("body header.site-header .site-nav-icon { display:none; }") &&
@@ -725,42 +723,16 @@ async function main() {
     /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.page-guides[\s\S]*?animation: none !important;/s.test(guidesCss),
     "farmer guide hub and article sections animate while respecting reduced-motion preferences");
 
-  check(uiFieldGuidePage.includes('<body class="page-ui-field-guide">') &&
-    uiFieldGuidePage.includes('href="/style/ui-field-guide.css') &&
-    uiFieldGuidePage.includes('src="/script/ui-field-guide.js') &&
-    uiFieldGuidePage.includes('href="/guides.html"') &&
-    uiFieldGuidePage.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js") &&
-    viteConfig.includes('uiFieldGuide: path.resolve(rootDir, "ui-field-guide.html")') &&
-    globalNav.includes('.ui-lab [data-en][data-hi]') &&
-    globalNav.includes('currentPage === "ui-field-guide"') &&
-    uiFieldGuidePage.includes('data-interaction-select="tabs"') &&
-    uiFieldGuidePage.includes('data-interaction-select="menu"') &&
-    uiFieldGuidePage.includes('data-interaction-select="toggle"') &&
-    uiFieldGuidePage.includes('data-interaction-select="button"') &&
-    uiFieldGuidePage.includes('data-interaction-select="range"') &&
-    uiFieldGuidePage.includes('data-interaction-select="accordion"') &&
-    uiFieldGuidePage.includes('data-interaction-select="tooltip"') &&
-    uiFieldGuidePage.includes('data-interaction-select="validation"') &&
-    uiFieldGuidePage.includes('data-interaction-select="autocomplete"') &&
-    uiFieldGuidePage.includes('data-interaction-select="loading"') &&
-    uiFieldGuidePage.includes('data-interaction-select="toast"') &&
-    uiFieldGuidePage.includes('data-interaction-select="skeleton"') &&
-    uiFieldGuidePage.includes('data-interaction-select="progress"') &&
-    uiFieldGuidePage.includes('<strong>13</strong>') &&
-    uiFieldGuidePage.includes('Illustrative checklist — not visitor analytics.') &&
-    uiFieldGuideCss.includes('@media (prefers-reduced-motion: no-preference)') &&
-    uiFieldGuideCss.includes('@media (prefers-reduced-motion: reduce)') &&
-    uiFieldGuideCss.includes('.ui-pattern-card') &&
-    uiFieldGuideScript.includes('aria-checked') &&
-    uiFieldGuideScript.includes('event.key === "Escape"') &&
-    uiFieldGuideScript.includes('ArrowLeft') &&
-    uiFieldGuideScript.includes('onLangChange'),
-    "interactive UI field guide includes bilingual live demos, keyboard support and reduced-motion styling");
-  check(guidesHub.includes('href="/ui-field-guide.html"') &&
-    /href="\/ui-field-guide\.html"/.test((await readFile("scripts/generate-guides.mjs", "utf8"))) &&
-    (await readFile("sitemap.xml", "utf8")).includes("https://rategpt.cv/ui-field-guide.html") &&
-    (await readFile("public/sitemap.xml", "utf8")).includes("https://rategpt.cv/ui-field-guide.html"),
-    "UI field guide is discoverable from the Guides hub, survives guide regeneration and is listed in both sitemaps");
+  check(!uiFieldGuidePage.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js") &&
+    uiFieldGuidePage.includes('meta name="robots" content="noindex,nofollow"') &&
+    !viteConfig.includes('uiFieldGuide: path.resolve(rootDir, "ui-field-guide.html")') &&
+    !globalNav.includes('currentPage === "ui-field-guide"'),
+    "UI field guide is noindexed, stripped of AdSense, and excluded from the production build and global nav");
+  check(!guidesHub.includes("ui-field-guide") &&
+    !(await readFile("scripts/generate-guides.mjs", "utf8")).includes("ui-field-guide") &&
+    !(await readFile("sitemap.xml", "utf8")).includes("ui-field-guide") &&
+    !(await readFile("public/sitemap.xml", "utf8")).includes("ui-field-guide"),
+    "UI field guide is removed from the Guides hub, guide generator, and both sitemaps");
 
   check(/loadBoard\(\);\s*$/.test(homePreviewScript) &&
     !/requestIdleCallback\(\(\)\s*=>\s*loadBoard/.test(homePreviewScript),

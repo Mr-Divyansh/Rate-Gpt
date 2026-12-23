@@ -20,7 +20,7 @@ export const GEOCODER_SOURCE = "OpenStreetMap Nominatim" as const;
 export const GEOCODER_ATTRIBUTION = "© OpenStreetMap contributors" as const;
 
 const DEFAULT_BASE_URL = "https://nominatim.openstreetmap.org";
-const USER_AGENT = "Rate-GPT/1.0 (+https://rategpt.cv; contact: https://rategpt.cv/contact.html)";
+const USER_AGENT = "Rate-GPT/1.0 (+https://rategpt.cv; contact: https://rategpt.cv/contact)";
 const COORDINATE_DECIMALS = 4;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 500;

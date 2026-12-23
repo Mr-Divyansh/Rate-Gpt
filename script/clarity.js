@@ -82,7 +82,7 @@
           : "Rate-GPT uses Microsoft Clarity for optional website analytics. If you allow analytics, Clarity may use analytics cookies to understand how visitors use this site. If you reject, the Clarity script will not load. This choice does not control Google AdSense advertising consent."));
     var privacyLink = createElement("a", "privacy-consent-link",
       isHindi ? "Privacy Policy पढ़ें" : "Read the Privacy Policy");
-    privacyLink.href = "/privacy.html#analytics-privacy";
+    privacyLink.href = "/privacy#analytics-privacy";
 
     var actions = createElement("div", "privacy-consent-actions");
     var reject = createElement("button", "privacy-consent-button privacy-consent-reject",

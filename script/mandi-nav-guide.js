@@ -17,11 +17,11 @@ export function calculateSpotlightGeometry(rect, viewportWidth, viewportHeight, 
 // and can also be opened intentionally from the Demo menu.
 export function startMandiNavGuide() {
   if (!document.body.classList.contains("page-home")) {
-    window.location.href = "index.html?startWebsiteTutorial=1";
+    window.location.href = "/?startWebsiteTutorial=1";
     return;
   }
 
-  const pricesLink = document.querySelector('.site-nav a[href="mandi-prices.html"]');
+  const pricesLink = document.querySelector('.site-nav a[href="/mandi-prices"], .site-nav a[href="mandi-prices.html"]');
   if (!pricesLink) return;
 
   document.querySelector(".mandi-nav-guide")?.remove();
@@ -70,10 +70,10 @@ export function startMandiNavGuide() {
 
   const action = document.createElement("a");
   action.className = "mandi-nav-guide__action";
-  action.href = "mandi-prices.html";
+  action.href = "/mandi-prices";
   // Carry the guided-tour intent into the finder page; direct navigation remains unchanged.
   action.href += "?startFinderTutorial=1";
-  pricesLink.href = new URL("mandi-prices.html?startFinderTutorial=1", window.location.href).href;
+  pricesLink.href = new URL("/mandi-prices?startFinderTutorial=1", window.location.href).href;
 
   const stopGuide = ({ restoreFocus = false } = {}) => {
     guide.remove();
