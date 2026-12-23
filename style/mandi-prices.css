@@ -1374,7 +1374,7 @@
 }
 
 .page-prices .price-card {
-  grid-template-rows: 112px minmax(54px, auto) auto auto;
+  grid-template-rows: auto minmax(54px, auto) auto auto;
   min-height: 312px;
   gap: 10px;
   padding: 12px;
@@ -1389,7 +1389,7 @@
 .page-prices .crop-art,
 .page-prices .crop-art .crop-photo {
   min-height: 112px;
-  height: 112px;
+  height: auto;
 }
 
 .page-prices .crop-art {
@@ -1411,8 +1411,9 @@
 }
 
 .page-prices .price-card .crop-name small {
-  max-width: 24ch;
-  color: #748079;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #5b6861;
   font-size: .76rem;
 }
 
@@ -2923,6 +2924,7 @@ html[data-theme="dark"] .page-prices .market-insights-foot a:focus-visible{outli
   overflow: hidden;
   border-radius: 14px;
   background: #f0f4ee;
+  z-index: 0;
 }
 .page-prices .price-card .crop-art .crop-photo {
   display: block;
@@ -2935,6 +2937,20 @@ html[data-theme="dark"] .page-prices .market-insights-foot a:focus-visible{outli
   object-position: center;
   border-radius: 0;
   filter: none;
+}
+.page-prices .price-card-top,
+.page-prices .price-card .range,
+.page-prices .price-card-meta {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  opacity: 1;
+  visibility: visible;
+}
+.page-prices .price-card .crop-name strong,
+.page-prices .price-card .crop-name small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 @media (min-width: 761px) {
   .page-prices .price-card {
@@ -2949,16 +2965,17 @@ html[data-theme="dark"] .page-prices .market-insights-foot a:focus-visible{outli
     min-height: 148px;
     max-height: 204px;
   }
-  .page-prices .price-card-top,
-  .page-prices .price-card .range,
-  .page-prices .price-card-meta {
-    position: relative;
-    z-index: 1;
-    min-width: 0;
+  .page-prices .price-card .crop-name small {
+    max-width: 100%;
+    line-height: 1.35;
   }
 }
 html[data-theme="dark"] .page-prices .price-card .crop-art {
   background: #1b2d22;
+}
+html[data-theme="dark"] .page-prices .price-card .crop-name small,
+html[data-theme="dark"] .page-prices .price-card-meta {
+  color: #b7c8bb;
 }
 
 

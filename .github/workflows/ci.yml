@@ -105,6 +105,21 @@ jobs:
           RATE_GPT_BASE_URL: http://127.0.0.1:4173
         run: node scripts/homepage-visual-smoke.mjs
 
+      - name: Mandi price card visibility checks (light & dark, 360px-1440px)
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          RATE_GPT_BASE_URL: http://127.0.0.1:4173
+          MANDI_CARD_SCREENSHOT_DIR: /tmp/mandi-card-shots
+        run: node scripts/mandi-card-visibility-smoke.mjs
+
+      - name: Upload Mandi card screenshots
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
+        uses: actions/upload-artifact@v4
+        with:
+          name: mandi-card-visibility-screenshots
+          path: /tmp/mandi-card-shots
+          if-no-files-found: ignore
+
       - name: Select Vercel preview for pull-request browser checks
         id: preview
         if: github.event_name == 'pull_request'
