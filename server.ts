@@ -13,6 +13,7 @@ import compression from "compression";
 import crypto from "crypto";
 import apiRouter from "./src/server/routes/api.ts";
 import { handleWeatherRequest } from "./cloudflare/weather.ts";
+import { validateMongoStartupConfig } from "./src/server/services/mongoConfig.ts";
 
 // Vercel injects project environment variables before the function starts.
 // Loading a local .env file in production is unnecessary and dotenv v18
@@ -25,6 +26,7 @@ if (!process.env.DATA_GOV_API_KEY) {
     "[Config] DATA_GOV_API_KEY is not set. Live government price requests will be unavailable.",
   );
 }
+validateMongoStartupConfig();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -77,6 +79,20 @@ export function createApiApp() {
   }));
   app.use((_req, res, next) => {
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+    next();
+  });
+
+  // API endpoints never need to be embedded in any frame. Always enforce DENY
+  // and frame-ancestors 'none' on /api responses without blocking HTML previews.
+  app.use("/api", (_req, res, next) => {
+    res.setHeader("X-Frame-Options", "DENY");
+    const csp = res.getHeader("Content-Security-Policy");
+    if (typeof csp === "string" && csp.includes("frame-ancestors")) {
+      res.setHeader(
+        "Content-Security-Policy",
+        csp.replace(/frame-ancestors[^;]+/, "frame-ancestors 'none'"),
+      );
+    }
     next();
   });
 

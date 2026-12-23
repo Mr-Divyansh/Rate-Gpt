@@ -45,3 +45,8 @@ __pycache__/
 
 # Generated public copy of the source commodity photo library
 public/Images/
+
+# Local MongoDB data exports (never commit dumps)
+data/mongodb/backups/exports/
+*.ndjson
+*.ndjson.gz

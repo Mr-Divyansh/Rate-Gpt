@@ -9,6 +9,7 @@ import { Router, Request, Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
+  checkMongoHealth,
   classifyMongoFailure,
   getMandiHistorySyncStatus,
   getMandiPriceHistory,
@@ -104,6 +105,30 @@ function sendError(
  */
 router.get("/health", (_req: Request, res: Response) => {
   return sendSuccess(res, { status: "ok" }, undefined, "Service available");
+});
+
+/** Safe MongoDB connectivity probe (never exposes URIs, passwords, or stack traces). */
+router.get("/health/db", async (_req: Request, res: Response) => {
+  const health = await checkMongoHealth();
+  res.setHeader("Cache-Control", "no-store");
+  if (health.available) {
+    return sendSuccess(
+      res,
+      { status: "ok", ...health },
+      undefined,
+      "MongoDB history storage is reachable",
+    );
+  }
+  return res.status(503).json({
+    success: false,
+    data: { status: "unavailable", ...health },
+    error: {
+      code: health.configured ? "MONGODB_UNAVAILABLE" : "MONGODB_NOT_CONFIGURED",
+      message: health.configured
+        ? "MongoDB history storage is temporarily unreachable."
+        : "MongoDB history storage is not configured.",
+    },
+  });
 });
 
 /** Public, credential-free registry of integrated and discovery-only sources. */

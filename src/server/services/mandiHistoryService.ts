@@ -11,11 +11,17 @@ import {
   indiaDateKey,
   isTerminalSyncStatus,
 } from "./mandiHistoryUtils.js";
+import {
+  classifyMongoFailure,
+  loadMongoConfig,
+  logMongoEvent,
+  redactSecrets,
+} from "./mongoConfig.js";
 
-const PAGE_SIZE = 100;
-const MAX_PAGES_PER_BATCH = 10;
-const SYNC_BUDGET_MS = 45_000;
-const LOCK_MS = 4 * 60 * 1000;
+export { classifyMongoFailure };
+
+const UPSTREAM_MAX_RETRIES = 3;
+const UPSTREAM_RETRY_BASE_MS = 250;
 
 type HistoryDocument = MandiRecord & {
   _id: string;
@@ -23,36 +29,50 @@ type HistoryDocument = MandiRecord & {
   snapshotDate: string;
   fetchedAt: Date;
   expiresAt: Date;
+  updatedAt: Date;
 };
 
 type SyncLock = {
   _id: string;
   token?: string;
+  owner?: string;
   lockUntil?: Date;
+  expiresAt?: Date;
   acquiredAt?: Date;
 };
 
 type SyncRun = {
   _id: string;
+  jobName?: string;
+  source?: string;
   syncDate: string;
   status: "running" | "complete" | "partial" | "failed";
   nextOffset: number;
   pagesFetched: number;
   recordsSeen: number;
   recordsSaved: number;
+  recordsInserted?: number;
+  recordsUpdated?: number;
+  recordsSkipped?: number;
+  invalidRecords?: number;
   sourceTotal: number | null;
   startedAt: Date;
   updatedAt: Date;
   completedAt?: Date;
+  durationMs?: number;
   lastError?: string;
 };
 
-type SyncResult = {
+export type SyncResult = {
   status: SyncRun["status"] | "already-complete" | "busy";
   syncDate: string;
   nextOffset: number;
   pagesFetched: number;
   recordsSaved: number;
+  recordsInserted: number;
+  recordsUpdated: number;
+  recordsSkipped: number;
+  invalidRecords: number;
   sourceTotal: number | null;
   message: string;
 };
@@ -66,9 +86,18 @@ type HistoryFilters = {
   limit?: number;
 };
 
-const MONGO_RETRY_COOLDOWN_MS = 60_000;
+export type MongoHealthStatus = {
+  configured: boolean;
+  uriValid: boolean;
+  available: boolean;
+  database: string | null;
+  latencyMs: number | null;
+  reason: string | null;
+  retryAfterSeconds: number;
+};
 
 let clientPromise: Promise<MongoClient> | null = null;
+let clientConfigKey: string | null = null;
 let indexesReady: Promise<void> | null = null;
 let mongoRetryAfter = 0;
 let lastMongoFailureReason: string | null = null;
@@ -81,95 +110,129 @@ export class MongoStorageUnavailableError extends Error {
   }
 }
 
-export function classifyMongoFailure(error: unknown): string {
-  const err = error as { name?: string; message?: string; reason?: { servers?: Map<string, { error?: { message?: string } }> } } | null;
-  const msg = String(err?.message ?? "");
-  if (/ssl alert|tlsv1 alert|ERR_SSL|HANDSHAKE_FAILURE/i.test(msg)) {
-    return "atlas-ip-allowlist-or-tls";
-  }
-  const servers = err?.reason?.servers;
-  if (servers && typeof servers.values === "function") {
-    for (const s of servers.values()) {
-      const serverMsg = String(s?.error?.message ?? "");
-      if (/ssl alert|tlsv1 alert|ERR_SSL|HANDSHAKE_FAILURE/i.test(serverMsg)) {
-        return "atlas-ip-allowlist-or-tls";
-      }
-    }
-  }
-  if (/ENOTFOUND|EAI_AGAIN|querySrv/i.test(msg)) return "dns-lookup-failed";
-  if (/auth/i.test(msg)) return "authentication-failed";
-  if (err?.name === "MongoServerSelectionError" || /timed out/i.test(msg)) {
-    return "server-selection-timeout";
-  }
-  return "connection-failed";
-}
-
 function getMongoRetryAfterSeconds(): number {
   return Math.max(0, Math.ceil((mongoRetryAfter - Date.now()) / 1000));
 }
 
-function getMongoUri(): string {
-  const uri = process.env.MONGODB_URI?.trim();
-  if (!uri) throw new Error("MongoDB is not configured. Set MONGODB_URI.");
-  return uri;
+function resetClientState() {
+  clientPromise = null;
+  clientConfigKey = null;
+  indexesReady = null;
 }
 
-async function getDatabase(options: { bypassCooldown?: boolean } = {}): Promise<Db> {
+/**
+ * Validates that a source mandi observation has the required fields and sane
+ * numeric values before persisting. Missing prices remain null (never invented).
+ */
+export function validateMandiRecord(record: MandiRecord): boolean {
+  if (!record || typeof record !== "object") return false;
+  if (!record.state?.trim() || !record.district?.trim() || !record.market?.trim() || !record.commodity?.trim()) {
+    return false;
+  }
+  const dateStr = record.arrival_date?.trim() ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const parsedDate = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== dateStr) {
+    return false;
+  }
+  for (const field of [record.min_price, record.max_price, record.modal_price]) {
+    if (field !== null && (typeof field !== "number" || !Number.isFinite(field) || field < 0)) {
+      return false;
+    }
+  }
+  if (record.min_price !== null && record.max_price !== null && record.min_price > record.max_price) {
+    return false;
+  }
+  return true;
+}
+
+async function getDatabase(options: { bypassCooldown?: boolean } = {}): Promise<{ db: Db; config: ReturnType<typeof loadMongoConfig> }> {
+  const config = loadMongoConfig();
+  if (!config.configured) {
+    throw new MongoStorageUnavailableError("not-configured", 0);
+  }
+  if (!config.uriValid || !config.uri) {
+    throw new MongoStorageUnavailableError("invalid-uri", 0);
+  }
   if (!options.bypassCooldown && Date.now() < mongoRetryAfter) {
     throw new MongoStorageUnavailableError(
       lastMongoFailureReason ?? "connection-failed",
       getMongoRetryAfterSeconds(),
     );
   }
+
+  const nextKey = `${config.databaseName ?? ""}|${config.maxPoolSize}|${config.serverSelectionTimeoutMS}`;
+  if (clientPromise && clientConfigKey !== nextKey) {
+    const stale = clientPromise;
+    resetClientState();
+    void stale.then((c) => c.close()).catch(() => {});
+  }
+
   if (!clientPromise) {
-    const client = new MongoClient(getMongoUri(), {
-      maxPoolSize: 5,
-      minPoolSize: 0,
-      serverSelectionTimeoutMS: 5_000,
-      connectTimeoutMS: 5_000,
+    const startMs = Date.now();
+    clientConfigKey = nextKey;
+    const client = new MongoClient(config.uri, {
+      maxPoolSize: config.maxPoolSize,
+      minPoolSize: config.minPoolSize,
+      serverSelectionTimeoutMS: config.serverSelectionTimeoutMS,
+      connectTimeoutMS: config.connectTimeoutMS,
+      socketTimeoutMS: config.socketTimeoutMS,
       retryWrites: true,
     });
     clientPromise = client.connect().then((connected) => {
       mongoRetryAfter = 0;
       lastMongoFailureReason = null;
+      logMongoEvent({
+        service: "mongodb",
+        operation: "connect",
+        database: config.databaseName ?? "(uri-default)",
+        durationMs: Date.now() - startMs,
+        status: "ok",
+        meta: {
+          maxPoolSize: config.maxPoolSize,
+        },
+      });
       return connected;
     }).catch((error) => {
-      clientPromise = null;
+      resetClientState();
       // Close failed client so background topology monitors do not leak sockets/timers.
       void client.close().catch(() => {});
       const reason = classifyMongoFailure(error);
       lastMongoFailureReason = reason;
-      mongoRetryAfter = Date.now() + MONGO_RETRY_COOLDOWN_MS;
-      if (Date.now() - lastMongoLogAt >= MONGO_RETRY_COOLDOWN_MS) {
+      mongoRetryAfter = Date.now() + config.retryCooldownMs;
+      if (Date.now() - lastMongoLogAt >= config.retryCooldownMs) {
         lastMongoLogAt = Date.now();
-        console.info(
-          `[MongoDB] History storage unreachable (${reason}); live prices continue normally. Next retry in ${Math.round(MONGO_RETRY_COOLDOWN_MS / 1000)}s.`,
-        );
+        logMongoEvent({
+          service: "mongodb",
+          operation: "connect",
+          database: config.databaseName ?? "(uri-default)",
+          durationMs: Date.now() - startMs,
+          status: "degraded",
+          errorCode: reason,
+          meta: {
+            retryAfterSeconds: Math.round(config.retryCooldownMs / 1000),
+          },
+        });
       }
       throw new MongoStorageUnavailableError(
         reason,
-        Math.round(MONGO_RETRY_COOLDOWN_MS / 1000),
+        Math.round(config.retryCooldownMs / 1000),
       );
     });
   }
   const client = await clientPromise;
-  const databaseName = process.env.MONGODB_DATABASE?.trim();
-  return databaseName ? client.db(databaseName) : client.db();
+  const db = config.databaseName ? client.db(config.databaseName) : client.db();
+  return { db, config };
 }
 
-async function getCollections() {
-  const db = await getDatabase();
-  const history = db.collection<HistoryDocument>(
-    process.env.MONGODB_HISTORY_COLLECTION?.trim() || "mandi_price_history",
-  );
-  const runs = db.collection<SyncRun>(
-    process.env.MONGODB_SYNC_COLLECTION?.trim() || "mandi_sync_runs",
-  );
-  const locks = db.collection<SyncLock>(
-    process.env.MONGODB_LOCK_COLLECTION?.trim() || "mandi_sync_locks",
-  );
+async function getCollections(options: { bypassCooldown?: boolean } = {}) {
+  const { db, config } = await getDatabase(options);
+  const history = db.collection<HistoryDocument>(config.historyCollection);
+  const runs = db.collection<SyncRun>(config.syncCollection);
+  const locks = db.collection<SyncLock>(config.lockCollection);
 
   if (!indexesReady) {
+    const startMs = Date.now();
     indexesReady = Promise.all([
       history.createIndex(
         { snapshotDate: 1, recordKey: 1 },
@@ -189,45 +252,109 @@ async function getCollections() {
       ),
       runs.createIndex({ syncDate: -1 }, { name: "sync_date_desc" }),
       locks.createIndex({ lockUntil: 1 }, { name: "sync_lock_expiry" }),
-    ]).then(() => undefined).catch((error) => {
+    ]).then(() => {
+      logMongoEvent({
+        service: "mongodb",
+        operation: "ensure-indexes",
+        database: db.databaseName,
+        durationMs: Date.now() - startMs,
+        status: "ok",
+      });
+    }).catch((error) => {
       indexesReady = null;
+      logMongoEvent({
+        service: "mongodb",
+        operation: "ensure-indexes",
+        database: db.databaseName,
+        durationMs: Date.now() - startMs,
+        status: "error",
+        errorCode: classifyMongoFailure(error),
+      });
       throw error;
     });
   }
   await indexesReady;
-  return { db, history, runs, locks };
+  return { db, config, history, runs, locks };
 }
 
 function toHistoryDocument(
   record: MandiRecord,
   snapshotDate: string,
   fetchedAt: Date,
+  retentionDays: number,
 ): HistoryDocument {
   const recordKey = buildMandiRecordKey(record);
+  const expiresAt = retentionDays === HISTORY_RETENTION_DAYS
+    ? historyExpiryDate(fetchedAt)
+    : new Date(fetchedAt.getTime() + retentionDays * 24 * 60 * 60 * 1000);
   return {
     ...record,
     _id: `${snapshotDate}:${recordKey}`,
     recordKey,
     snapshotDate,
     fetchedAt,
-    expiresAt: historyExpiryDate(fetchedAt),
+    expiresAt,
+    updatedAt: fetchedAt,
   };
 }
 
-async function acquireLock(locks: Awaited<ReturnType<typeof getCollections>>["locks"]) {
-  const now = new Date();
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchPageWithRetry(offset: number, limit: number) {
+  let attempt = 0;
+  while (true) {
+    attempt += 1;
+    try {
+      return await fetchLivePrices({ limit, offset });
+    } catch (error) {
+      const status = (error as { httpStatus?: number })?.httpStatus;
+      const retryable = status === undefined || status === 429 || status >= 500;
+      if (!retryable || attempt >= UPSTREAM_MAX_RETRIES) throw error;
+      const waitMs = UPSTREAM_RETRY_BASE_MS * Math.pow(2, attempt - 1);
+      logMongoEvent({
+        service: "mandi-sync",
+        jobName: "national-mandi-sync",
+        operation: "upstream-retry",
+        status: "degraded",
+        errorCode: typeof status === "number" ? `http-${status}` : "network-or-timeout",
+        meta: { attempt, nextAttempt: attempt + 1, waitMs, offset },
+      });
+      await delay(waitMs);
+    }
+  }
+}
+
+export async function acquireSyncLock(
+  locks: {
+    findOneAndUpdate: (...args: any[]) => Promise<SyncLock | null>;
+  },
+  options: { lockId?: string; lockMs?: number; owner?: string; now?: Date } = {},
+): Promise<string | null> {
+  const now = options.now ?? new Date();
+  const lockId = options.lockId ?? "national-mandi-sync";
+  const lockMs = options.lockMs ?? 4 * 60 * 1000;
+  const owner = options.owner ?? `${process.pid}-${process.env.VERCEL_REGION ?? "local"}`;
   const token = `${now.getTime()}-${Math.random().toString(36).slice(2)}`;
+  const expiry = new Date(now.getTime() + lockMs);
   try {
     const result = await locks.findOneAndUpdate(
       {
-        _id: "national-mandi-sync",
+        _id: lockId,
         $or: [
           { lockUntil: { $lte: now } },
           { lockUntil: { $exists: false } },
         ],
       },
       {
-        $set: { token, lockUntil: new Date(now.getTime() + LOCK_MS), acquiredAt: now },
+        $set: {
+          token,
+          owner,
+          lockUntil: expiry,
+          expiresAt: expiry,
+          acquiredAt: now,
+        },
       },
       { upsert: true, returnDocument: "after" },
     );
@@ -238,21 +365,54 @@ async function acquireLock(locks: Awaited<ReturnType<typeof getCollections>>["lo
   }
 }
 
+export async function releaseSyncLock(
+  locks: {
+    updateOne: (...args: any[]) => Promise<unknown>;
+  },
+  token: string,
+  lockId = "national-mandi-sync",
+): Promise<void> {
+  await locks.updateOne(
+    { _id: lockId, token },
+    { $set: { lockUntil: new Date(0), expiresAt: new Date(0) }, $unset: { token: "" } },
+  );
+}
+
 export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
-  const { history, runs, locks } = await getCollections();
+  const jobStart = Date.now();
+  const { config, history, runs, locks } = await getCollections({ bypassCooldown: true });
   const syncDate = indiaDateKey();
-  const token = await acquireLock(locks);
+  const token = await acquireSyncLock(locks, { lockMs: config.lockDurationMs });
   if (!token) {
+    logMongoEvent({
+      service: "mandi-sync",
+      jobName: "national-mandi-sync",
+      operation: "lock-acquire",
+      status: "busy",
+      meta: { syncDate },
+    });
     return {
       status: "busy",
       syncDate,
       nextOffset: 0,
       pagesFetched: 0,
       recordsSaved: 0,
+      recordsInserted: 0,
+      recordsUpdated: 0,
+      recordsSkipped: 0,
+      invalidRecords: 0,
       sourceTotal: null,
       message: "Another national mandi sync batch is already running.",
     };
   }
+
+  logMongoEvent({
+    service: "mandi-sync",
+    jobName: "national-mandi-sync",
+    operation: "sync-start",
+    status: "ok",
+    meta: { syncDate },
+  });
 
   try {
     // Initialize only on insert. Do not put the same path in $setOnInsert and
@@ -262,12 +422,18 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
       { _id: syncDate },
       {
         $setOnInsert: {
+          jobName: "national-mandi-sync",
+          source: "ogd-agmarknet-current-daily",
           syncDate,
           status: "running",
           nextOffset: 0,
           pagesFetched: 0,
           recordsSeen: 0,
           recordsSaved: 0,
+          recordsInserted: 0,
+          recordsUpdated: 0,
+          recordsSkipped: 0,
+          invalidRecords: 0,
           sourceTotal: null,
           startedAt: new Date(),
           updatedAt: new Date(),
@@ -279,12 +445,23 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
     if (!run) throw new Error("Could not initialize the daily sync record.");
 
     if (isTerminalSyncStatus(run.status)) {
+      logMongoEvent({
+        service: "mandi-sync",
+        jobName: "national-mandi-sync",
+        operation: "sync-skip-terminal",
+        status: "skipped",
+        meta: { syncDate, existingStatus: run.status },
+      });
       return {
         status: "already-complete",
         syncDate,
         nextOffset: run.nextOffset,
         pagesFetched: run.pagesFetched,
         recordsSaved: run.recordsSaved,
+        recordsInserted: run.recordsInserted ?? 0,
+        recordsUpdated: run.recordsUpdated ?? 0,
+        recordsSkipped: run.recordsSkipped ?? 0,
+        invalidRecords: run.invalidRecords ?? 0,
         sourceTotal: run.sourceTotal,
         message: run.status === "complete"
           ? "Today's national mandi snapshot is already complete."
@@ -302,17 +479,35 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
       if (!run) throw new Error("Could not reload the daily sync record.");
     }
 
-    const deadline = Date.now() + SYNC_BUDGET_MS;
+    const deadline = Date.now() + config.syncBudgetMs;
     let pagesThisBatch = 0;
-    let savedThisBatch = 0;
+    let insertedThisBatch = 0;
+    let updatedThisBatch = 0;
+    let skippedThisBatch = 0;
+    let invalidThisBatch = 0;
 
-    while (pagesThisBatch < MAX_PAGES_PER_BATCH && Date.now() < deadline) {
+    while (pagesThisBatch < config.syncBatchPages && Date.now() < deadline) {
       const offset = run.nextOffset;
-      const page = await fetchLivePrices({ limit: PAGE_SIZE, offset });
+      const page = await fetchPageWithRetry(offset, config.syncPageSize);
       const fetchedAt = new Date();
-      const documents = page.records.map((record) =>
-        toHistoryDocument(record, syncDate, fetchedAt),
+      const validRecords: MandiRecord[] = [];
+      let pageInvalid = 0;
+
+      for (const record of page.records) {
+        if (validateMandiRecord(record)) {
+          validRecords.push(record);
+        } else {
+          pageInvalid += 1;
+        }
+      }
+
+      const documents = validRecords.map((record) =>
+        toHistoryDocument(record, syncDate, fetchedAt, config.retentionDays),
       );
+
+      let pageInserted = 0;
+      let pageUpdated = 0;
+      let pageSkipped = 0;
 
       if (documents.length) {
         const operations = documents.map((document) => {
@@ -326,8 +521,15 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
           };
         });
         const write = await history.bulkWrite(operations, { ordered: false });
-        savedThisBatch += write.upsertedCount + write.modifiedCount;
+        pageInserted = write.upsertedCount;
+        pageUpdated = write.modifiedCount;
+        pageSkipped = Math.max(0, documents.length - pageInserted - pageUpdated);
       }
+
+      insertedThisBatch += pageInserted;
+      updatedThisBatch += pageUpdated;
+      skippedThisBatch += pageSkipped;
+      invalidThisBatch += pageInvalid;
 
       const nextOffset = page.meta.nextOffset;
       if (nextOffset <= offset) {
@@ -350,6 +552,7 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
             sourceTotal: page.meta.total,
             status: nextStatus,
             updatedAt: new Date(),
+            durationMs: Date.now() - jobStart,
             ...(nextStatus === "complete" || nextStatus === "partial"
               ? { completedAt: new Date() }
               : {}),
@@ -357,7 +560,11 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
           $inc: {
             pagesFetched: 1,
             recordsSeen: page.records.length,
-            recordsSaved: documents.length,
+            recordsSaved: pageInserted + pageUpdated,
+            recordsInserted: pageInserted,
+            recordsUpdated: pageUpdated,
+            recordsSkipped: pageSkipped,
+            invalidRecords: pageInvalid,
           },
           $unset: { lastError: "" },
         },
@@ -368,12 +575,33 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
       if (nextStatus === "complete" || nextStatus === "partial") break;
     }
 
+    const savedThisBatch = insertedThisBatch + updatedThisBatch;
+    logMongoEvent({
+      service: "mandi-sync",
+      jobName: "national-mandi-sync",
+      operation: "sync-end",
+      durationMs: Date.now() - jobStart,
+      status: run.status === "partial" ? "degraded" : "ok",
+      counts: {
+        pagesFetched: pagesThisBatch,
+        recordsInserted: insertedThisBatch,
+        recordsUpdated: updatedThisBatch,
+        recordsSkipped: skippedThisBatch,
+        invalidRecords: invalidThisBatch,
+      },
+      meta: { syncDate, syncStatus: run.status, nextOffset: run.nextOffset },
+    });
+
     return {
       status: run.status,
       syncDate,
       nextOffset: run.nextOffset,
       pagesFetched: pagesThisBatch,
       recordsSaved: savedThisBatch,
+      recordsInserted: insertedThisBatch,
+      recordsUpdated: updatedThisBatch,
+      recordsSkipped: skippedThisBatch,
+      invalidRecords: invalidThisBatch,
       sourceTotal: run.sourceTotal,
       message: run.status === "complete"
         ? "National mandi snapshot completed successfully."
@@ -382,28 +610,47 @@ export async function runMandiHistorySyncBatch(): Promise<SyncResult> {
           : "Batch saved. The next scheduled invocation will resume from the saved offset.",
     };
   } catch (error) {
+    const safeError = error instanceof Error
+      ? redactSecrets(error.message).slice(0, 300)
+      : "Unknown sync error";
     await runs.updateOne(
       { _id: syncDate },
       {
         $set: {
           status: "failed",
           updatedAt: new Date(),
-          lastError: error instanceof Error ? error.message.slice(0, 300) : "Unknown sync error",
+          durationMs: Date.now() - jobStart,
+          lastError: safeError,
         },
       },
-    );
+    ).catch(() => {});
+    logMongoEvent({
+      service: "mandi-sync",
+      jobName: "national-mandi-sync",
+      operation: "sync-end",
+      durationMs: Date.now() - jobStart,
+      status: "error",
+      errorCode: classifyMongoFailure(error),
+      meta: { syncDate },
+    });
     throw error;
   } finally {
-    await locks.updateOne(
-      { _id: "national-mandi-sync", token },
-      { $set: { lockUntil: new Date(0) }, $unset: { token: "" } },
-    );
+    await releaseSyncLock(locks, token).catch(() => {});
+    logMongoEvent({
+      service: "mandi-sync",
+      jobName: "national-mandi-sync",
+      operation: "lock-release",
+      status: "ok",
+      meta: { syncDate },
+    });
   }
 }
 
 export async function getMandiPriceHistory(filters: HistoryFilters = {}) {
-  const { history } = await getCollections();
-  const days = Math.min(Math.max(Math.trunc(filters.days ?? HISTORY_RETENTION_DAYS), 1), HISTORY_RETENTION_DAYS);
+  const startMs = Date.now();
+  const { history, config } = await getCollections();
+  const maxDays = config.retentionDays;
+  const days = Math.min(Math.max(Math.trunc(filters.days ?? maxDays), 1), maxDays);
   const fromDate = historyDateFromDays(days);
   const query: Record<string, unknown> = {
     snapshotDate: { $gte: fromDate },
@@ -420,25 +667,32 @@ export async function getMandiPriceHistory(filters: HistoryFilters = {}) {
       .toArray(),
     history.countDocuments(query),
   ]);
+  logMongoEvent({
+    service: "mongodb",
+    operation: "history-query",
+    durationMs: Date.now() - startMs,
+    status: "ok",
+    counts: { returned: records.length, total },
+  });
   return {
     records,
     total,
     days,
     fromDate,
     toDate: indiaDateKey(),
-    retentionDays: HISTORY_RETENTION_DAYS,
+    retentionDays: maxDays,
   };
 }
 
 export async function getMandiHistorySyncStatus() {
-  const { runs, history } = await getCollections();
+  const { runs, history, config } = await getCollections();
   const [latest, storedRecords] = await Promise.all([
     runs.findOne({}, { sort: { syncDate: -1 } }),
     history.estimatedDocumentCount(),
   ]);
   return {
     storage: "mongodb",
-    retentionDays: HISTORY_RETENTION_DAYS,
+    retentionDays: config.retentionDays,
     storedRecords,
     latestSync: latest ? {
       date: latest.syncDate,
@@ -447,10 +701,81 @@ export async function getMandiHistorySyncStatus() {
       pagesFetched: latest.pagesFetched,
       recordsSeen: latest.recordsSeen,
       recordsSaved: latest.recordsSaved,
+      recordsInserted: latest.recordsInserted ?? 0,
+      recordsUpdated: latest.recordsUpdated ?? 0,
+      recordsSkipped: latest.recordsSkipped ?? 0,
+      invalidRecords: latest.invalidRecords ?? 0,
       sourceTotal: latest.sourceTotal,
       updatedAt: latest.updatedAt.toISOString(),
       completedAt: latest.completedAt?.toISOString() ?? null,
       lastError: latest.lastError ?? null,
     } : null,
   };
+}
+
+/**
+ * Performs a lightweight ping check without exposing credentials or throwing.
+ */
+export async function checkMongoHealth(): Promise<MongoHealthStatus> {
+  const config = loadMongoConfig();
+  if (!config.configured) {
+    return {
+      configured: false,
+      uriValid: false,
+      available: false,
+      database: null,
+      latencyMs: null,
+      reason: "not-configured",
+      retryAfterSeconds: 0,
+    };
+  }
+  if (!config.uriValid) {
+    return {
+      configured: true,
+      uriValid: false,
+      available: false,
+      database: config.databaseName,
+      latencyMs: null,
+      reason: "invalid-uri",
+      retryAfterSeconds: 0,
+    };
+  }
+  if (Date.now() < mongoRetryAfter) {
+    return {
+      configured: true,
+      uriValid: true,
+      available: false,
+      database: config.databaseName,
+      latencyMs: null,
+      reason: lastMongoFailureReason ?? "connection-failed",
+      retryAfterSeconds: getMongoRetryAfterSeconds(),
+    };
+  }
+  const startMs = Date.now();
+  try {
+    const { db } = await getDatabase();
+    await db.command({ ping: 1 });
+    return {
+      configured: true,
+      uriValid: true,
+      available: true,
+      database: db.databaseName,
+      latencyMs: Date.now() - startMs,
+      reason: null,
+      retryAfterSeconds: 0,
+    };
+  } catch (error) {
+    const reason = error instanceof MongoStorageUnavailableError
+      ? error.reason
+      : classifyMongoFailure(error);
+    return {
+      configured: true,
+      uriValid: true,
+      available: false,
+      database: config.databaseName,
+      latencyMs: Date.now() - startMs,
+      reason,
+      retryAfterSeconds: getMongoRetryAfterSeconds(),
+    };
+  }
 }
