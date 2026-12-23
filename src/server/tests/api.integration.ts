@@ -398,11 +398,10 @@ async function main() {
       "CSP permits the observed analytics and AdSense connections",
     );
     assert(securityHeaders.hsts.includes("max-age="), "API responses enable HSTS");
-    assert(securityHeaders.frame === "", "API responses use CSP frame-ancestors instead of legacy X-Frame-Options");
+    assert(securityHeaders.frame === "DENY", "API responses deny framing with X-Frame-Options: DENY");
     assert(
-      ["'self'", "https://*.google.com", "https://*.googleusercontent.com", "https://*.run.app"]
-        .every((source) => cspSources("frame-ancestors").includes(source)),
-      "API responses restrict framing to the configured first-party and trusted Google origins",
+      cspSources("frame-ancestors").length === 1 && cspSources("frame-ancestors")[0] === "'none'",
+      "API responses restrict frame-ancestors to 'none'",
     );
     assert(securityHeaders.noSniff === "nosniff", "API responses set nosniff");
     assert(securityHeaders.referrer === "strict-origin-when-cross-origin", "API responses use a strict referrer policy");
