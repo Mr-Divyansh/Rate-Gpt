@@ -137,3 +137,71 @@ function isIsoDate(value) {
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
+
+export function summarizeLoadedRecords(records) {
+  const rows = Array.isArray(records) ? records.filter((r) => r && typeof r === "object") : [];
+  const markets = new Set();
+  const commodities = new Set();
+  const dates = [];
+  const spreadCandidates = [];
+  let missingUnitCount = 0;
+
+  for (const record of rows) {
+    if (typeof record.market === "string" && record.market.trim()) {
+      markets.add(`${record.state ?? ""}|${record.district ?? ""}|${record.market}`.trim().toLocaleLowerCase());
+    }
+    if (typeof record.commodity === "string" && record.commodity.trim()) {
+      commodities.add(record.commodity.trim().toLocaleLowerCase());
+    }
+    if (isIsoDate(record.arrival_date)) dates.push(record.arrival_date);
+
+    const unit = typeof record.source_unit === "string" ? record.source_unit.trim() : "";
+    const unitKnown = Boolean(unit) && !/not provided|unknown/i.test(unit);
+    if (!unitKnown) {
+      missingUnitCount += 1;
+      continue;
+    }
+
+    const min = comparablePrice(record.min_price);
+    const max = comparablePrice(record.max_price);
+    if (min !== null && max !== null && max >= min) {
+      spreadCandidates.push({
+        commodity: String(record.commodity ?? "").trim(),
+        market: String(record.market ?? "").trim(),
+        district: String(record.district ?? "").trim(),
+        state: String(record.state ?? "").trim(),
+        arrival_date: record.arrival_date ?? "",
+        variety: record.variety ?? null,
+        grade: record.grade ?? null,
+        min_price: min,
+        max_price: max,
+        modal_price: comparablePrice(record.modal_price),
+        spread: max - min,
+        source_unit: unit,
+        display_unit: typeof record.display_unit === "string" && record.display_unit.trim() ? record.display_unit.trim() : unit,
+      });
+    }
+  }
+
+  dates.sort();
+  const spreadsBySpread = [...spreadCandidates]
+    .filter((item) => item.spread > 0)
+    .sort((a, b) => b.spread - a.spread)
+    .slice(0, 3);
+
+  const comparisons = summarizeModalComparison(rows).filter(
+    (group) => group.comparable && group.recordCount >= 2,
+  );
+
+  return {
+    observationCount: rows.length,
+    marketCount: markets.size,
+    commodityCount: commodities.size,
+    earliestDate: dates[0] ?? null,
+    latestDate: dates.at(-1) ?? null,
+    missingUnitCount,
+    unitComparisonSkipped: rows.length > 0 && missingUnitCount === rows.length,
+    topSpreads: spreadsBySpread,
+    comparisons,
+  };
+}

@@ -7,6 +7,8 @@ const publicPages = [
   "contact.html",
   "weather.html",
   "privacy.html",
+  "disclaimer.html",
+  "editorial-policy.html",
   "terms.html",
   "guides.html",
   "data-sources.html",
@@ -19,6 +21,9 @@ const publicPages = [
   "guide-reading-weather-before-farm-work.html",
   "guide-keep-your-own-price-record.html",
   "guide-how-rate-gpt-gets-its-data.html",
+  "guide-how-indian-mandi-prices-are-collected.html",
+  "guide-understanding-mandi-price-fluctuations.html",
+  "guide-reading-historical-price-trends.html",
 ];
 
 let passed = 0;
@@ -51,6 +56,8 @@ const adPages = [
   "about.html",
   "contact.html",
   "privacy.html",
+  "disclaimer.html",
+  "editorial-policy.html",
   "terms.html",
   "data-sources.html",
   "team-divyansh.html",
@@ -63,6 +70,9 @@ const adPages = [
   "guide-reading-weather-before-farm-work.html",
   "guide-keep-your-own-price-record.html",
   "guide-how-rate-gpt-gets-its-data.html",
+  "guide-how-indian-mandi-prices-are-collected.html",
+  "guide-understanding-mandi-price-fluctuations.html",
+  "guide-reading-historical-price-trends.html",
 ];
 
 for (const page of adPages) {
@@ -166,6 +176,8 @@ check(publicAds === ads, "Public ads.txt is identical to root ads.txt");
 const sitemap = await readFile("sitemap.xml", "utf8");
 const publicSitemap = await readFile("public/sitemap.xml", "utf8");
 check(sitemap.includes("<loc>https://rategpt.cv/data-sources.html</loc>"), "Sitemap includes the Data Sources page");
+check(sitemap.includes("<loc>https://rategpt.cv/disclaimer.html</loc>"), "Sitemap includes the Disclaimer page");
+check(sitemap.includes("<loc>https://rategpt.cv/editorial-policy.html</loc>"), "Sitemap includes the Editorial Policy page");
 check(publicSitemap === sitemap, "Public sitemap matches the root sitemap");
 
 const adUnitsScript = await readFile("script/adsense-units.js", "utf8");

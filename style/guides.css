@@ -182,7 +182,7 @@
 /* Interactive UI Field Guide feature card on the Guides hub. */
 .guide-feature-callout {
   display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:16px;
-  margin:0 0 22px; padding:18px 20px; border:1px solid color-mix(in srgb,var(--green) 35%,var(--line));
+  max-width:760px; margin:28px auto 0; padding:18px 20px; border:1px solid color-mix(in srgb,var(--green) 35%,var(--line));
   border-radius:18px; background:linear-gradient(110deg,var(--soft),var(--surface)); color:var(--ink);
   text-decoration:none; box-shadow:var(--shadow-soft); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
 }
@@ -201,3 +201,31 @@
   .guide-feature-callout { transition:none; }
   .guide-feature-callout:hover,.guide-feature-callout:focus-visible { transform:none; }
 }
+
+/* Transparency and policy links on the guides hub and article pages. */
+.guide-trust-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.6;
+}
+.guide-trust-links a {
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.guide-trust-links a:hover,
+.guide-trust-links a:focus-visible {
+  text-decoration: underline;
+}
+.guide-trust-links a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+

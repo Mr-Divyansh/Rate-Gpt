@@ -12,6 +12,7 @@ import rateLimit from "express-rate-limit";
 import compression from "compression";
 import crypto from "crypto";
 import apiRouter from "./src/server/routes/api.ts";
+import { handleWeatherRequest } from "./cloudflare/weather.ts";
 
 // Vercel injects project environment variables before the function starts.
 // Loading a local .env file in production is unnecessary and dotenv v18
@@ -67,10 +68,10 @@ export function createApiApp() {
           : ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.web3forms.com", "https://*.clarity.ms", "https://c.bing.com", "https://ep1.adtrafficquality.google", "https://pagead2.googlesyndication.com", "ws://localhost:*", "ws://127.0.0.1:*"],
         formAction: ["'self'", "https://api.web3forms.com"],
         frameSrc: ["'self'", "https://www.youtube-nocookie.com", "https://www.youtube.com", "https://googleads.g.doubleclick.net", "https://ep2.adtrafficquality.google", "https://www.google.com"],
-        frameAncestors: ["'none'"],
+        frameAncestors: ["'self'", "https://*.google.com", "https://*.googleusercontent.com", "https://*.run.app"],
       },
     },
-    frameguard: { action: "deny" },
+    frameguard: false,
     hsts: { maxAge: 63_072_000, includeSubDomains: true, preload: true },
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   }));
@@ -152,6 +153,28 @@ export function createApiApp() {
   app.use("/api", (req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     next();
+  });
+
+  app.get("/api/weather", async (req, res, next) => {
+    try {
+      const localPort = req.socket.localPort || PORT;
+      const origin = `http://127.0.0.1:${localPort}`;
+      const request = new Request(new URL(req.originalUrl, origin).toString(), {
+        method: req.method,
+        headers: { accept: req.header("accept") || "application/json" },
+      });
+      const response = await handleWeatherRequest(request, {
+        WEATHERAPI_KEY: process.env.WEATHERAPI_KEY?.trim() || process.env.weatherapi?.trim(),
+        RATE_GPT_API_ORIGIN: origin,
+      });
+      const contentType = response.headers.get("content-type");
+      const cacheControl = response.headers.get("cache-control");
+      if (contentType) res.setHeader("Content-Type", contentType);
+      if (cacheControl) res.setHeader("Cache-Control", cacheControl);
+      res.status(response.status).send(await response.text());
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.use("/api/v1", apiRouter);

@@ -48,6 +48,8 @@ export default defineConfig(() => {
           weather: path.resolve(rootDir, "weather.html"),
           terms: path.resolve(rootDir, "terms.html"),
           privacy: path.resolve(rootDir, "privacy.html"),
+          disclaimer: path.resolve(rootDir, "disclaimer.html"),
+          editorialPolicy: path.resolve(rootDir, "editorial-policy.html"),
           dataSources: path.resolve(rootDir, "data-sources.html"),
           guides: path.resolve(rootDir, "guides.html"),
           uiFieldGuide: path.resolve(rootDir, "ui-field-guide.html"),
@@ -58,10 +60,16 @@ export default defineConfig(() => {
           guideReadingWeatherBeforeFarmWork: path.resolve(rootDir, "guide-reading-weather-before-farm-work.html"),
           guideKeepYourOwnPriceRecord: path.resolve(rootDir, "guide-keep-your-own-price-record.html"),
           guideHowRateGptGetsItsData: path.resolve(rootDir, "guide-how-rate-gpt-gets-its-data.html"),
+          guideHowIndianMandiPricesAreCollected: path.resolve(rootDir, "guide-how-indian-mandi-prices-are-collected.html"),
+          guideUnderstandingMandiPriceFluctuations: path.resolve(rootDir, "guide-understanding-mandi-price-fluctuations.html"),
+          guideReadingHistoricalPriceTrends: path.resolve(rootDir, "guide-reading-historical-price-trends.html"),
         },
       },
     },
     server: {
+      host: "0.0.0.0",
+      port: 3000,
+      allowedHosts: true as const,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== "true",

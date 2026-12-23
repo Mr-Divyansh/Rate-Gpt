@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { t, tCount, onLangChange } from "./i18n.js";
+import { t, tCount, getLang, onLangChange } from "./i18n.js";
 import { hydrateIcons, icon } from "./icons.js";
 import {
   fetchFilters, fetchPrices, fetchHistoricalPrices, fetchAggregatedPrices, fetchSyncStatus,
@@ -10,7 +10,7 @@ import {
   axisFor, spreadAxis, cropNames, createDelta, createRange,
   formatDate, formatDateTime, formatPrice,
 } from "./rate-ui.js";
-import { buildPreviousObservationIndex } from "./price-comparison.js";
+import { buildPreviousObservationIndex, summarizeLoadedRecords } from "./price-comparison.js";
 import { attachImageFallback, showImageFallback } from "./crop-image-fallback.js";
 import {
   createCsvFilename, fetchAllMatchingRecords, recordsToCsv,
@@ -814,11 +814,13 @@ function renderResults() {
     const ctx = buildContext(displayRecords);
     body.replaceChildren(...displayRecords.map((r) => tableRow(r, ctx, state.allIndia)));
     list.replaceChildren(...displayRecords.map((r) => cardFor(r, ctx, state.allIndia)));
+    renderMarketInsights(displayRecords);
     $("resultCount").textContent = tCount("results.count", state.records.length);
     announcement = state.allIndia
       ? t("results.allIndiaAnnouncement", { n: state.records.length.toLocaleString("en-IN") })
       : `${state.market}: ${$("resultCount").textContent}`;
   }
+  if (state.records.length === 0) renderMarketInsights([]);
 
   $("showingText").textContent = state.records.length > 0
     ? state.meta.total === null
@@ -843,6 +845,111 @@ function renderResults() {
 }
 
 
+
+function renderMarketInsights(records) {
+  const container = $("marketInsights");
+  if (!container) return;
+  container.replaceChildren();
+  if (!Array.isArray(records) || records.length < 2) {
+    container.hidden = true;
+    return;
+  }
+
+  const hi = getLang() === "hi";
+  const summary = summarizeLoadedRecords(records);
+
+  const heading = document.createElement("h3");
+  heading.id = "marketInsightsTitle";
+  heading.textContent = hi
+    ? "लोड किए गए रिकॉर्ड से अवलोकन"
+    : "Observations from loaded records";
+
+  const lead = document.createElement("p");
+  lead.className = "market-insights-lead";
+  lead.textContent = hi
+    ? "नीचे दिया गया सारांश केवल इस पृष्ठ पर लोड किए गए सरकारी रिकॉर्ड से निकाला गया है — इसमें कोई पूर्वानुमान या गारंटी नहीं है।"
+    : "Calculated strictly from the government records currently loaded on this page — no estimates or price predictions.";
+
+  const stats = document.createElement("dl");
+  stats.className = "market-insights-stats";
+  const addStat = (label, value) => {
+    const item = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    item.append(dt, dd);
+    stats.append(item);
+  };
+  addStat(hi ? "रिकॉर्ड" : "Loaded records", summary.observationCount.toLocaleString("en-IN"));
+  addStat(hi ? "मंडियाँ" : "Markets", summary.marketCount.toLocaleString("en-IN"));
+  addStat(hi ? "फसलें" : "Commodities", summary.commodityCount.toLocaleString("en-IN"));
+  if (summary.earliestDate && summary.latestDate) {
+    addStat(
+      hi ? "आवक तारीख अवधि" : "Arrival date span",
+      summary.earliestDate === summary.latestDate
+        ? summary.earliestDate
+        : `${summary.earliestDate} → ${summary.latestDate}`,
+    );
+  }
+
+  container.append(heading, lead, stats);
+
+  if (summary.unitComparisonSkipped) {
+    const note = document.createElement("p");
+    note.className = "market-insights-note";
+    note.textContent = hi
+      ? "स्रोत ने इन रिकॉर्ड की इकाई नहीं दी है, इसलिए क्रॉस-मंडी मॉडल भाव रैंकिंग और अंतर की गणना छोड़ी गई है।"
+      : "The source omitted price units for these records, so cross-market modal price ranking and spread calculations are skipped to avoid misleading comparisons.";
+    container.append(note);
+  } else {
+    if (summary.comparisons.length > 0) {
+      const listHeading = document.createElement("h4");
+      listHeading.textContent = hi
+        ? "एक जैसी इकाई वाले रिकॉर्ड में सर्वाधिक दर्ज मॉडल भाव"
+        : "Highest reported modal price among loaded records (same unit)";
+      const ul = document.createElement("ul");
+      ul.className = "market-insights-list";
+      for (const comp of summary.comparisons.slice(0, 4)) {
+        const li = document.createElement("li");
+        const top = comp.highest[0];
+        const label = comp.highest.length > 1
+          ? (hi ? `${comp.highest.length} मंडियाँ बराबर` : `${comp.highest.length} markets tied`)
+          : `${top.market}${top.district ? `, ${top.district}` : ""}`;
+        const caveat = comp.mixedVariety
+          ? (hi ? " · अलग किस्में/ग्रेड शामिल" : " · includes mixed varieties/grades")
+          : "";
+        li.textContent = `${comp.commodity}: ${formatPrice(top.modal_price)} (${comp.sourceUnit}) — ${label} · ${top.arrival_date}${caveat}`;
+        ul.append(li);
+      }
+      container.append(listHeading, ul);
+    }
+
+    if (summary.topSpreads.length > 0) {
+      const spreadHeading = document.createElement("h4");
+      spreadHeading.textContent = hi
+        ? "सबसे बड़ा न्यूनतम–अधिकतम अंतर"
+        : "Widest min–max price spreads";
+      const ul = document.createElement("ul");
+      ul.className = "market-insights-list";
+      for (const item of summary.topSpreads) {
+        const li = document.createElement("li");
+        li.textContent = `${item.commodity} (${item.market}, ${item.arrival_date}): ${formatPrice(item.spread)} ${hi ? "अंतर" : "spread"} (${formatPrice(item.min_price)} – ${formatPrice(item.max_price)}, ${item.display_unit})`;
+        ul.append(li);
+      }
+      container.append(spreadHeading, ul);
+    }
+  }
+
+  const foot = document.createElement("p");
+  foot.className = "market-insights-foot";
+  foot.textContent = hi
+    ? "ध्यान दें: तुलना में ढुलाई, गुणवत्ता, नमी, कमीशन या तौल शुल्क शामिल नहीं हैं। कोई भी निर्णय लेने से पहले स्थानीय मंडी से पुष्टि करें।"
+    : "Caveat: comparisons exclude transport, quality, moisture, commission and weighing charges. Confirm actual rates with your local mandi.";
+  container.append(foot);
+
+  container.hidden = false;
+}
 
 function clearSearchFilter() {
   $("cropSearch").value = "";

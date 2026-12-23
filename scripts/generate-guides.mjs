@@ -213,6 +213,11 @@ ${guide.takeaways.map((item) => `            ${bi("li", item)}`).join("\n")}
           </ul>
         </aside>
 ${guide.sections.map(sectionBlock).join("")}${sourcesBlock(guide)}        <p class="guide-disclaimer" role="note" ${`data-en="${escapeHtml(DISCLAIMER[0])}" data-hi="${escapeHtml(DISCLAIMER[1])}"`}>${escapeHtml(DISCLAIMER[0])}</p>
+        <p class="guide-trust-links">
+          <a href="/data-sources.html" data-en="Data sources &amp; methodology" data-hi="डेटा स्रोत और पद्धति">Data sources &amp; methodology</a> ·
+          <a href="/editorial-policy.html" data-en="Editorial policy" data-hi="संपादकीय नीति">Editorial policy</a> ·
+          <a href="/disclaimer.html" data-en="Disclaimer" data-hi="अस्वीकरण">Disclaimer</a>
+        </p>
         <div class="guide-cta">
           <a class="btn btn-primary" href="/mandi-prices.html" data-en="Check mandi prices" data-hi="मंडी भाव देखें">Check mandi prices</a>
           <a class="btn btn-secondary" href="/weather.html" data-en="See the weather" data-hi="मौसम देखें">See the weather</a>
@@ -224,7 +229,7 @@ ${foot}`;
 
 function hubPage() {
   const canonical = `${SITE}/guides.html`;
-  const description = "Original, plain-language guides for farmers: reading mandi price reports, converting quintal and kilogram prices, comparing markets, MSP, weather before farm work, and where Rate-GPT's data comes from.";
+  const description = "Original, plain-language guides for farmers: reading mandi price reports, how prices are collected via AGMARKNET, market fluctuations, historical trends, MSP and data limits.";
   const title = "Farmer Guides: Mandi Prices, Weather and Market Basics | Rate-GPT";
   const graph = {
     "@context": "https://schema.org",
@@ -249,11 +254,30 @@ function hubPage() {
         </a>`).join("\n");
 
   return `${head({ title, description, canonical, jsonLd: { type: "CollectionPage", graph } })}    <main id="main-content" class="wrap page-shell legal-page guide-page guide-hub" tabindex="-1">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+        <a href="/" data-en="Home" data-hi="होम">Home</a>
+        <span aria-hidden="true">/</span>
+        <span data-en="Guides" data-hi="गाइड">Guides</span>
+      </nav>
       <header class="page-intro">
         ${bi("p", ["Rate-GPT · Guides", "Rate-GPT · गाइड"], 'class="eyebrow"')}
         ${bi("h1", ["Farmer guides", "किसान गाइड"])}
-        ${bi("p", ["Short, practical explanations that help you read mandi prices correctly, compare markets fairly and use the weather forecast sensibly. Each guide is written in plain language in English and Hindi, and points to official sources for anything that changes over time.", "मंडी भाव सही पढ़ने, मंडियों की निष्पक्ष तुलना करने और मौसम के पूर्वानुमान का समझदारी से उपयोग करने में मदद करने वाली छोटी, व्यावहारिक व्याख्याएँ। हर गाइड अंग्रेज़ी और हिंदी में आसान भाषा में लिखी है और समय के साथ बदलने वाली बातों के लिए आधिकारिक स्रोतों की ओर इशारा करती है।"])}
+        ${bi("p", ["Original, practical explanations that help you read mandi prices correctly, understand how AGMARKNET data is collected, interpret price swings and compare markets fairly. Written in plain language in English and Hindi, linking to official sources for anything that changes over time.", "मंडी भाव सही पढ़ने, AGMARKNET डेटा संग्रह की प्रक्रिया समझने, उतार-चढ़ाव परखने और मंडियों की निष्पक्ष तुलना करने में मदद करने वाली मौलिक, व्यावहारिक व्याख्याएँ। हर गाइड अंग्रेज़ी और हिंदी में आसान भाषा में लिखी है और बदलती जानकारी के लिए आधिकारिक स्रोतों से जुड़ी है।"])}
       </header>
+      <section class="guide-grid" aria-label="All guides">
+${cards}
+      </section>
+      <section class="guide-about" aria-labelledby="about-guides-heading">
+        ${bi("h2", ["About these guides", "इन गाइडों के बारे में"], 'id="about-guides-heading"')}
+        ${bi("p", ["The guides are written by the Rate-GPT team to explain the information shown on this website. They contain no live prices and make no predictions. Worked examples are labelled as examples and use made-up numbers only to show the method. If you find something unclear or wrong, please tell us through the Contact page.", "ये गाइड Rate-GPT टीम ने इस वेबसाइट पर दिखाई जाने वाली जानकारी को समझाने के लिए लिखी हैं। इनमें कोई लाइव भाव या अनुमान नहीं हैं। उदाहरणों को उदाहरण के रूप में लिखा गया है और उनकी संख्याएँ केवल तरीका दिखाने के लिए गढ़ी गई हैं। कुछ अस्पष्ट या ग़लत लगे तो Contact पेज के ज़रिए हमें बताएँ।"])}
+        <p class="guide-trust-links">
+          <a href="/data-sources.html" data-en="Data sources &amp; methodology ↗" data-hi="डेटा स्रोत और पद्धति ↗">Data sources &amp; methodology ↗</a> ·
+          <a href="/editorial-policy.html" data-en="Editorial policy ↗" data-hi="संपादकीय नीति ↗">Editorial policy ↗</a> ·
+          <a href="/disclaimer.html" data-en="Disclaimer ↗" data-hi="अस्वीकरण ↗">Disclaimer ↗</a> ·
+          <a href="/about.html" data-en="About Rate-GPT ↗" data-hi="Rate-GPT के बारे में ↗">About Rate-GPT ↗</a>
+        </p>
+        <p class="guide-disclaimer" role="note" data-en="${escapeHtml(DISCLAIMER[0])}" data-hi="${escapeHtml(DISCLAIMER[1])}">${escapeHtml(DISCLAIMER[0])}</p>
+      </section>
       <a class="guide-feature-callout" href="/ui-field-guide.html">
         <span class="guide-feature-mark" aria-hidden="true">↗</span>
         <span class="guide-feature-copy">
@@ -263,14 +287,6 @@ function hubPage() {
         </span>
         <span class="guide-feature-action" data-en="Open the lab" data-hi="लैब खोलें">Open the lab</span>
       </a>
-      <section class="guide-grid" aria-label="All guides">
-${cards}
-      </section>
-      <section class="guide-about" aria-labelledby="about-guides-heading">
-        ${bi("h2", ["About these guides", "इन गाइडों के बारे में"], 'id="about-guides-heading"')}
-        ${bi("p", ["The guides are written by the Rate-GPT team to explain the information shown on this website. They contain no live prices and make no predictions. Worked examples are labelled as examples and use made-up numbers only to show the method. If you find something unclear or wrong, please tell us through the Contact page.", "ये गाइड Rate-GPT टीम ने इस वेबसाइट पर दिखाई जाने वाली जानकारी को समझाने के लिए लिखी हैं। इनमें कोई लाइव भाव या अनुमान नहीं हैं। उदाहरणों को उदाहरण के रूप में लिखा गया है और उनकी संख्याएँ केवल तरीका दिखाने के लिए गढ़ी गई हैं। कुछ अस्पष्ट या ग़लत लगे तो Contact पेज के ज़रिए हमें बताएँ।"])}
-        <p class="guide-disclaimer" role="note" data-en="${escapeHtml(DISCLAIMER[0])}" data-hi="${escapeHtml(DISCLAIMER[1])}">${escapeHtml(DISCLAIMER[0])}</p>
-      </section>
     </main>
 ${foot}`;
 }

@@ -12,6 +12,8 @@ const pages = [
   ["contact.html", "https://rategpt.cv/contact.html"],
   ["weather.html", "https://rategpt.cv/weather.html"],
   ["privacy.html", "https://rategpt.cv/privacy.html"],
+  ["disclaimer.html", "https://rategpt.cv/disclaimer.html"],
+  ["editorial-policy.html", "https://rategpt.cv/editorial-policy.html"],
   ["data-sources.html", "https://rategpt.cv/data-sources.html"],
   ["terms.html", "https://rategpt.cv/terms.html"],
   ["guides.html", "https://rategpt.cv/guides.html"],
@@ -22,6 +24,9 @@ const pages = [
   ["guide-reading-weather-before-farm-work.html", "https://rategpt.cv/guide-reading-weather-before-farm-work.html"],
   ["guide-keep-your-own-price-record.html", "https://rategpt.cv/guide-keep-your-own-price-record.html"],
   ["guide-how-rate-gpt-gets-its-data.html", "https://rategpt.cv/guide-how-rate-gpt-gets-its-data.html"],
+  ["guide-how-indian-mandi-prices-are-collected.html", "https://rategpt.cv/guide-how-indian-mandi-prices-are-collected.html"],
+  ["guide-understanding-mandi-price-fluctuations.html", "https://rategpt.cv/guide-understanding-mandi-price-fluctuations.html"],
+  ["guide-reading-historical-price-trends.html", "https://rategpt.cv/guide-reading-historical-price-trends.html"],
 ] as const;
 
 let passed = 0;

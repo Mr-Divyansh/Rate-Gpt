@@ -5,12 +5,22 @@
  * Run with: npm run dev
  */
 import { createApiApp } from './server.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 dotenv.config();
+if (existsSync('.env')) {
+  const parsedEnv = dotenv.parse(readFileSync('.env'));
+  const placeholders = new Set(['', 'MY_DATA_GOV_API_KEY', 'your_data_gov_in_api_key_here']);
+  for (const [key, value] of Object.entries(parsedEnv)) {
+    const current = process.env[key]?.trim() ?? '';
+    if (placeholders.has(current) && value.trim()) {
+      process.env[key] = value;
+    }
+  }
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,6 +59,9 @@ app.use((req, res, next) => {
     '/guides': '/guides.html',
     '/about': '/about.html',
     '/contact': '/contact.html',
+    '/data-sources': '/data-sources.html',
+    '/disclaimer': '/disclaimer.html',
+    '/editorial-policy': '/editorial-policy.html',
   };
   const requestUrl = new URL(req.url, 'http://localhost');
   const cleanAlias = cleanPageAliases[requestUrl.pathname.toLowerCase()];

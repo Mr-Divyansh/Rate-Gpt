@@ -2892,3 +2892,22 @@ html[data-theme="dark"] .page-prices .history-date-chip[aria-pressed="true"]{bac
   .page-prices .toolbar{grid-template-columns:minmax(250px,auto) minmax(0,1fr) minmax(0,180px) auto}
   .page-prices .history-date-inline{grid-column:auto;min-width:250px}
 }
+
+.page-prices .market-insights{margin-top:20px;padding:18px 20px;border:1px solid #dce7dc;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(23,55,38,.05);display:grid;gap:12px}
+.page-prices .market-insights h3{margin:0;color:#143625;font-size:1.05rem;font-weight:800}
+.page-prices .market-insights h4{margin:4px 0 0;color:#214a35;font-size:.9rem;font-weight:750}
+.page-prices .market-insights-lead,.page-prices .market-insights-note,.page-prices .market-insights-foot{margin:0;color:#4a5d52;font-size:.86rem;line-height:1.5}
+.page-prices .market-insights-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0}
+.page-prices .market-insights-stats>div{padding:10px 12px;border:1px solid #e3ece2;border-radius:12px;background:#f7faf6}
+.page-prices .market-insights-stats dt{font-size:.74rem;font-weight:700;color:#556b5e;margin:0 0 2px}
+.page-prices .market-insights-stats dd{margin:0;font-size:1.02rem;font-weight:800;color:#143625;font-variant-numeric:tabular-nums}
+.page-prices .market-insights-list{margin:0;padding-left:18px;display:grid;gap:6px;color:#263c30;font-size:.88rem;line-height:1.45}
+.page-prices .market-insights-note{padding:10px 12px;border-left:3px solid #c99732;background:#fcf9f0;border-radius:8px;color:#5a4618}
+.page-prices .market-insights-foot{padding-top:8px;border-top:1px solid #e5ede4;font-size:.8rem;color:#5b6e62}
+html[data-theme="dark"] .page-prices .market-insights{border-color:#385341;background:#16241b}
+html[data-theme="dark"] .page-prices .market-insights h3,html[data-theme="dark"] .page-prices .market-insights h4,html[data-theme="dark"] .page-prices .market-insights-stats dd{color:#edf5ee}
+html[data-theme="dark"] .page-prices .market-insights-lead,html[data-theme="dark"] .page-prices .market-insights-list,html[data-theme="dark"] .page-prices .market-insights-foot{color:#c9dacb}
+html[data-theme="dark"] .page-prices .market-insights-stats>div{border-color:#344c3c;background:#1d2e23}
+html[data-theme="dark"] .page-prices .market-insights-stats dt{color:#9eb8a3}
+html[data-theme="dark"] .page-prices .market-insights-note{border-left-color:#e0b553;background:#262317;color:#f1e3b8}
+html[data-theme="dark"] .page-prices .market-insights-foot{border-top-color:#2e4536}

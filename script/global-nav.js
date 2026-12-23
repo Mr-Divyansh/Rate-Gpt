@@ -406,7 +406,12 @@ function renderFooter(footer) {
   const legal = document.createElement("nav");
   legal.className = "footer-legal";
   legal.dataset.i18nAttr = "aria-label:footer.legal";
-  for (const [key, href] of [["footer.privacy", "/privacy.html"], ["footer.terms", "/terms.html"]]) {
+  for (const [key, href] of [
+    ["footer.privacy", "/privacy.html"],
+    ["footer.terms", "/terms.html"],
+    ["footer.disclaimer", "/disclaimer.html"],
+    ["footer.editorialPolicy", "/editorial-policy.html"],
+  ]) {
     const link = document.createElement("a");
     link.href = href;
     link.dataset.i18n = key;
@@ -441,6 +446,8 @@ function applySharedTranslations() {
     "footer.contact": hi ? "संपर्क करें" : "Contact",
     "footer.privacy": hi ? "गोपनीयता नीति" : "Privacy Policy",
     "footer.terms": hi ? "नियम और शर्तें" : "Terms & Conditions",
+    "footer.disclaimer": hi ? "अस्वीकरण" : "Disclaimer",
+    "footer.editorialPolicy": hi ? "संपादकीय नीति" : "Editorial Policy",
     "footer.farmerHelp": hi ? "किसान सहायता" : "Farmer Support",
     "footer.farmerHelpText": hi ? "खेती से जुड़ी सलाह के लिए भारत सरकार के किसान कॉल सेंटर से संपर्क करें।" : "For agriculture-related guidance, contact the Government of India Kisan Call Centre.",
     "footer.farmerHours": hi ? "टोल-फ्री · सुबह 6:00 से रात 10:00 बजे · सभी 7 दिन" : "Toll-free · 6:00 AM–10:00 PM · All 7 days",

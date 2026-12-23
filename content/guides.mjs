@@ -12,14 +12,15 @@
  *  - Point to official sources for anything that changes (MSP, warnings, schemes).
  */
 
-export const UPDATED = "2026-12-13";
-export const UPDATED_LABEL = ["13 December 2026", "13 दिसंबर 2026"];
+export const UPDATED = "2026-12-23";
+export const UPDATED_LABEL = ["23 December 2026", "23 दिसंबर 2026"];
 
 export const SOURCES = {
   agmarknet: { label: ["AGMARKNET (Government of India)", "AGMARKNET (भारत सरकार)"], url: "https://agmarknet.gov.in/" },
   datagov: { label: ["Current Daily Mandi Price Dataset — Open Government Data Platform India", "Current Daily Mandi Price Dataset — Open Government Data Platform India"], url: "https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" },
   ogdLicense: { label: ["Government Open Data License - India", "Government Open Data License - India"], url: "https://data.gov.in/Godl" },
   imd: { label: ["India Meteorological Department", "भारत मौसम विज्ञान विभाग (IMD)"], url: "https://mausam.imd.gov.in/" },
+  weatherapi: { label: ["WeatherAPI.com documentation", "WeatherAPI.com दस्तावेज़"], url: "https://www.weatherapi.com/docs/" },
   openmeteo: { label: ["Open-Meteo weather data", "Open-Meteo मौसम डेटा"], url: "https://open-meteo.com/" },
   osm: { label: ["OpenStreetMap copyright and licence", "OpenStreetMap कॉपीराइट और लाइसेंस"], url: "https://www.openstreetmap.org/copyright" },
   cacp: { label: ["Commission for Agricultural Costs and Prices (CACP)", "कृषि लागत एवं मूल्य आयोग (CACP)"], url: "https://cacp.dacnet.nic.in/" },
@@ -528,8 +529,8 @@ export const GUIDES = [
       {
         heading: ["Weather and place names", "मौसम और जगह के नाम"],
         paragraphs: [
-          ["Weather forecasts come from Open-Meteo. Place names for a device location come from OpenStreetMap data (© OpenStreetMap contributors). A device location is used only after you tap a button, and Rate-GPT does not save it.",
-           "मौसम का पूर्वानुमान Open-Meteo से आता है। डिवाइस लोकेशन की जगह के नाम OpenStreetMap डेटा (© OpenStreetMap योगदानकर्ता) से आते हैं। डिवाइस लोकेशन केवल बटन दबाने के बाद इस्तेमाल होती है और Rate-GPT उसे सेव नहीं करता।"],
+          ["Weather forecasts use WeatherAPI.com as the primary provider, with Open-Meteo for Indian place search and fallback forecasts when WeatherAPI.com is unavailable. Place names for a device location come from OpenStreetMap data (© OpenStreetMap contributors). A device location is used only after you tap a button, and Rate-GPT does not save it.",
+           "मौसम के पूर्वानुमान के लिए WeatherAPI.com मुख्य प्रदाता है, और Open-Meteo भारतीय स्थान खोज व बैकअप पूर्वानुमान के लिए उपयोग होता है। डिवाइस लोकेशन की जगह के नाम OpenStreetMap डेटा (© OpenStreetMap योगदानकर्ता) से आते हैं। डिवाइस लोकेशन केवल बटन दबाने के बाद इस्तेमाल होती है और Rate-GPT उसे सेव नहीं करता।"],
         ],
       },
       {
@@ -547,7 +548,194 @@ export const GUIDES = [
         ],
       },
     ],
-    sources: ["datagov", "ogdLicense", "agmarknet", "openmeteo", "osm"],
-    related: ["reading-mandi-price-reports", "reading-weather-before-farm-work", "why-mandi-prices-differ"],
+    sources: ["datagov", "ogdLicense", "agmarknet", "weatherapi", "openmeteo", "osm"],
+    related: ["how-indian-mandi-prices-are-collected", "reading-mandi-price-reports", "reading-historical-price-trends"],
+  },
+
+  /* ------------------------------------------------------------------ 8 */
+  {
+    slug: "how-indian-mandi-prices-are-collected",
+    title: [
+      "How agricultural market prices are collected in India (APMC, AGMARKNET and OGD)",
+      "भारत में कृषि मंडी भाव कैसे इकट्ठा होते हैं (APMC, AGMARKNET और OGD)",
+    ],
+    description: [
+      "Understand the journey of a daily mandi price from physical trading at a regulated agricultural market to AGMARKNET and the Open Government Data platform, including why delays and gaps happen.",
+      "नियमित कृषि मंडी में सौदे से लेकर AGMARKNET और Open Government Data प्लेटफ़ॉर्म तक दैनिक मंडी भाव पहुँचने की प्रक्रिया, और देरी या खाली रिकॉर्ड के कारण समझें।",
+    ],
+    summary: [
+      "Step-by-step explanation of how wholesale mandi prices move from local markets into public government datasets.",
+      "स्थानीय मंडी से सार्वजनिक सरकारी डेटासेट तक थोक भाव पहुँचने की चरण-दर-चरण जानकारी।",
+    ],
+    takeaways: [
+      ["Published mandi prices start with local market reporting — they are not live electronic ticker feeds.",
+       "प्रकाशित मंडी भाव स्थानीय मंडी रिपोर्टिंग से शुरू होते हैं — ये लाइव इलेक्ट्रॉनिक टिकर फ़ीड नहीं होते।"],
+      ["AGMARKNET and the OGD daily dataset serve different roles: directory filters and daily observations are kept distinct on Rate-GPT.",
+       "AGMARKNET और OGD दैनिक डेटासेट की अलग भूमिकाएँ हैं: Rate-GPT पर निर्देशिका फ़िल्टर और दैनिक भाव रिकॉर्ड अलग रखे जाते हैं।"],
+      ["Late uploads, holidays and local data-entry differences explain why a market may be missing on a given day.",
+       "देर से अपलोड, छुट्टियाँ और स्थानीय प्रविष्टि के अंतर बताते हैं कि किसी दिन कोई मंडी क्यों गायब हो सकती है।"],
+    ],
+    sections: [
+      {
+        heading: ["From farm arrival to a reported trade", "खेत से आवक से दर्ज सौदे तक"],
+        paragraphs: [
+          ["In a typical regulated wholesale market (often called an APMC mandi or market yard, though rules vary by state), produce arrives in lots, is weighed or inspected, and is sold through auction, tender or negotiated trade. After trading, market staff record summary figures for each commodity, variety and grade — including the lowest price (minimum), the highest price (maximum) and the most common trading price (modal).",
+           "एक सामान्य नियमित थोक मंडी (जिसे कई राज्यों में APMC मंडी या मंडी प्रांगण कहा जाता है, हालाँकि नियम राज्य के अनुसार बदलते हैं) में उपज खेपों में आती है, तौल या जाँच होती है और नीलामी, निविदा या मोल-भाव से बिकती है। कारोबार के बाद मंडी कर्मचारी प्रत्येक फसल, किस्म और ग्रेड के लिए न्यूनतम, अधिकतम और सबसे आम सौदे वाला (मॉडल) भाव दर्ज करते हैं।"],
+        ],
+      },
+      {
+        heading: ["How AGMARKNET and OGD publish those records", "AGMARKNET और OGD ये रिकॉर्ड कैसे प्रकाशित करते हैं"],
+        paragraphs: [
+          ["Market-level entries are uploaded to the Government of India's Agricultural Marketing Information Network (AGMARKNET), operated under the Directorate of Marketing and Inspection (DMI), Department of Agriculture & Farmers Welfare. The Open Government Data (OGD) platform (data.gov.in) then exposes daily mandi price records as an open dataset under the Government Open Data License - India.",
+           "मंडी-स्तरीय प्रविष्टियाँ भारत सरकार के कृषि एवं किसान कल्याण विभाग के विपणन और निरीक्षण निदेशालय (DMI) के अधीन AGMARKNET पोर्टल पर अपलोड की जाती हैं। इसके बाद Open Government Data (OGD) प्लेटफ़ॉर्म (data.gov.in) दैनिक मंडी भावों को Government Open Data License - India के तहत सार्वजनिक डेटासेट के रूप में उपलब्ध कराता है।"],
+          ["On Rate-GPT, AGMARKNET 2.0 public directory lists are used strictly for state, district, market and commodity dropdowns. Price records shown in tables come exclusively from the OGD daily price resource so directory entries are never mistaken for published daily trades.",
+           "Rate-GPT पर AGMARKNET 2.0 की सार्वजनिक निर्देशिका का उपयोग केवल राज्य, ज़िला, मंडी और फसल की सूची दिखाने के लिए होता है। तालिका में दिखने वाले भाव केवल OGD दैनिक डेटासेट से लिए जाते हैं ताकि निर्देशिका प्रविष्टि को प्रकाशित सौदा न मान लिया जाए।"],
+        ],
+      },
+      {
+        heading: ["Why reports sometimes arrive late or show gaps", "रिपोर्ट देर से क्यों आती है या खाली क्यों होती है"],
+        list: [
+          ["Market holidays and weekly off days: many mandis close on fixed weekdays or festivals, so no daily report is created.",
+           "मंडी अवकाश और साप्ताहिक बंदी: कई मंडियाँ तय दिनों या त्योहारों पर बंद रहती हैं, इसलिए उस दिन रिपोर्ट नहीं बनती।"],
+          ["Data-entry delays: staff may finish compiling and uploading numbers after evening closing or on the next morning.",
+           "डेटा प्रविष्टि में देरी: कर्मचारी शाम को बंद होने के बाद या अगली सुबह तक आँकड़े अपलोड करते हैं।"],
+          ["Spelling and variety differences: the same crop may appear under slightly different variety or grade labels across districts.",
+           "वर्तनी और किस्म के अंतर: एक ही फसल अलग ज़िलों में थोड़ी भिन्न किस्म या ग्रेड नाम से दर्ज हो सकती है।"],
+          ["Missing unit or price fields: when a source record omits a unit or modal price, Rate-GPT leaves it uncompared instead of guessing.",
+           "इकाई या भाव फ़ील्ड का अभाव: यदि स्रोत रिकॉर्ड में इकाई या मॉडल भाव न हो, तो Rate-GPT अनुमान लगाने के बजाय उसकी तुलना नहीं करता।"],
+        ],
+      },
+      {
+        heading: ["How to verify a surprising figure", "चौकाने वाले आँकड़े की जाँच कैसे करें"],
+        paragraphs: [
+          ["If a published price looks much higher or lower than expected, check the Arrival Date, variety, grade and unit first. Look at neighbouring markets for the same crop and date, and confirm with the official AGMARKNET portal or your local mandi office before making any transport or selling decision.",
+           "यदि कोई प्रकाशित भाव उम्मीद से बहुत ऊपर या नीचे दिखे, तो पहले आवक की तारीख, किस्म, ग्रेड और इकाई जाँचें। उसी फसल और तारीख के लिए आसपास की मंडियों के भाव देखें, और ढुलाई या बिक्री से पहले आधिकारिक AGMARKNET पोर्टल या स्थानीय मंडी कार्यालय से पुष्टि करें।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet", "datagov", "ogdLicense", "agriwelfare"],
+    related: ["how-rate-gpt-gets-its-data", "reading-mandi-price-reports", "understanding-mandi-price-fluctuations"],
+  },
+
+  /* ------------------------------------------------------------------ 9 */
+  {
+    slug: "understanding-mandi-price-fluctuations",
+    title: [
+      "Understanding agricultural market fluctuations and seasonal price cycles",
+      "कृषि बाज़ार में उतार-चढ़ाव और मौसमी भाव चक्र को समझना",
+    ],
+    description: [
+      "Why Indian crop prices move up and down across days, weeks and harvest seasons — supply surges, storage life, demand shifts, weather disruptions and transport costs explained plainly.",
+      "भारत में फसल के भाव दिनों, हफ़्तों और कटाई के मौसम के साथ ऊपर-नीचे क्यों होते हैं — आवक, भंडारण क्षमता, माँग, मौसम और ढुलाई लागत की आसान व्याख्या।",
+    ],
+    summary: [
+      "The everyday forces that push wholesale crop prices up or down — without speculation or price predictions.",
+      "वे वास्तविक कारण जो थोक फसल भावों को ऊपर या नीचे ले जाते हैं — बिना अटकलों या भविष्यवाणियों के।",
+    ],
+    takeaways: [
+      ["Short-term swings often reflect daily arrivals, rain or road disruptions rather than a permanent trend.",
+       "कम समय के उतार-चढ़ाव अक्सर स्थायी रुझान के बजाय रोज़ की आवक, बारिश या सड़क बाधाओं के कारण होते हैं।"],
+      ["Perishable crops move more sharply than storable grains and pulses because sellers cannot easily wait.",
+       "जल्दी खराब होने वाली फसलों में अनाज और दालों की तुलना में ज़्यादा तेज़ उतार-चढ़ाव दिखता है।"],
+      ["No website can reliably predict what next week's mandi price will be.",
+       "कोई भी वेबसाइट अगले हफ़्ते के मंडी भाव का पक्का पूर्वानुमान नहीं लगा सकती।"],
+    ],
+    sections: [
+      {
+        heading: ["Harvest surges and lean periods", "कटाई के समय ज़्यादा आवक और कम आवक का दौर"],
+        paragraphs: [
+          ["When many farms in the same district harvest a crop during the same few weeks, large quantities reach local mandis together. That surge in supply can temporarily pull wholesale prices down. Months later, when farm stocks thin out and buyers draw from stored supply, prices can firm up — though storage losses, financing costs and imports or new harvests from other states also play a role.",
+           "जब एक ही ज़िले के बहुत से किसान कुछ ही हफ़्तों में एक जैसी फसल काटते हैं, तो मंडियों में एक साथ बड़ी आवक आती है। इससे अस्थायी रूप से थोक भाव नीचे जा सकते हैं। कुछ महीनों बाद जब आवक घटती है और भंडार से माल आता है, तो भाव मज़बूत हो सकते हैं — हालाँकि भंडारण खर्च, नमी/क्षति, ब्याज और अन्य राज्यों से आवक भी बड़ा असर डालते हैं।"],
+        ],
+      },
+      {
+        heading: ["Perishable vs. storable crops", "जल्दी खराब होने वाली बनाम भंडारण योग्य फसलें"],
+        paragraphs: [
+          ["Leafy vegetables, tomatoes, fresh fruit and other perishable produce must move quickly to buyers. Even one extra day of hot weather, a sudden glut or a delayed truck can swing prices sharply in a single week. Dry grains, oilseeds and pulses can generally be stored longer when properly dried and kept pest-free, which usually makes day-to-day swings gentler.",
+           "पत्तेदार सब्ज़ियाँ, टमाटर, ताज़ा फल और अन्य जल्दी खराब होने वाली उपज को तेज़ी से बेचना ज़रूरी होता है। गर्मी बढ़ने, अचानक ज़्यादा आवक या वाहन में देरी से एक ही हफ़्ते में भाव तेज़ी से बदल सकते हैं। सूखे अनाज, तिलहन और दालों को सही सुखाई और कीट-सुरक्षा के साथ ज़्यादा समय तक रखा जा सकता है, इसलिए उनमें रोज़ाना का उतार-चढ़ाव सामान्यतः कम तीव्र होता है।"],
+        ],
+      },
+      {
+        heading: ["Demand shifts and disruptions", "माँग में बदलाव और अचानक बाधाएँ"],
+        list: [
+          ["Festivals and wedding seasons: household and catering demand temporarily lifts specific vegetables, fruits, dry fruits and spices.",
+           "त्योहार और शादी का मौसम: घरेलू और समारोहों की माँग कुछ खास सब्ज़ियों, फलों, मेवों और मसालों के भाव को सहारा देती है।"],
+          ["Weather in growing or consuming regions: unseasonal rain, hail or heat can affect both harvest quality and the ability to transport lots.",
+           "मौसम का असर: बेमौसम बारिश, ओलावृष्टि या लू फसल की गुणवत्ता और ढुलाई दोनों को प्रभावित कर सकते हैं।"],
+          ["Road, fuel and labour costs: higher freight expenses increase the gap between what city consumers pay and what rural mandis offer.",
+           "सड़क, ईंधन और मज़दूरी लागत: ढुलाई महँगी होने से शहर के खुदरा दाम और ग्रामीण मंडी भाव के बीच का अंतर बढ़ सकता है।"],
+        ],
+      },
+      {
+        heading: ["Why forecasts should be treated cautiously", "भविष्यवाणियों को सावधानी से क्यों देखें"],
+        paragraphs: [
+          ["Because local weather, arrivals from neighbouring states, policy updates and buyer cash flow change quickly, past movements never guarantee future prices. Instead of relying on guaranteed-price claims, track recent reported observations alongside your own storage costs and local market feedback.",
+           "स्थानीय मौसम, पड़ोसी राज्यों से आवक, सरकारी नीति बदलाव और खरीदारों की नकदी स्थिति तेज़ी से बदलती रहती है, इसलिए पिछले उतार-चढ़ाव भविष्य के भाव की गारंटी नहीं देते। पक्के भाव के दावों के बजाय हालिया दर्ज रिकॉर्ड, अपने भंडारण खर्च और स्थानीय मंडी की जानकारी को साथ मिलाकर देखें।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet", "datagov", "agriwelfare"],
+    related: ["reading-historical-price-trends", "why-mandi-prices-differ", "keep-your-own-price-record"],
+  },
+
+  /* ------------------------------------------------------------------ 10 */
+  {
+    slug: "reading-historical-price-trends",
+    title: [
+      "How to read historical mandi price trends without false signals",
+      "गलत निष्कर्ष निकाले बिना ऐतिहासिक मंडी भाव रुझान कैसे पढ़ें",
+    ],
+    description: [
+      "A practical checklist for interpreting multi-day mandi price history: matching variety and unit, reading the min–max spread, handling missing days and knowing the limits of a 15-day window.",
+      "कई दिनों के मंडी भाव इतिहास को सही पढ़ने की व्यावहारिक जाँच सूची: किस्म और इकाई मिलान, न्यूनतम-अधिकतम अंतर, छूटे हुए दिन और 15 दिन की अवधि की सीमाएँ।",
+    ],
+    summary: [
+      "Practical checks that stop a single unusual day or mixed-variety record from looking like a real price trend.",
+      "वे व्यावहारिक जाँचें जो एक असामान्य दिन या मिली-जुली किस्म के रिकॉर्ड को असली रुझान समझने से बचाती हैं।",
+    ],
+    takeaways: [
+      ["Always track the same mandi, crop, variety, grade and unit across dates.",
+       "तारीखों की तुलना करते समय हमेशा वही मंडी, फसल, किस्म, ग्रेड और इकाई रखें।"],
+      ["A missing day in a price table means no observation was published — never plot it as zero or a straight drop.",
+       "भाव तालिका में छूटे हुए दिन का अर्थ है कि रिकॉर्ड प्रकाशित नहीं हुआ — उसे शून्य या गिरावट न मानें।"],
+      ["A 15-day window shows short-term direction only; it is not enough to judge a full crop season.",
+       "15 दिन की अवधि केवल अल्पकालिक दिशा दिखाती है; यह पूरे सीज़न के आकलन के लिए पर्याप्त नहीं है।"],
+    ],
+    sections: [
+      {
+        heading: ["Match the exact product before comparing dates", "तारीखें मिलाने से पहले ठीक एक जैसी उपज चुनें"],
+        paragraphs: [
+          ["One of the most common mistakes in reading price history is comparing Monday's ordinary-grade lot with Thursday's premium variety. The jump looks like a market rally even though the market stayed flat. Check the variety, grade and unit columns before concluding that a price moved up or down.",
+           "भाव इतिहास पढ़ने में सबसे आम गलती सोमवार की साधारण ग्रेड खेप की तुलना गुरुवार की प्रीमियम किस्म से करना है। इसमें बाज़ार स्थिर होने पर भी उछाल दिख सकता है। कोई निष्कर्ष निकालने से पहले किस्म, ग्रेड और इकाई के कॉलम ज़रूर मिलाएँ।"],
+        ],
+      },
+      {
+        heading: ["Look at the min–max spread alongside the modal price", "मॉडल भाव के साथ न्यूनतम-अधिकतम अंतर देखें"],
+        paragraphs: [
+          ["Example only, not a real record: if a commodity's modal price sits at Rs 2,100 per quintal on two different dates, but the min–max range widens from Rs 2,000–2,200 to Rs 1,700–2,500, the market is seeing a much wider spread in quality or bargaining. Reading only the modal figure hides that growing variation.",
+           "केवल उदाहरण, असली रिकॉर्ड नहीं: यदि किसी फसल का मॉडल भाव दो अलग तारीखों पर ₹2,100 प्रति क्विंटल रहे, लेकिन न्यूनतम-अधिकतम सीमा ₹2,000–2,200 से बढ़कर ₹1,700–2,500 हो जाए, तो इसका मतलब है कि गुणवत्ता या मोल-भाव में काफ़ी अधिक अंतर आ रहा है। केवल मॉडल संख्या देखने से यह बदलाव छिप जाता है।"],
+        ],
+      },
+      {
+        heading: ["Spot single-day outliers and small sample sizes", "एक दिन के असामान्य आँकड़े और छोटे डेटा को पहचानें"],
+        list: [
+          ["One high day does not make a trend: check whether the higher modal price held across several reporting days.",
+           "एक दिन का ऊँचा भाव रुझान नहीं होता: देखें कि क्या वह भाव कई रिपोर्टिंग दिनों तक बना रहा।"],
+          ["Missing days create gaps: holidays or upload delays can leave only two or three points inside a week.",
+           "छूटे दिन अंतराल बनाते हैं: छुट्टियों या देरी से एक हफ़्ते में केवल दो या तीन रिकॉर्ड मिल सकते हैं।"],
+          ["Check date labels carefully: Rate-GPT shows each observation's own Arrival Date, never interpolating missing dates.",
+           "तारीख लेबल ध्यान से देखें: Rate-GPT हर रिकॉर्ड की अपनी आवक तारीख दिखाता है और छूटी तारीखों को कभी खुद से नहीं भरता।"],
+        ],
+      },
+      {
+        heading: ["Short windows vs. your multi-season notebook", "छोटी अवधि बनाम आपके अपने सीज़न रिकॉर्ड"],
+        paragraphs: [
+          ["Rate-GPT's rolling history feature is capped at 15 days when historical snapshot storage is enabled. Use it to verify short-term changes — such as whether prices softened this week compared with last week — and pair it with your own multi-season sales notebook to understand how your crop typically behaves year after year.",
+           "ऐतिहासिक स्नैपशॉट भंडारण सक्रिय होने पर Rate-GPT का रोलिंग इतिहास 15 दिनों तक सीमित है। इसका उपयोग हाल के बदलाव देखने के लिए करें — जैसे पिछले हफ़्ते की तुलना में इस हफ़्ते भाव नरम हुए या नहीं — और सालाना व्यवहार समझने के लिए इसे अपनी खुद की बिक्री डायरी के साथ जोड़कर देखें।"],
+        ],
+      },
+    ],
+    sources: ["agmarknet", "datagov"],
+    related: ["understanding-mandi-price-fluctuations", "keep-your-own-price-record", "reading-mandi-price-reports"],
   },
 ];
